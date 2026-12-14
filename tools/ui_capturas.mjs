@@ -28,6 +28,9 @@ const PANTALLAS = [
   ['portada', 'pantalla=portada'],
   ['menu', 'pantalla=menu'],
   ['menu-sin-conexion', 'pantalla=menu&red=off'],
+  ['menu-instalar', 'pantalla=menu&pwa=instalable'],
+  ['menu-actualizar', 'pantalla=menu&pwa=actualizacion'],
+  ['menu-instalar-ios', 'pantalla=menu&pwa=manual', () => { document.querySelector('.menu-app').click(); }],
   ['circuito', 'pantalla=circuito'],
   ['circuito-largo', 'pantalla=circuito&circuito=riera'],
   ['coche', 'pantalla=coche'],
@@ -78,6 +81,8 @@ function revisar() {
     if ((r.right > W + 2 || r.left < -2 || r.bottom > H + 2 || r.top < -2) && !recortado(el) && !el.matches('.pant, .capa, .hud, .tactil, .h-centro, .h-vel, .h-vel canvas, .menu-op, .menu-op *, .menu-lista, .pausa-panel')) out.push('FUERA ' + nombre(el) + ' [' + [r.left, r.top, r.right, r.bottom].map(Math.round) + ']');
     const cs = getComputedStyle(el);
     if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX === 'hidden' && cs.textOverflow === 'ellipsis') out.push('ELIPSIS ' + nombre(el));
+    // también lo que se corta por alto: un nombre a dos líneas como mucho (-webkit-line-clamp) que necesitaba tres
+    else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 2) out.push('ELIPSIS ' + nombre(el));
     if (el.childElementCount === 0 && el.textContent.trim() && cs.whiteSpace === 'nowrap' && el.scrollWidth > el.clientWidth + 2 && cs.display !== 'inline' && cs.overflowX === 'visible' && !recortado(el)) out.push('DESBORDA ' + nombre(el));
   }
   // cajas que se pisan: lo enfocable entre sí y los bloques del HUD entre sí
@@ -196,8 +201,13 @@ if (process.argv.includes('--teclado')) {
   await comprueba('arriba hasta el principio: Contrarreloj', (e) => /Contrarreloj/.test(e.foco));
   await tecla('Enter');
   await comprueba('Intro: elegir circuito', (e) => e.sub === 'circuito');
+  // la tira se abre en el último circuito jugado: dos a la derecha son dos tarjetas más allá
+  const tarjeta = () => page.evaluate(() => { const f = window.__demo.ui._foco; return f && f.classList.contains('tarjeta') ? [...f.parentElement.children].indexOf(f) : -1; });
+  let n0 = -1;
+  for (let i = 0; i < 20 && n0 < 0; i++) { n0 = await tarjeta(); if (n0 < 0) await espera(100); }
   await tecla('ArrowRight', 2);
-  await comprueba('dos a la derecha: tercer circuito', (e) => /Polígono/.test(e.foco));
+  const n2 = await tarjeta();
+  await comprueba(`dos a la derecha: de la tarjeta ${n0 + 1} a la ${n0 + 3}`, () => n0 >= 0 && n2 === n0 + 2);
   await tecla('ArrowUp');
   await comprueba('arriba: botón «Elegir coche»', (e) => /Elegir coche/.test(e.foco));
   await tecla('ArrowDown'); await tecla('Enter');

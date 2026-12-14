@@ -67,6 +67,8 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - Nitro, rebufo y derrapes.
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
 - Teclado, mando y controles táctiles.
+- **En el móvil y como aplicación**: se instala desde el navegador (botón «Instalar» del menú), se abre a pantalla
+  completa, arranca al momento y funciona sin conexión.
 
 ### Controles (teclado)
 
@@ -81,6 +83,46 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 | Girar la cabeza (vista interior) | Q / E, o la palanca derecha del mando |
 | Claxon | H |
 | Pausa | Esc o P |
+
+## En el móvil y como aplicación
+
+**Móvil y tableta.** El juego se juega en horizontal (en vertical pide girar el dispositivo). En una pantalla táctil:
+
+- La imagen 3D se dibuja con la nitidez de la pantalla: cada nivel de calidad tiene un presupuesto de píxeles y un móvil
+  de 844×390 (×3) dibuja a 1677×775 en calidad media, no a 844×390 (es del mapa: `pixelRatioCap` en
+  `src/core/quality.js`). Si el teléfono no llega, la resolución dinámica baja sola.
+- La interfaz crece: letra mayor en teléfonos (ningún rótulo por debajo de 9 px), botones y filas de 40 px como
+  mínimo para el dedo, pantallas de circuito, coche, sala y clasificaciones recolocadas para 360–430 px de alto.
+- El primer toque pone el juego a pantalla completa y apaisado (se cambia en Ajustes › Imagen › Pantalla completa) y,
+  mientras se corre, la pantalla no se apaga.
+- Mandos táctiles con acelerador automático y giro inclinando el teléfono opcionales (Ajustes › Mandos).
+
+**Instalar.** En el menú principal, junto a la versión, sale el botón **Instalar** cuando el navegador lo permite
+(Chrome, Edge, Samsung Internet; en ordenador también). En iPhone y iPad el botón explica el camino de Safari:
+Compartir → «Añadir a pantalla de inicio». Instalado, el juego tiene su icono, se abre sin barras y apaisado.
+
+**Sin conexión y arranque rápido.** `sw.js` (un service worker) guarda al instalarse la página y todo el código
+(121 ficheros, 4 MB) y, sobre la marcha, cada fichero del mapa, de los coches y del sonido que se va pidiendo (unos
+60 MB que no se vuelven a bajar) y las teselas de ortofoto vistas (260 como mucho). La segunda vez el juego abre en un
+par de segundos, también sin red; lo único que necesita conexión son las clasificaciones y las salas en línea. Solo
+guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
+versiones.
+
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.9.0**) se ve pequeña en la
+esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
+si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
+botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
+
+| Fichero | Qué es |
+|---|---|
+| `manifest.webmanifest` | Nombre, iconos, colores y modo de apertura de la aplicación |
+| `assets/pwa/` | Iconos (monograma GC del logotipo). Se dibujan con `node tools/pwa/iconos.mjs` |
+| `sw.js` | El service worker. **Generado**: no se edita a mano |
+| `tools/pwa/construye.mjs` | Genera `sw.js` con la versión y la huella de cada fichero del juego |
+| `src/game/pwa.js` | Instalar, actualizar, pantalla completa y pantalla encendida, del lado del juego |
+
+En local el service worker no se registra (para no servir código viejo mientras se programa); se prueba añadiendo
+`?sw=1` a la dirección.
 
 ## Carpetas
 
@@ -146,6 +188,15 @@ dónde se recoloca cada uno). Cuando un coche se sale, `tools/test/traza.mjs` y
 vuelta el doble de larga en `vuelta.mjs` es un control que no contó).
 `tools/test/flujo.mjs` recorre los menús de verdad con teclado en un navegador sin ventana (portada → circuito →
 coche → carrera → pausa) y guarda una captura de cada pantalla.
+`tools/test/movil.mjs [movil|movil-pequeno|movil-ancho|movil-vertical|tableta|tableta-vertical]` hace ese mismo
+recorrido **tocando la pantalla** en un teléfono o una tableta emulados (pisa el acelerador táctil 5 s) y revisa cada
+pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajustes, clasificaciones y créditos).
+`tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 41 pantallas de la interfaz con datos de
+muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
+teclado y mando).
+`tools/test/pwa.mjs` comprueba la aplicación instalable de verdad: manifiesto e iconos, que el navegador la dé por
+instalable, que el service worker guarde el juego, que abra sin red y que una versión nueva espere y entre con el
+botón «Actualizar».
 
 ### La vista interior
 
@@ -194,6 +245,13 @@ ancho libre con cinco cortes por punto del eje, para que la línea de los rivale
 
 - **La web**: `bash subir_a_github.sh` sube esta carpeta a `altorrecillas/gavacircuit`; GitHub Pages la sirve en el
   dominio del fichero `CNAME`.
+- **Antes de cada subida, `sw.js` al día**: `node tools/pwa/construye.mjs`. Si cambia cualquier fichero del juego y
+  `sw.js` no, quien lo tenga instalado seguirá con la versión anterior. `node tools/pwa/construye.mjs --gancho` deja
+  un gancho de git (`.git/hooks/pre-commit`, no se sube) que lo regenera solo en cada commit, y `--comprueba` dice si
+  está al día.
+- **Cambiar la versión**: `node tools/pwa/construye.mjs --version 0.9.1` (la escribe en `src/game/config.js` y en
+  `sw.js`). Parche para arreglos, el número del medio para novedades; la 1.0.0 será con las clasificaciones en línea
+  publicadas.
 - **El servidor**: pasos en `server/README.md`. Hay que volver a publicarlo cada vez que cambien los circuitos o la
   comprobación de vueltas.
 

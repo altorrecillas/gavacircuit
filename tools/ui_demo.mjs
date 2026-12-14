@@ -313,7 +313,11 @@ class Sim {
 }
 
 // ---------------------------------------------------------------- la interfaz y el «juego» de mentira que la gobierna
-const ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION + ' · demo', tactil: Q.get('tactil') === '1' ? true : undefined });
+// ?pwa=instalable|manual|actualizacion: la esquina del menú con el botón de instalar o de actualizar (de mentira)
+const PWA = Q.get('pwa');
+const pwa = PWA ? { instalada: false, instalable: PWA === 'instalable', manual: PWA === 'manual', actualizacion: PWA === 'actualizacion', completaPosible: true, enCompleta: () => false, completa: async () => false,
+  alCambiar: () => () => {}, instalar: async () => 'manual', actualizar: () => console.log('[demo] actualizar') } : null;
+const ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION, pwa, tactil: Q.get('tactil') === '1' ? true : undefined });
 let sim = null, ultimo = null, estado = 'arranque', pausado = false, salaT = [], sala = null;
 const sonidos = [];
 ui.sonido = (n) => { sonidos.push(n); if (sonidos.length > 40) sonidos.shift(); };

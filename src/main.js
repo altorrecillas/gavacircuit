@@ -4,7 +4,7 @@
 //   ?directo=contrarreloj|carrera[&circuito=…&coche=…&vueltas=…&rivales=…]   sin menús (pruebas)
 //   ?auto=1   el piloto automático lleva el coche del jugador      ?fps=1   contador      ?q=low|medium|high|ultra
 import * as THREE from 'three';
-import { Q, setTier, detectTier, ResolutionGovernor } from './core/quality.js';
+import { Q, setTier, detectTier, ResolutionGovernor, pixelRatioCap } from './core/quality.js';
 import { createWorld } from './game/world.js';
 import { Ground } from './world/ground.js';
 import { CARS, carById } from './game/cars.js';
@@ -21,6 +21,7 @@ import { CarEnv } from './game/reflejos.js';
 import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
 import { Sala, SALA_PUBLICA } from './net/sala.js';
 import * as api from './net/api.js';
+import { pwa, arrancarPwa } from './game/pwa.js';
 
 const params = new URLSearchParams(location.search);
 const settings = new Settings();
@@ -32,7 +33,8 @@ const canvas = document.getElementById('c');
 // con posproceso (resplandor, desenfoque de velocidad) la escena va a un búfer propio con su MSAA: el lienzo no lo necesita
 const POST = Q.tier !== 'low' && !params.has('sinpost');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.msaa && !POST, powerPreference: 'high-performance', reversedDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, params.has('pr') ? +params.get('pr') : Q.prCap));
+// en un móvil la imagen se dibuja con más píxeles que los que dice su pantalla en CSS (core/quality.js: pixelRatioCap)
+renderer.setPixelRatio(params.has('pr') ? Math.min(devicePixelRatio, +params.get('pr')) : pixelRatioCap());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.5;
@@ -55,7 +57,7 @@ let ui, audio;
 try {
   if (params.has('sinui')) throw new Error('pedido por ?sinui');
   const { UI } = await import('./ui/ui.js');
-  ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION });
+  ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION, pwa });
 } catch (e) {
   console.warn('sin interfaz:', e);
   ui = { on: nada, show: nada, loading: (p, m) => { dbg.style.display = ''; dbg.textContent = `${(p * 100) | 0}% ${m || ''}`; }, navegar: nada, resultadoOnline: nada, hud: { frame: nada, cuenta: nada, parcial: nada, aviso: (t) => console.log('[aviso]', t) }, pantalla: '' };
@@ -91,7 +93,8 @@ rig.setMode(settings.get('camara') || 0);
 const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
 const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? 4 : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
 world.post = post;
-const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: Math.min(devicePixelRatio, Q.prCap), min: Q.prMin });
+const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin });
+if (governor) addEventListener('resize', () => governor.setCap(pixelRatioCap()));      // al girar el móvil o cambiar la ventana
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
 const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, circuitos, pistas };
@@ -99,7 +102,8 @@ const backdrop = new Backdrop(g, trackOf);
 backdrop.def = 'centre';
 
 let state = 'carga';              // carga → portada → menu → cargando → juego → resultado
-let session = null, lastPlay = null, wait = null, sala = null;
+let session = null, lastPlay = null, wait = null, sala = null, estadoVisto = '';
+arrancarPwa();          // instalable y con copia para abrir sin conexión (sw.js); en local solo con ?sw=1
 
 // ---- lo que pide la interfaz
 ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu'); });
@@ -320,6 +324,8 @@ function frame(now) {
   if (focus && envHide().length) { envAt.copy(focus); envAt.y += 0.85; carEnv.update(envAt, envList); }
   world.render(dt);
   if (governor && !document.hidden) governor.update(raw * 1000, now);
+  // jugando, la pantalla del móvil no se apaga aunque no se toque (acelerador automático, girar inclinando)
+  if (state !== estadoVisto) { estadoVisto = state; pwa.despierta(state === 'juego' || state === 'cargando'); }
   if (dbg.style.display !== 'none' && state !== 'carga') {
     const s = session;
     dbg.textContent = `${fps.toFixed(0)} fps · ${world.stats.calls} llamadas · ${(world.stats.triangles / 1e6).toFixed(2)} M tri · pr ${renderer.getPixelRatio().toFixed(2)} · ${Q.tier}` +

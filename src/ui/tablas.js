@@ -88,7 +88,12 @@ export function pClasificaciones(ui, { circuito } = {}) {
       }
       cambiar(cuerpo, cabTabla(), filas);
       const yo = cuerpo.querySelector('.cl-f.yo');
-      if (yo && yo.offsetTop > cuerpo.clientHeight) cuerpo.scrollTop = yo.offsetTop - cuerpo.clientHeight / 2;
+      if (yo) {
+        // la fila del jugador, centrada en lo que queda de lista bajo la cabecera fija (en un teléfono caben seis filas)
+        const cab = cuerpo.querySelector('.cl-cabf'), altoCab = cab ? cab.offsetHeight : 0;
+        const arriba = yo.offsetTop - (yo.offsetParent === cuerpo ? 0 : cuerpo.offsetTop);
+        if (arriba + yo.offsetHeight > cuerpo.clientHeight) cuerpo.scrollTop = arriba - altoCab - (cuerpo.clientHeight - altoCab - yo.offsetHeight) / 2;
+      }
     }
     const total = tabla.total != null ? tabla.total : tiempos.length;
     cambiar(pie,

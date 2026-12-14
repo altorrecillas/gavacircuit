@@ -69,14 +69,36 @@ export function pPrincipal(ui) {
         h('div.piloto-coche', silueta(coche.id, hex(color)), h('span', coche.nombre))),
       h('div.tjs', tarjetas));
   };
+  // la esquina del menú: la versión y, cuando toca, instalar el juego como aplicación o pasar a la versión nueva
+  const ver = h('div.menu-ver');
+  const instalar = async () => {
+    const p = ui.pwa;
+    if (p.instalable && (await p.instalar()) !== 'manual') return;
+    ui.confirmar({ titulo: 'Instalar Gavá Circuit', si: 'Entendido', no: null,
+      texto: p.manual ? 'En Safari, toca el botón Compartir y elige «Añadir a pantalla de inicio». El juego se abrirá a pantalla completa, como una aplicación.'
+        : 'Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».' });
+  };
+  const pintaVer = () => {
+    const p = ui.pwa, hijos = [h('span', ui.version ? 'v' + ui.version : '')];
+    if (p && p.actualizacion) hijos.push(h('div.menu-app.nueva', { role: 'button', 'data-f': true,
+      _alFoco: () => { desc.textContent = 'Hay una versión nueva del juego, ya descargada. Pulsa para pasar a ella.'; },
+      onclick: () => p.actualizar() }, icono('reiniciar'), h('span', 'Actualizar')));
+    else if (p && !p.instalada && (p.instalable || p.manual)) hijos.push(h('div.menu-app', { role: 'button', 'data-f': true,
+      _alFoco: () => { desc.textContent = 'Instala el juego como una aplicación: se abre a pantalla completa, arranca antes y funciona sin conexión.'; },
+      onclick: instalar }, icono('descargar'), h('span', 'Instalar')));
+    cambiar(ver, hijos);
+  };
+  let sinPwa = null;
   const el = h('section.p-menu',
     h('div.menu-logo.an', { style: { '--i': 0 } }, logo('linea')),
     h('nav.menu-lista', ops),
-    desc, lado,
-    h('div.menu-ver', ui.version ? 'v' + ui.version : ''));
+    desc, lado, ver);
   return {
     id: 'principal', el, velo: 'izq abajo', ayuda: AYUDA.slice(0, 2),
+    salir() { if (sinPwa) { sinPwa(); sinPwa = null; } },
     entrar() {
+      pintaVer();
+      if (ui.pwa && ui.pwa.alCambiar && !sinPwa) sinPwa = ui.pwa.alCambiar(() => { if (ui.actual && ui.actual.el === el && !ver.contains(ui._foco)) pintaVer(); });
       ui.vista({ tipo: 'menu' });
       pinta(ui.red.resumen);
       ui.resumen().then((r) => { if (ui.actual && ui.actual.id === 'principal' && ui.actual.el === el) { const f = ui._foco; const enLado = f && lado.contains(f); pinta(r); if (enLado) ui.foco(ops[0], { silencio: true }); } });
@@ -299,7 +321,7 @@ export function pCreditos(ui) {
           ['Cloudflare Workers y D1', 'Clasificaciones, fantasmas y salas en línea.']),
         bloque('El juego',
           ['Coches', 'Cuatro modelos propios, sin marcas reales.'],
-          ['Circuitos', 'Ocho trazados por calles y carreteras de Gavà.'],
+          ['Circuitos', (ui.circuitos.length || 19) + ' trazados por las calles y carreteras de Gavà: circuitos que unen barrios, tramos y sprints.'],
           'Las calles son reales; las carreras, no. En la calle de verdad, respeta las normas de tráfico.'))));
   return { id: 'creditos', el, velo: 'lleno', ayuda: [['atras', 'Atrás']], entrar() { ui.vista({ tipo: 'menu' }); } };
 }

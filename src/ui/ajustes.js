@@ -38,6 +38,8 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       deslizador({ etiqueta: 'Campo de visión', nota: 'Más abierto da más sensación de velocidad', min: -10, max: 15, paso: 1, valor: g('fov') || 0, formato: (v) => (v ? (v > 0 ? '+' : '−') + Math.abs(v) + '°' : 'Normal'), alCambiar: pon('fov') }),
       interruptor({ etiqueta: 'Desenfoque de velocidad', nota: 'La imagen se estira en los bordes cuando vas rápido', valor: g('desenfoque') !== false, alCambiar: pon('desenfoque') }),
       interruptor({ etiqueta: 'Resplandor de luces', nota: 'Halo en farolas, faros y reflejos del sol', valor: g('resplandor') !== false, alCambiar: pon('resplandor') }),
+      // solo donde el navegador deja (no en un iPhone) y si no está ya instalada como aplicación
+      ...(ui.pwa && ui.pwa.completaPosible ? [interruptor({ etiqueta: 'Pantalla completa', nota: 'Sin la barra del navegador', valor: ui.pwa.enCompleta(), alCambiar: (v) => { ui.pwa.completa(v); ui._son('mover'); } })] : []),
     ] },
     { id: 'sonido', t: 'Sonido', ico: 'sonido', filas: () => [
       deslizador({ etiqueta: 'Volumen general', valor: g('volGeneral'), formato: pct, alCambiar: pon('volGeneral') }),

@@ -26,6 +26,7 @@ export class UI {
     this.root = root; this.o = o;
     this.settings = o.settings; this.records = o.records; this.cars = o.cars || []; this.circuitos = o.circuitos || [];
     this.api = o.api || null; this.input = o.input || null; this.version = o.version || '';
+    this.pwa = o.pwa || null;           // instalar y actualizar la aplicación (game/pwa.js); sin él no sale nada de eso
     this.camaras = o.camaras || ['Persecución', 'Persecución lejana', 'Capó', 'Parachoques', 'Interior'];
     this.horas = o.horas || [{ v: 'manana', t: 'Mañana' }, { v: 'mediodia', t: 'Mediodía' }, { v: 'tarde', t: 'Tarde' }, { v: 'atardecer', t: 'Atardecer' }];
     this.pistas = new Pistas(o.pista || (() => null));
@@ -245,7 +246,7 @@ export class UI {
       this._foco = null;
       if (this.actual === p && p._ultimo && p._ultimo.isConnected) this.foco(p._ultimo, { silencio: true });
     };
-    const bNo = h('div.bt.bt-sec', { role: 'button', 'data-f': true, 'data-son': 'atras', onclick: cerrar }, h('span.bt-t', no));
+    const bNo = no ? h('div.bt.bt-sec', { role: 'button', 'data-f': true, 'data-son': 'atras', onclick: cerrar }, h('span.bt-t', no)) : null;      // no: null → un aviso con un solo botón
     const bSi = h('div.bt.bt-pral' + (peligro ? '.bt-rojo' : ''), { role: 'button', 'data-f': true, onclick: () => { cerrar(); if (alSi) alSi(); } }, h('span.bt-t', si));
     const capa = h('div.capa', { role: 'dialog', 'aria-label': titulo }, h('div.capa-caja', h('h3', titulo), h('p', texto), h('div.capa-bt', bNo, bSi)));
     p.el.appendChild(capa);

@@ -275,7 +275,13 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .menu-op.foco .menu-n { color: rgba(16, 18, 20, .6); } .menu-op.foco .ico { opacity: 1; }
 .menu-desc { position: absolute; left: var(--pl); bottom: calc(var(--pb) + 3.2rem); max-width: 31rem; min-height: 2.9rem; padding-left: 1rem; border-left: 2px solid var(--ambar); color: rgba(241, 237, 228, .8); font-size: 1.02rem; }
 .menu-desc.ver { animation: tz-ver .3s ease backwards; }
-.menu-ver { position: absolute; left: var(--pl); bottom: var(--pb); color: rgba(241, 237, 228, .4); font-size: .78rem; }
+.menu-ver { position: absolute; left: var(--pl); bottom: var(--pb); display: flex; align-items: center; gap: .9rem; color: rgba(241, 237, 228, .55); font: 700 condensed .8rem/1 var(--f-tit); letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.menu-app { position: relative; display: flex; align-items: center; gap: .4rem; height: 2rem; padding: 0 .9rem 0 .7rem; cursor: pointer; pointer-events: auto; color: var(--blanco); background: rgba(241, 237, 228, .12); transform: skewX(-12deg); letter-spacing: .16em; text-transform: uppercase; transition: background-color .15s, color .15s; }
+.menu-app > * { transform: skewX(12deg); } .menu-app .ico { width: 1.05rem; height: 1.05rem; }
+.menu-app::after { content: ''; position: absolute; inset: -.35rem -.6rem -.8rem; }      /* más sitio para el dedo que lo que se ve */
+.menu-app.foco { background: var(--ambar); color: #101214; }
+.menu-app.nueva { background: var(--electrico); color: #101214; animation: late 1.6s ease infinite; }
+.menu-app.nueva.foco { background: #7fe0ff; }
 .menu-lado { position: absolute; right: var(--pr); top: var(--pt); bottom: calc(var(--pb) + 3.4rem); width: 25rem; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; pointer-events: none; }
 .menu-lado > * { pointer-events: auto; }
 .piloto { align-self: flex-end; display: flex; align-items: center; gap: .9rem; padding: .6rem 1.4rem .6rem 1.2rem; cursor: pointer; background: rgba(12, 13, 16, .8); clip-path: polygon(.9rem 0, 100% 0, calc(100% - .9rem) 100%, 0 100%); transition: background-color .15s, transform .2s var(--inercia); }
@@ -298,7 +304,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tj-c { min-width: 0; flex: 1; }
 .tj-c small { display: flex; align-items: center; gap: .4rem; font: italic 700 condensed .78rem/1 var(--f-tit); letter-spacing: .22em; text-transform: uppercase; color: var(--ambar); margin-bottom: .3rem; }
 .tj-c small .ico { width: .95rem; height: .95rem; }
-.tj-c > b { display: block; font: italic 700 condensed 1.55rem/1.05 var(--f-tit); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-c > b { font: italic 700 condensed 1.55rem/1.05 var(--f-tit); text-transform: uppercase; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .tj-c > span { color: var(--gris); font-size: .86rem; }
 .tj-m { display: flex; gap: 1.4rem; margin-top: .35rem; font: italic 700 condensed 1.12rem var(--f-tit); font-variant-numeric: tabular-nums; }
 .tj-m i { font: 700 condensed .7rem var(--f-tit); letter-spacing: .16em; text-transform: uppercase; color: var(--gris); margin-right: .45rem; }
@@ -337,6 +343,8 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tarjeta-tipo { position: absolute; right: .7rem; top: .55rem; font: 700 condensed .62rem/1 var(--f-tit); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: rgba(241, 237, 228, .55); }
 .tarjeta-tipo.circuito { color: var(--ambar); }
 .tarjeta-tipo.tramo { color: var(--electrico); }
+/* los circuitos que unen dos barrios tienen nombres largos: tarjeta algo más ancha para que quepan en dos líneas */
+.tarjeta-circ { flex-basis: 11rem; } .tarjeta-circ .tarjeta-pie b { font-size: 1.04rem; }
 .tarjeta-circ .mini-tz { position: absolute; left: 50%; top: .45rem; width: 5.6rem; height: 4.9rem; margin-left: -2.8rem; }
 .tarjeta-pie { position: absolute; left: .75rem; right: .75rem; bottom: .75rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .5rem; }
 .tarjeta-pie b { flex: 1 0 100%; font: italic 700 condensed 1.12rem/1.1 var(--f-tit); letter-spacing: .03em; text-transform: uppercase; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; margin-bottom: .15rem; }
@@ -409,13 +417,13 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .cl-c { display: flex; align-items: center; gap: .8rem; flex: 1 1 0; min-height: 3.6rem; max-height: 5rem; padding: 0 .9rem; cursor: pointer; background: rgba(241, 237, 228, .045); box-shadow: inset 4px 0 0 transparent; transition: background-color .15s, box-shadow .15s, transform .2s var(--inercia); }
 .cl-c .mini-tz { width: 2.8rem; height: 2.8rem; }
 .cl-c > .mini-tz + div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: .6rem; flex: 1; min-width: 0; }
-.cl-c b { grid-column: 1 / 3; font: italic 700 condensed 1.12rem/1.15 var(--f-tit); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-c b { grid-column: 1 / 3; font: italic 700 condensed 1.12rem/1.1 var(--f-tit); letter-spacing: .03em; text-transform: uppercase; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .cl-c span { font: 700 condensed .9rem var(--f-tit); font-variant-numeric: tabular-nums; color: var(--gris); }
 .cl-c em { font: italic 700 condensed .82rem var(--f-tit); color: var(--ambar); }
 .cl-c.foco { background: rgba(242, 179, 61, .14); transform: translateX(.35rem); }
 .cl-c.sel { background: linear-gradient(90deg, rgba(242, 179, 61, .26), rgba(242, 179, 61, .07)); box-shadow: inset 4px 0 0 var(--ambar); }
 .cl-c.sel b { color: var(--ambar2); }
-.cl-tabla { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 1.1rem 1.3rem .9rem; min-height: 0; }
+.cl-tabla { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; padding: 1.1rem 1.3rem .9rem; min-height: 0; }
 .cl-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--linea); }
 .cl-sub { display: block; color: var(--ambar); font: 700 condensed .78rem/1 var(--f-tit); letter-spacing: .26em; text-transform: uppercase; margin-bottom: .3rem; }
 .cl-cab h2 { font: italic 700 condensed 2.3rem/1 var(--f-tit); text-transform: uppercase; white-space: nowrap; }
@@ -436,6 +444,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .cl-d { color: var(--gris); font: 700 condensed .95rem var(--f-tit); text-align: right; }
 .cl-fe { color: rgba(241, 237, 228, .45); font-size: .8rem; text-align: right; }
 .cl-cabf .cl-p, .cl-cabf .cl-n, .cl-cabf .cl-t, .cl-cabf .cl-d, .cl-cabf .cl-k, .cl-cabf .cl-fe { font: inherit; color: inherit; }
+.cl-cabf > * { overflow: visible; line-height: 1.5; }        /* sin esto, «Piloto» y «Coche» salían cortados por abajo */
 .cl-f.p1 .cl-p { color: var(--ambar); } .cl-f.p1 .cl-t { color: var(--morado); }
 .cl-f.p2 .cl-p { color: #d5d9de; } .cl-f.p3 .cl-p { color: #cf9a6a; }
 .cl-f.yo { background: linear-gradient(90deg, rgba(242, 179, 61, .26), rgba(242, 179, 61, .06)); box-shadow: inset 4px 0 0 var(--ambar); }
@@ -489,7 +498,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .sala-centro > .ico { width: 4rem; height: 4rem; color: var(--rojo); }
 .sala-centro .espera i { width: .7rem; height: 2.6rem; }
 .sala-centro b { font: italic 700 condensed 2.5rem/1 var(--f-tit); text-transform: uppercase; }
-.sala-centro span { color: rgba(241, 237, 228, .75); max-width: 34rem; }
+.sala-centro > span { color: rgba(241, 237, 228, .75); max-width: 34rem; }
 .sala-centro .bt { margin-top: 1rem; }
 .sala-izq { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
 .sala-codigo { padding: 1rem 1.3rem; }
@@ -747,7 +756,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .menu-desc { display: none; }
   .menu-lado { width: 23rem; bottom: calc(var(--pb) + 2rem); }
   .gc[data-entrada="tactil"] .menu-lado { bottom: var(--pb); }
-  .tj { padding: .6rem .8rem .6rem 1.1rem; } .tj .mini-tz { width: 4rem; height: 4rem; }
+  .tj { padding: .6rem .8rem .6rem 1.1rem; } .tj .mini-tz { width: 4rem; height: 4rem; } .tj-c > b { font-size: 1.3rem; }
   .sel-cuerpo { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); }
   .sel-info h2 { font-size: 2.7rem; margin: .25rem 0 .4rem; }
   .sel-desc { display: none; }
@@ -757,6 +766,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .sel-mapa { width: min(17rem, 100%); height: min(17rem, 100%); }
   .tira { gap: .5rem; padding-top: .45rem; }
   .tarjeta { height: 6.6rem; flex-basis: 8.6rem; }
+  .tarjeta-circ { flex-basis: 9.8rem; } .tarjeta-circ .tarjeta-pie b { font-size: .96rem; }
   .tarjeta-circ .mini-tz { width: 3.6rem; height: 2.9rem; margin-left: -1.8rem; top: .25rem; }
   .tarjeta-circ .tarjeta-pie > span:not(.dif) { display: none; }
   .tarjeta-pie { left: .55rem; right: .55rem; bottom: .5rem; } .tarjeta-pie b { font-size: 1rem; }
@@ -804,6 +814,64 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .h-parcial { top: calc(var(--ht) + 8.2rem); } .h-aviso { top: calc(var(--ht) + 12.4rem); }
   .sem-luces i { width: 2.8rem; height: 2.8rem; } .sem-n { font-size: 5rem; } .h-sem { top: 26%; gap: .5rem; }
 }
+
+/* ---------------------------------------------------------------- móvil y tableta: letra legible y botones para el dedo
+   Con la raíz en su mínimo de 10,5 px los rótulos salían a 7-8 px en un móvil. En pantallas bajas la raíz sigue a
+   la altura y al ancho: 12 px en un móvil de 844×390, nunca menos de 32,5 líneas de alto ni de 69 de ancho; los
+   teléfonos pequeños (667×375) se quedan en 10,5 px, que es lo que les cabe. */
+@media (max-height: 540px) {
+  html { font-size: clamp(10.5px, min(3.08vh, 1.44vw), 12.5px); }
+  /* elegir circuito: los cuatro datos en una fila, sin iconos, para que el botón no quede bajo la tira */
+  .sel-info h2 { font-size: 2.35rem; margin: .2rem 0 .35rem; }
+  .p-sel .datos { flex-wrap: nowrap; gap: 0 1.3rem; margin-bottom: .5rem; }
+  .p-sel .dato.con-ico { padding-left: 0; } .p-sel .dato .ico { display: none; }
+  .marcas { padding: .35rem 0 .4rem; margin-bottom: .55rem; } .marca b { font-size: 1.4rem; }
+  /* clasificaciones: los filtros de coche en su propia fila, bajo el nombre del circuito */
+  .cl-cab { flex-direction: column; align-items: stretch; gap: .4rem; padding-bottom: .45rem; }
+  .cl-cab h2 { font-size: 1.5rem; }
+  .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; } .chip { padding: 0 .9rem; flex: none; }
+  /* sala: el código en una línea y el circuito sin la letra pequeña, para que quepan las vueltas y «cambiar circuito» */
+  .sala-codigo { display: flex; align-items: center; gap: .8rem; padding: .3rem .9rem .3rem 1.2rem; }
+  .sala-codigo small { display: none; } .sala-codigo b { font-size: 1.9rem; }
+  .sala-copia { position: static; margin-left: auto; }
+  .sala-circ { gap: .45rem; padding: .55rem .9rem; } .sala-circ-t b { font-size: 1.4rem; } .sala-circ-t span, .sala-circ-t .dif { display: none; }
+  .sala-acc .bt { height: 3.4rem; }
+  .coche-lado { width: min(24rem, 100%); }
+  .on-coche { gap: .7rem; } .on-coche .silueta { width: 6rem; } .on-coche small { letter-spacing: .1em; }
+  /* los rótulos más pequeños (cabeceras, datos, HUD): ninguno por debajo de 9 px */
+  .cab-tit small, .dato small, .marca small, .piloto small, .piloto-coche, .res-circ small, .res-coche small, .sala-circ-t small, .tj-m i, .cl-sub, .hud small { font-size: .8rem; }
+  .hud .h-kmh small { font-size: .064em; letter-spacing: .22em; }
+  /* en un teléfono las siete opciones del menú llenan el alto: la versión se queda en su esquina y el botón de
+     instalar (o de actualizar) sube junto al logotipo */
+  .menu-ver { position: static; } .menu-ver > span { position: absolute; left: var(--pl); bottom: calc(var(--pb) - .3rem); }
+  .menu-ver .menu-app { position: absolute; left: calc(var(--pl) + 16.8rem); top: calc(var(--pt) - .2rem); }
+  /* el tipo de circuito baja al pie de la tarjeta, junto a la dificultad: arriba pisaba el dibujo del trazado */
+  .tarjeta-tipo { top: auto; bottom: .5rem; right: .6rem; font-size: .76rem; letter-spacing: .08em; }
+}
+/* pantallas casi cuadradas (tabletas 4:3): la tabla de la carrera reparte mejor sus columnas */
+@media (max-aspect-ratio: 3/2) { .re-f { grid-template-columns: 2rem minmax(0, 1.2fr) minmax(0, 1fr) 5.8rem 5rem; column-gap: .5rem; padding: 0 .6rem; } }
+/* teléfonos pequeños apaisados (667×375 y menos): lo justo para que nada se corte */
+@media (max-height: 540px) and (max-width: 740px) {
+  .res-circ .mini-tz, .res-coche .silueta, .res-circ span, .res-coche span, .res-circ .dif { display: none; }
+  .res-circ b, .res-coche b { font-size: 1.4rem; }
+  .re-cuerpo { column-gap: .9rem; } .re-f { grid-template-columns: 1.6rem minmax(0, 1fr) 5.6rem; column-gap: .5rem; padding: 0 .5rem; } .re-f > :nth-child(n+5) { display: none; }
+}
+@media (pointer: coarse) and (min-height: 541px) { html { font-size: clamp(11.5px, min(1.48vh, 0.84vw), 36px); } }
+/* con pantalla táctil nada que se pulse mide menos de 40 px */
+.gc[data-tactil="1"] .cab-atras, .gc[data-tactil="1"] .pest-b, .gc[data-tactil="1"] .chip { height: max(3rem, 40px); }
+.gc[data-tactil="1"] .fila, .gc[data-tactil="1"] .cl-c { min-height: max(3.4rem, 40px); }
+.gc[data-tactil="1"] .bt { min-height: 40px; }
+.gc[data-tactil="1"] .menu-op { min-height: 40px; }
+.gc[data-tactil="1"] .menu-app { height: max(2.4rem, 28px); } .gc[data-tactil="1"] .menu-app::after { inset: -6px -8px -8px; }
+.gc[data-tactil="1"] .tc span { font-size: max(.8rem, 9px); }
+/* y ningún rótulo baja de 9 px, por pequeño que sea el teléfono */
+.gc[data-tactil="1"] :is(.dato small, .h-t small, .tarjeta-n, .fila-e small, .cab-tit small, .tarjeta-pie span, .hud small, .h-sec i, .barra small, .cab-pasos li b, .cab-pasos li span, .res-marca small, .res-circ small, .res-coche small, .portada-pie, .piloto small, .piloto-coche, .marca small, .marca span, .cl-sub, .dif em, .menu-ver, .cred-logo small, .sala-circ-t small, .tj-m i, .on-coche small, .cl-cabf) { font-size: max(.8rem, 9px); }
+.gc[data-tactil="1"] .tarjeta-tipo { font-size: max(.62rem, 9px); letter-spacing: .08em; }
+.gc[data-tactil="1"] .hud .h-kmh small { font-size: max(.038em, 9px); }
+.gc[data-tactil="1"] .muestra { width: max(2.7rem, 34px); height: max(2.9rem, 40px); }
+.gc[data-tactil="1"] .muestras { gap: .45rem; }
+.gc[data-tactil="1"] .sel-f, .gc[data-tactil="1"] .sala-copia { width: max(2.4rem, 36px); height: max(2.4rem, 36px); }
+.gc[data-tactil="1"] .sala-copia { width: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .gc *, .gc *::before, .gc *::after { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }

@@ -1,8 +1,10 @@
 // Gava Circuit: lo que cambia entre desarrollo y la web publicada.
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.hostname.endsWith('.localhost');
 
-// versión del juego y de su física (una vuelta guardada con otra física no se compara: va en cada tiempo enviado)
-export const VERSION = '0.1';
+// versión del juego (mayor.menor.parche: se ve en la esquina del menú y va dentro de sw.js; se cambia con
+// node tools/pwa/construye.mjs --version 0.9.1) y de su física (una vuelta guardada con otra física no se compara:
+// va en cada tiempo enviado)
+export const VERSION = '0.9.0';
 export const FISICA = 'f2';
 
 // La ortofoto de 10 cm del mapa (1,8 GB) no viaja con este juego: en local la sirve tools/dev_server.mjs desde la

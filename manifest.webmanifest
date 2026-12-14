@@ -1,0 +1,21 @@
+{
+  "name": "Gavá Circuit",
+  "short_name": "Gavá Circuit",
+  "description": "Carreras y contrarreloj por las calles reales de Gavà: 19 circuitos por sus barrios, 4 coches, fantasmas y rivales.",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "assets/pwa/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/pwa/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/pwa/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
