@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Nombre del Worker: la URL final será https://gavacircuit.<tu-subdominio>.workers.dev
+  "name": "gavacircuit",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+
+  // Base de datos D1 (SQLite) con los tiempos y los fantasmas. En local, `wrangler dev`
+  // la guarda en .wrangler/state y no toca la cuenta de Cloudflare.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gavacircuit",
+      // Marcador de posición: el id real se pega aquí al publicar, con el que devuelve
+      // `wrangler d1 create gavacircuit` (ver «Publicar» en el README).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "vars": {
+    // Webs desde las que se permite usar el servidor (separadas por comas, admite *).
+    "ORIGENES": "https://*.torrecillas.cat,https://torrecillas.cat,https://altorrecillas.github.io,http://localhost:*,http://127.0.0.1:*",
+    // Días que se guardan las clasificaciones de los retos diarios. Las más antiguas se
+    // borran solas (con sus fantasmas) para no llenar la base de datos. "0" = no borrar nunca.
+    "DIAS_DIARIO": "30"
+  },
+
+  "observability": { "enabled": true },
+  "send_metrics": false
+}

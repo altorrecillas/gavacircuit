@@ -1,0 +1,54 @@
+{
+ "vivo": {
+  "ok": true,
+  "fallos": [],
+  "estado": "running",
+  "sr": 48000,
+  "latencia": 0,
+  "picoAnalizador": 0.845,
+  "cuadros": 154
+ },
+ "compat": {
+  "cosas": {
+   "suspend": false,
+   "stereoPanner": true,
+   "constantSource": true,
+   "webkitPrefijo": false,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0"
+  },
+  "mezcla": {
+   "pico": 0.7283,
+   "rms": -14,
+   "nan": 0,
+   "alto": 0
+  },
+  "motor": {
+   "pico": 0.6741,
+   "rms": -17.5,
+   "nan": 0,
+   "alto": 0,
+   "explosiones": 139.96,
+   "esperado": 140,
+   "centroide": 666
+  },
+  "rival": {
+   "pico": 0.2192,
+   "rms": -22.9,
+   "nan": 0,
+   "alto": 0,
+   "centroide": 931
+  },
+  "musica": {
+   "pico": 0.4253,
+   "rms": -19.4,
+   "nan": 0,
+   "alto": 0
+  },
+  "sinStereoPanner": {
+   "pico": 0.782,
+   "rms": -13.3,
+   "nan": 0,
+   "alto": 0
+  }
+ }
+}

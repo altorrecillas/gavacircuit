@@ -1,0 +1,172 @@
+# Gavá Circuit
+
+Juego de carreras y contrarreloj por las calles reales de Gavà, en el navegador (ordenador, móvil y tableta).
+Se juega en **https://gavacircuit.torrecillas.cat**.
+
+Usa el mapa de [Gavá City](https://github.com/altorrecillas/gavacity) (la reconstrucción de Gavà en three.js), que
+es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
+
+## Qué tiene
+
+- **Contrarreloj** con fantasmas (el tuyo y el récord mundial) y **carrera** contra rivales.
+- **12 circuitos, uno por barrio de Gavà** y con el nombre del barrio, sobre sus calles reales:
+
+  | Circuito | Por dónde va | Largo | Dificultad |
+  |---|---|---|---|
+  | Can Tintorer | calle de la Riera de Sant Llorenç, Pep Ventura y rambla de Pompeu Fabra | 1,19 km | fácil |
+  | Les Bòbiles | Sant Lluís, Joan Carles I y avenida de les Bòbiles | 1,05 km | fácil |
+  | Ausiàs March | Joan Carles I, Joanot Martorell y Lluís Borrassà | 0,98 km | fácil |
+  | La Barceloneta | la Riera, carretera de Santa Creu de Calafell y avenida del Mas Sellarès | 0,53 km | fácil |
+  | Àngela Roca | Àngela Roca, Apel·les Mestres, Riera de les Parets y la carretera | 0,81 km | media |
+  | Diagonal | avenida Diagonal, General Moragues, Sant Pere y Montflorit | 1,11 km | media |
+  | Les Colomeres | Sant Lluís, Colomeres, Pi i Margall, Treball y Sant Martí | 1,08 km | media |
+  | Can Tries | calle de la Riera, las calles de los ríos y Can Tries | 1,41 km | media |
+  | Gavà Mar | avenida de Europa y calle de los Tellinaires | 2,55 km | media |
+  | Centre | la Rambla, la carretera, Moreres, Artur Costa, plaza de la Iglesia y calle del Centre | 1,59 km | difícil |
+  | Ca n'Espinós | carretera de Begues, calle Principal y camino de Ca n'Espinós | 3,90 km | difícil |
+  | Bruguers | subida por la carretera de Begues (tramo de un punto a otro) | 1,23 km | difícil |
+
+  Se definen en `tools/circuitos/definiciones.mjs` (puntos de paso sobre el mapa) y `tools/circuitos/construye.mjs`
+  genera de ahí `src/game/data/pistas/*.json` y el índice `src/game/data/circuitos.json`, que también lee el servidor.
+  `tools/circuitos/barrios.mjs` dibuja un plano con los barrios marcados y `tools/circuitos/calles.mjs` lista las calles
+  de una zona. Sin circuito propio: la Sentiu y Mas Bruguers quedan fuera del mapa conducible (a Bruguers llega la
+  subida), y Can Serra Balet, Can Pere Bori, Santa Teresa y Can Ribes solo figuran como barrio en OpenStreetMap.
+- **4 coches** inventados, sin marcas: Urbano Uno (utilitario negro de cristales tintados), Rambla GT, Garraf RS y Marina
+  Hyper. Cada uno se modela en Blender con un motor propio de superficies (`tools/blender/rc_body.py`, `rc_trim.py`,
+  `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle.
+- **Vista interior** (quinta cámara): se conduce desde los ojos del piloto, dentro de un habitáculo modelado para cada
+  coche sobre su propia carrocería (el techo, los pilares y los marcos de los cristales salen de la piel del coche, así
+  que lo que se ve por las ventanas es exactamente lo que deja ver el coche por fuera). El volante gira con la
+  dirección, las agujas y las pantallas marcan velocidad, vueltas, marcha y tiempos de verdad, el retrovisor enseña lo
+  que viene detrás y el sol entra por los cristales y se mueve por el salpicadero. Cada coche tiene el suyo: relojes
+  centrales y fila de interruptores en el Urbano Uno, dos relojes en sus tubos y consola de cuero en el Rambla GT, jaula
+  antivuelco, baquets y cuadro digital en el Garraf RS, y un solo asiento en el centro con volante de competición en el
+  Marina Hyper.
+- Nitro, rebufo y derrapes.
+- **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
+- Teclado, mando y controles táctiles.
+
+### Controles (teclado)
+
+| Acción | Teclas |
+|---|---|
+| Acelerar / frenar | W / S o flechas arriba / abajo |
+| Girar | A / D o flechas izquierda / derecha |
+| Freno de mano | Espacio |
+| Nitro | Mayúsculas izquierda o N |
+| Volver a la pista | R |
+| Cambiar de cámara / mirar atrás | C / B |
+| Girar la cabeza (vista interior) | Q / E, o la palanca derecha del mando |
+| Claxon | H |
+| Pausa | Esc o P |
+
+## Carpetas
+
+| Carpeta | Qué es |
+|---|---|
+| `src/game`, `src/ui`, `src/net`, `src/main.js` | El juego: física, circuitos, rivales, fantasmas, efectos, menús, sonido y red |
+| `src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` | **El mapa, copiado de Gavá City. No se edita aquí** (ver más abajo) |
+| `assets/models/racecars.glb` | Los coches del juego (se generan con `tools/blender`) |
+| `assets/models/racecars_int.glb` | Los habitáculos de la vista interior (`tools/blender/build_interiors.py`) |
+| `server/` | Servidor de clasificaciones y fantasmas (Cloudflare Worker + D1). Tiene su propio README |
+| `tools/` | Herramientas: servidor local, circuitos, pruebas, Blender, sonido |
+
+## El mapa viene de Gavá City
+
+Todo lo que es del mapa (calles, edificios, colisiones, terreno, cielo) se arregla en el proyecto del mapa, para que
+lo tengan todos los juegos que salgan de él. Para traer la última versión, con la carpeta de Gavá City al lado de esta
+(`../GavaNite`):
+
+```bash
+bash tools/sync_mapa.sh
+```
+
+Copia el motor del mundo y los datos del mapa y apunta la versión en `MAPA_VERSION.txt`. Sustituye por completo
+`src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` y los modelos del mapa: cualquier
+cambio hecho a mano en esas carpetas se pierde.
+
+La ortofoto de 10 cm (1,8 GB) no se copia: en local la sirve `tools/dev_server.mjs` desde la carpeta del mapa y, ya
+publicado, el juego la lee de `https://gavacity.torrecillas.cat`.
+
+## Probar en local
+
+```bash
+node tools/dev_server.mjs 8140
+```
+
+y abrir `http://localhost:8140`. Para las clasificaciones en local, en otra terminal: `cd server && npm install && npm run dev`.
+
+Pruebas sin navegador (física, vueltas de los rivales, carreras completas y validación del servidor):
+
+```bash
+node --import ./tools/test/three-hook.mjs tools/test/vuelta.mjs centre todos 1
+```
+
+```bash
+node --import ./tools/test/three-hook.mjs tools/test/carrera.mjs bruguers garraf 5
+```
+
+`vuelta.mjs todos todos 2` da dos vueltas a cada circuito con cada coche (unos minutos) y es la prueba de
+referencia del piloto automático: no debe fallar ninguna. Cuando un coche se sale, `tools/test/traza.mjs` y
+`tools/test/traza_fina.mjs` enseñan los segundos anteriores (mandos, guiñada, carga y deslizamiento de cada eje), y
+`tools/test/lento.mjs <circuito> <coche>` dice dónde se queda parado y qué controles cruza por fuera de su ancho (una
+vuelta el doble de larga en `vuelta.mjs` es un control que no contó).
+`tools/test/flujo.mjs` recorre los menús de verdad con teclado en un navegador sin ventana (portada → circuito →
+coche → carrera → pausa) y guarda una captura de cada pantalla.
+
+### La vista interior
+
+`src/game/cabina.js` monta el habitáculo del coche que se conduce: materiales (cuero, tela, moqueta y aluminio
+cepillado dibujados en lienzos), esferas y pantallas pintadas en vivo, volante y agujas, una sombra del sol propia en el
+espacio del coche (la del mundo no tiene resolución para un salpicadero) y el retrovisor. La luz ambiente de cada
+rincón viene horneada en los vértices desde Blender (cuánto cielo ve y lo que rebota dentro). Desde dentro el fotómetro
+mide por el parabrisas (`autoExp.window`, en el mapa base), para que la calle no se queme, y el motor y la calle se oyen
+a través de la carrocería, con menos agudos (`audio.cabina()`). En calidad alta y ultra el retrovisor es de verdad (la
+escena vista desde el ojo reflejado en el espejo); en las demás refleja el entorno. Lo que cada coche trae en su
+cabina va en los `extras` del modelo: el ojo, el volante, las agujas, las pantallas, el espejo y, si hace falta, su
+ventana de fotómetro (`meter`), cuánta luz ambiente necesita (`light`: los habitáculos todo negros, más) y una cámara
+de cola para mirar atrás (`rear_cam`: el Marina lleva el asiento en el centro y por dentro no se ve nada).
+`tools/test/cabina_luz.mjs` compara la luz de la cabina entre calidades y variantes. El desenfoque de velocidad no
+estira la cabina ni la carrocería propia: sus materiales escriben 0 en el canal alfa de la imagen y el paso final
+(`post.js`) lo usa de máscara.
+
+Los habitáculos se construyen en Blender con `tools/blender/rc_interior.py` (asientos, salpicaderos, volantes, relojes,
+puertas, jaula) y la función `interior()` del módulo de cada coche, a partir de la marca `# cockpit`:
+
+```bash
+bash tools/blender/int.sh rambla "driver,ahead,dash,back"
+```
+
+enseña el habitáculo de un coche desde el asiento (hoja en `tools/blender/cache/it/int_<coche>.jpg`; con `--open`, sin
+techo y en arcilla), y
+
+```bash
+blender -b --factory-startup -P tools/blender/build_interiors.py -- --lod 1 --out assets/models/racecars_int.glb
+```
+
+los exporta todos con su luz horneada (el Blender 5.3 de `GavaNite/tools/blender-5.3.0`). En el juego,
+
+```bash
+node tools/test/cabina.mjs marina cantintorer prueba
+```
+
+da una vuelta en vista interior con el coche y el circuito que se le digan y guarda ocho capturas (salida, en marcha,
+mirando a los lados, atrás, fuera y dentro otra vez) y una hoja con todas en `tools/test/capturas/`.
+
+Los coches frenan con ABS y reparto de frenada, y las ruedas leen el terreno suavizado (`ground.roll` del mapa): el
+terreno real viene en triángulos de 4 m y cada pliegue era un bote a 160 km/h. `tools/circuitos/construye.mjs` mide el
+ancho libre con cinco cortes por punto del eje, para que la línea de los rivales esquive los salientes de acera cortos.
+
+## Publicar
+
+- **La web**: `bash subir_a_github.sh` sube esta carpeta a `altorrecillas/gavacircuit`; GitHub Pages la sirve en el
+  dominio del fichero `CNAME`.
+- **El servidor**: pasos en `server/README.md`. Hay que volver a publicarlo cada vez que cambien los circuitos o la
+  comprobación de vueltas.
+
+## Créditos y licencias de los datos
+
+- Ortofoto, relieve y cartografía: **Institut Cartogràfic i Geològic de Catalunya (ICGC)**, CC BY 4.0.
+- Calles y edificios: **© colaboradores de OpenStreetMap**, ODbL.
+- Motor gráfico: [three.js](https://threejs.org), licencia MIT.
+- Coches, sonido y música: hechos para este juego.

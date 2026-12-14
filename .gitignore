@@ -1,0 +1,30 @@
+# dependencias y estado local del servidor (se reinstalan con: cd server && npm install)
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+
+# salidas de trabajo de las herramientas: capturas, renders de Blender, pruebas de sonido
+/tools/test/capturas/
+/tools/ui_capturas/
+/tools/audio_pruebas/wav/
+/tools/blender/cache/
+/tools/blender/previews/
+/tools/blender/old/
+__pycache__/
+*.pyc
+
+# sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# secretos
+.env
+.env.*
+
+# configuración local del asistente de IA
+.claude/
+CLAUDE.md
+.mcp.json

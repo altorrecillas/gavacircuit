@@ -1,0 +1,17 @@
+{
+  "name": "gavacircuit-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Clasificaciones y vueltas fantasma de Gavá Circuit (Cloudflare Workers + D1, plan gratuito)",
+  "scripts": {
+    "migrar": "CI=1 node node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local",
+    "dev": "npm run migrar && node node_modules/wrangler/bin/wrangler.js dev --port 8788 --ip 127.0.0.1",
+    "test": "node --test test/",
+    "login": "node node_modules/wrangler/bin/wrangler.js login",
+    "deploy": "node node_modules/wrangler/bin/wrangler.js deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

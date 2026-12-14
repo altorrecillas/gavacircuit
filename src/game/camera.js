@@ -1,0 +1,152 @@
+// Cámaras: persecución (cerca y lejos), capó, parachoques e interior (desde los ojos del piloto, con la cabina de
+// game/cabina.js), la órbita del menú y la de la parrilla de salida.
+// La de persecución va detrás de hacia donde se MUEVE el coche (así un derrape se ve de lado), se abre con la
+// velocidad, tiembla con los golpes y no atraviesa edificios.
+import * as THREE from 'three';
+
+const _f = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion();
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export const CAM_MODES = [
+  { id: 'cerca', nombre: 'Persecución', dist: 5.0, h: 1.48, look: 0.9, fov: 66 },
+  { id: 'lejos', nombre: 'Persecución lejana', dist: 7.8, h: 2.5, look: 1.0, fov: 60 },
+  { id: 'capo', nombre: 'Capó', hood: [0.35, 1.02], fov: 68 },
+  { id: 'morro', nombre: 'Parachoques', hood: [1.75, 0.5], fov: 74 },
+  // desde dentro: el punto lo da la cabina de cada coche (v.ojo = [delante, alto, derecha]); sin cabina, como la del capó
+  { id: 'interior', nombre: 'Interior', cabina: true, hood: [0.35, 1.02], fov: 62 },
+];
+const NEAR = 0.25, NEAR_DENTRO = 0.07;                 // dentro, el volante queda a dos palmos
+
+export class CameraRig {
+  constructor(camera, world, settings) {
+    this.cam = camera; this.world = world; this.settings = settings;
+    this.mode = 0; this.yaw = 0; this.dist = 6; this.shake = 0; this.fov = 60; this.h = 2;
+    this.pos = new THREE.Vector3(); this.look = new THREE.Vector3();
+    this.t = 0; this.snap = true; this.back = 0;
+    this.head = new THREE.Vector3(); this.headYaw = 0; this.dentro = false;
+    this.mira = { yaw: 0, pitch: 0 };              // dentro: hacia dónde se gira la cabeza (rad; + = a la izquierda, arriba)
+  }
+  _near(n) { if (this.cam.near !== n) { this.cam.near = n; this.cam.updateProjectionMatrix(); } }
+  setMode(i) { this.mode = ((i % CAM_MODES.length) + CAM_MODES.length) % CAM_MODES.length; this.snap = true; return CAM_MODES[this.mode]; }
+  next() { return this.setMode(this.mode + 1); }
+  kick(v) { this.shake = Math.min(1, this.shake + v); }
+
+  // detrás del coche v (game/vehicle.js)
+  follow(v, dt, lookBack = false) {
+    const m = CAM_MODES[this.mode], cam = this.cam, s = v.spec;
+    this.t += dt;
+    _f.set(1, 0, 0).applyQuaternion(v.quat); _u.set(0, 1, 0).applyQuaternion(v.quat);
+    const heading = Math.atan2(_f.z, _f.x);
+    const sp = Math.hypot(v.vel.x, v.vel.z);
+    const fovK = clamp(sp / 75, 0, 1);
+    const fovUser = this.settings ? this.settings.get('fov') : 0;
+    this.shake = Math.max(0, this.shake - dt * 2.2);
+    const rough = v.onGround ? clamp(sp / 80, 0, 1) * 0.012 + (v.wheels[0].surf === 2 || v.wheels[2].surf === 2 ? clamp(sp / 25, 0, 1) * 0.03 : 0) : 0;
+    const sh = this.shake * 0.22 + rough;
+    const jx = Math.sin(this.t * 47.1) * sh, jy = Math.sin(this.t * 61.7 + 1.3) * sh * 0.8;
+    this.dentro = !!(m.cabina && v.ojo);
+    this._near(this.dentro ? NEAR_DENTRO : NEAR);
+    if (this.dentro) {
+      // los ojos del piloto. La cabeza se va con las fuerzas (hacia delante al frenar, hacia fuera en las curvas), mira un
+      // poco hacia donde gira el coche y amortigua el traqueteo; al mirar atrás se asoma entre los asientos
+      const o = v.ojo, k = this.snap ? 1 : 1 - Math.exp(-7 * dt);
+      // v.ojoAtras = [delante, alto]: los coches que no dejan ver nada por dentro (un asiento central con su reposacabezas
+      // detrás) miran atrás por la cámara de la cola, de golpe
+      const cola = v.ojoAtras;
+      this.back = this.snap || cola ? (lookBack ? 1 : 0) : damp(this.back, lookBack ? 1 : 0, 10, dt);
+      const b = this.back, e = b * b * (3 - 2 * b);
+      this.head.x += (clamp(-v.gLong, -1.4, 1.4) * 0.024 - this.head.x) * k;
+      this.head.z += (clamp(v.gLat, -1.6, 1.6) * 0.016 - this.head.z) * k;
+      this.head.y += (clamp(v.onGround ? 0 : -0.02, -0.03, 0.03) - this.head.y) * k;
+      const giro = clamp(-v.steerAngle * 0.22 * clamp(sp / 12, 0, 1), -0.16, 0.16);
+      this.headYaw += (giro - this.headYaw) * (this.snap ? 1 : 1 - Math.exp(-4 * dt));
+      if (cola && e > 0.5) _p.set(cola[0] - s.cgX, cola[1] - s.cgH + jy * 0.25, 0).applyQuaternion(v.quat).add(v.pos);
+      else _p.set(o[0] + this.head.x - 0.10 * e - s.cgX, o[1] + this.head.y + 0.015 * e - s.cgH + jy * 0.25, o[2] * (1 - 0.8 * e) + this.head.z).applyQuaternion(v.quat).add(v.pos);
+      cam.position.copy(_p);
+      cam.quaternion.copy(v.quat).multiply(_q.setFromAxisAngle(_t.set(0, 1, 0), -Math.PI / 2 + (this.headYaw + this.mira.yaw) * (1 - e) - Math.PI * e));
+      if (this.mira.pitch) cam.rotateX(this.mira.pitch * (1 - e));
+      cam.rotateZ(clamp(v.gLat, -1.5, 1.5) * 0.006 * (1 - e));
+      this.fov = damp(this.fov, m.fov + fovUser + fovK * 6 + (v.nitroK || 0) * 6, 5, dt);
+      this.snap = false;
+    } else if (m.hood) {
+      // sobre el capó: el punto que trae cada modelo (delante del parabrisas), si lo trae
+      const hood = m.id === 'capo' && s.hoodCam ? s.hoodCam : m.hood;
+      _p.set(hood[0] - s.cgX, hood[1] - s.cgH, 0).applyQuaternion(v.quat).add(v.pos);
+      cam.position.copy(_p); cam.position.y += jy * 0.4;
+      cam.quaternion.copy(v.quat).multiply(_q.setFromAxisAngle(_t.set(0, 1, 0), lookBack ? Math.PI / 2 : -Math.PI / 2));
+      this.fov = damp(this.fov, m.fov + fovUser + fovK * 10 + (v.nitroK || 0) * 8, 5, dt);
+      this.snap = false;
+    } else {
+      // rumbo de la cámara: entre el del coche y el de su movimiento
+      let aim = heading;
+      if (sp > 4 && v.speed > 0) aim = heading + clamp(wrap(Math.atan2(v.vel.z, v.vel.x) - heading), -0.9, 0.9) * 0.62;
+      if (v.speed < -2) aim = heading;                       // marcha atrás: la cámara no gira
+      if (this.snap) { this.yaw = aim; this.dist = m.dist; this.h = m.h; }
+      this.yaw += wrap(aim - this.yaw) * (1 - Math.exp(-(3.2 + sp * 0.07) * dt));
+      this.back = damp(this.back, lookBack ? 1 : 0, 14, dt);
+      const yaw = this.yaw + this.back * Math.PI;
+      const nk = v.nitroK || 0;                              // con nitro la cámara se queda atrás y abre el ángulo
+      const wantD = m.dist * (1 + fovK * 0.16 + nk * 0.14) - clamp(v.gLong, -1, 1) * 0.35;
+      this.dist = damp(this.dist, wantD, 4, dt);
+      const cx = v.pos.x, cz = v.pos.z, cy = v.pos.y - s.cgH;
+      let d = this.dist;
+      // que no se meta en un edificio: se acorta hasta ver el coche
+      const st = this.world.statics;
+      const dx = -Math.cos(yaw), dz = -Math.sin(yaw);
+      const yLo = cy + 0.9, yHi = cy + 3;                        // lo que tapa la vista entre el coche y la cámara
+      if (st.blocked(cx, cz, cx + dx * (d + 0.5), cz + dz * (d + 0.5), yLo, yHi)) {
+        let lo = 1.2, hi = d;
+        for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (st.blocked(cx, cz, cx + dx * (mid + 0.5), cz + dz * (mid + 0.5), yLo, yHi)) hi = mid; else lo = mid; }
+        d = lo;
+      }
+      this._d = this.snap ? d : d < (this._d || d) ? d : damp(this._d, d, 3, dt);
+      d = this._d;
+      const hh = m.h * (0.75 + 0.25 * d / m.dist);
+      _p.set(cx + dx * d, 0, cz + dz * d);
+      const ground = this.world.heightAt(_p.x, _p.z);
+      const wantY = Math.max(cy + hh, ground + 0.7);
+      this.h = this.snap ? wantY : damp(this.h, wantY, 9, dt);
+      _p.y = Math.max(this.h, ground + 0.6);
+      cam.position.set(_p.x + jx * -dz, _p.y + jy, _p.z + jx * dx);
+      this.look.set(cx + Math.cos(yaw) * 2.2 * (1 - 2 * this.back), cy + m.look + 0.25, cz + Math.sin(yaw) * 2.2 * (1 - 2 * this.back));
+      cam.up.set(0, 1, 0);
+      cam.lookAt(this.look);
+      // algo de balanceo con la fuerza lateral
+      cam.rotateZ(clamp(-v.gLat, -1.5, 1.5) * 0.012);
+      this.fov = damp(this.fov, m.fov + fovUser + fovK * 13 + this.shake * 2 + nk * 9, nk > 0.5 ? 7 : 4, dt);
+      this.snap = false;
+    }
+    if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+  }
+
+  // órbita lenta alrededor de un punto (menú, garaje, podio)
+  orbit(center, t, { dist = 6.2, h = 1.5, speed = 0.12, phase = 0, fov = 40, lookH = 0.62 } = {}, dt = 0.016) {
+    const cam = this.cam, a = phase + t * speed;
+    this.dentro = false; this._near(NEAR);
+    _p.set(center.x + Math.cos(a) * dist, 0, center.z + Math.sin(a) * dist);
+    const ground = this.world.heightAt(_p.x, _p.z);
+    _p.y = Math.max(center.y + h, ground + 0.5);
+    if (this.snap) cam.position.copy(_p); else cam.position.lerp(_p, 1 - Math.exp(-5 * dt));
+    this.look.set(center.x, center.y + lookH, center.z);
+    cam.up.set(0, 1, 0); cam.lookAt(this.look);
+    this.fov = this.snap ? fov : damp(this.fov, fov, 4, dt);
+    if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    this.snap = false;
+  }
+
+  // de un plano a otro con suavidad (presentación del circuito): pose = { pos:[x,y,z], look:[x,y,z], fov }
+  pose(a, b, k) {
+    const cam = this.cam, e = k * k * (3 - 2 * k);
+    this.dentro = false; this._near(NEAR);
+    cam.position.set(a.pos[0] + (b.pos[0] - a.pos[0]) * e, a.pos[1] + (b.pos[1] - a.pos[1]) * e, a.pos[2] + (b.pos[2] - a.pos[2]) * e);
+    this.look.set(a.look[0] + (b.look[0] - a.look[0]) * e, a.look[1] + (b.look[1] - a.look[1]) * e, a.look[2] + (b.look[2] - a.look[2]) * e);
+    const g = this.world.heightAt(cam.position.x, cam.position.z);
+    if (cam.position.y < g + 0.6) cam.position.y = g + 0.6;
+    cam.up.set(0, 1, 0); cam.lookAt(this.look);
+    this.fov = a.fov + (b.fov - a.fov) * e;
+    cam.fov = this.fov; cam.updateProjectionMatrix();
+    this.snap = true;
+  }
+}

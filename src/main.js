@@ -1,0 +1,329 @@
+// Gavá Circuit: arranque y bucle del juego. Carga el mapa de Gavà con las calles de los circuitos despejadas,
+// enseña la portada y los menús sobre el propio mapa (game/backdrop.js) y lleva cada sesión de contrarreloj o de
+// carrera (game/session.js) hasta la pantalla de resultados.
+//   ?directo=contrarreloj|carrera[&circuito=…&coche=…&vueltas=…&rivales=…]   sin menús (pruebas)
+//   ?auto=1   el piloto automático lleva el coche del jugador      ?fps=1   contador      ?q=low|medium|high|ultra
+import * as THREE from 'three';
+import { Q, setTier, detectTier, ResolutionGovernor } from './core/quality.js';
+import { createWorld } from './game/world.js';
+import { Ground } from './world/ground.js';
+import { CARS, carById } from './game/cars.js';
+import { loadCarLibrary } from './game/carModel.js';
+import { Input } from './game/input.js';
+import { CameraRig } from './game/camera.js';
+import { Settings, records } from './game/settings.js';
+import { Track } from './game/track.js';
+import { FX } from './game/fx.js';
+import { Session } from './game/session.js';
+import { Backdrop } from './game/backdrop.js';
+import { Post } from './game/post.js';
+import { CarEnv } from './game/reflejos.js';
+import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
+import { Sala, SALA_PUBLICA } from './net/sala.js';
+import * as api from './net/api.js';
+
+const params = new URLSearchParams(location.search);
+const settings = new Settings();
+const calidad = settings.get('calidad');
+setTier(params.has('q') || calidad === 'auto' || !calidad ? detectTier(params) : calidad);
+api.configurar({ base: API_BASE });
+
+const canvas = document.getElementById('c');
+// con posproceso (resplandor, desenfoque de velocidad) la escena va a un búfer propio con su MSAA: el lienzo no lo necesita
+const POST = Q.tier !== 'low' && !params.has('sinpost');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.msaa && !POST, powerPreference: 'high-performance', reversedDepthBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, params.has('pr') ? +params.get('pr') : Q.prCap));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.5;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.25, 30000);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const dbg = document.getElementById('debug');
+if (!params.has('fps')) dbg.style.display = 'none';
+
+// ---- interfaz y sonido: módulos aparte; si alguno falta, el juego sigue con uno mudo
+const nada = () => {};
+const input = new Input(settings);
+const pistas = new Map();
+const pista = async (id) => pistas.get(id) || (await (await fetch(`src/game/data/pistas/${id}.json`)).json());
+const indice = await (await fetch('src/game/data/circuitos.json')).json();
+const circuitos = indice.circuitos;
+let ui, audio;
+try {
+  if (params.has('sinui')) throw new Error('pedido por ?sinui');
+  const { UI } = await import('./ui/ui.js');
+  ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION });
+} catch (e) {
+  console.warn('sin interfaz:', e);
+  ui = { on: nada, show: nada, loading: (p, m) => { dbg.style.display = ''; dbg.textContent = `${(p * 100) | 0}% ${m || ''}`; }, navegar: nada, resultadoOnline: nada, hud: { frame: nada, cuenta: nada, parcial: nada, aviso: (t) => console.log('[aviso]', t) }, pantalla: '' };
+}
+try {
+  const { Audio } = await import('./game/audio.js');
+  audio = new Audio(settings);
+} catch (e) {
+  console.warn('sin sonido:', e);
+  audio = { unlock: nada, frame: nada, golpe: nada, roce: nada, cuenta: nada, aviso: nada, ui: nada, musica: nada, pausa: nada, silencio: nada };
+}
+ui.sonido = (n) => audio.ui(n);
+ui.show('carga');
+ui.loading(0.01, 'Circuitos', 'Arranque');
+
+// ---- datos de las pistas y el mapa, con sus calles ya cerradas al tráfico
+await Promise.all(circuitos.map(async (c) => pistas.set(c.id, await (await fetch(`src/game/data/pistas/${c.id}.json`)).json())));
+const despeje = [];
+for (const d of pistas.values()) for (const p of d.despeje || []) despeje.push(p);
+const HORAS = { manana: [30, 105], mediodia: [56, 172], tarde: [20, 246], atardecer: [9, 262] };
+const sun = HORAS[settings.get('hora')] || HORAS.tarde;
+const world = await createWorld({ renderer, scene, camera, params, sun, despeje, onProgress: (p, msg, fase) => ui.loading(0.02 + p * 0.86, msg, fase) });
+// reflejos de la calle en los coches: en calidad alta, una cara del cubo por fotograma; en media y baja, solo el cielo
+const carEnv = new CarEnv(renderer, scene, world, { size: Q.tier === 'ultra' ? 256 : 128, perFrame: Q.tier === 'ultra' ? 1 : 0.5 });
+carEnv.enabled = (Q.tier === 'high' || Q.tier === 'ultra') && !params.has('sinreflejos');
+world.carEnv = carEnv;
+ui.loading(0.9, 'Coches', 'Garaje');
+const modelos = await loadCarLibrary();
+for (const c of CARS) { const ex = modelos.cars[c.id] && modelos.cars[c.id].extras; if (ex && ex.hood_cam) c.hoodCam = [ex.hood_cam[0], ex.hood_cam[2]]; }
+const ground = new Ground(world.terrain, world.statics);
+const rig = new CameraRig(camera, world, settings);
+rig.setMode(settings.get('camara') || 0);
+const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
+const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? 4 : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
+world.post = post;
+const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: Math.min(devicePixelRatio, Q.prCap), min: Q.prMin });
+const tracks = new Map();
+const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
+const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, circuitos, pistas };
+const backdrop = new Backdrop(g, trackOf);
+backdrop.def = 'centre';
+
+let state = 'carga';              // carga → portada → menu → cargando → juego → resultado
+let session = null, lastPlay = null, wait = null, sala = null;
+
+// ---- lo que pide la interfaz
+ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu'); });
+ui.on('vista', (v) => { if (state !== 'juego' && state !== 'cargando' && state !== 'resultado') backdrop.set(v); });
+ui.on('jugar', (o) => play(o));
+ui.on('pausa', () => pause(true));
+ui.on('continuar', () => pause(false));
+ui.on('reiniciar', () => { if (lastPlay && lastPlay.modo !== 'online') play(lastPlay); else pause(false); });
+ui.on('salir', () => leave());
+ui.on('siguiente', ({ accion }) => {
+  if (sala && lastPlay && lastPlay.modo === 'online') toSala();
+  else if (accion === 'repetir' && lastPlay) play(lastPlay);
+  else toMenu();
+});
+// ---- en línea: la sala
+ui.on('sala', (o) => salaAccion(o));
+async function salaAccion(o) {
+  const a = o.accion;
+  if (a === 'crear' || a === 'unirse' || a === 'rapida') {
+    if (sala) sala.cerrar();
+    const sp = carById(settings.get('coche')) || CARS[0], cols = settings.get('color') || {};
+    const s = sala = new Sala({ base: SALAS_BASE, nombre: settings.get('nombre') || 'Piloto', coche: sp.id, color: cols[sp.id] ?? sp.colores[0], circuito: settings.get('circuito') || circuitos[0].id, vueltas: settings.get('vueltas') || 3 });
+    s.on('cambio', () => { if (sala === s && ui.pantalla === 'sala') ui.show('sala', s.vista()); });
+    s.on('salida', (d) => { if (sala === s) playOnline(d); });
+    s.on('ya', () => { if (session && session.online) session.go = true; });
+    ui.show('sala', s.vista());
+    await s.entrar(a === 'crear' ? null : a === 'rapida' ? SALA_PUBLICA : o.codigo);
+  } else if (!sala) return;
+  else if (a === 'listo') sala.listo(o.listo ?? !sala.perfil.listo);
+  else if (a === 'config') sala.setConfig({ circuito: o.circuito ?? sala.config.circuito, vueltas: o.vueltas ?? sala.config.vueltas });
+  else if (a === 'empezar') sala.empezar();
+  else if (a === 'salir') { sala.cerrar(); sala = null; }
+}
+function playOnline(d) {
+  const remotos = [];
+  d.orden.forEach((id, slot) => { const j = sala.jugadores.get(id); if (id !== sala.yo && j) remotos.push({ id, slot, nombre: j.nombre, coche: j.coche, color: j.color }); });
+  play({ modo: 'online', circuito: d.circuito, coche: sala.perfil.coche, color: sala.perfil.color, vueltas: d.vueltas, slot: Math.max(0, d.orden.indexOf(sala.yo)), remotos, sala });
+}
+function toSala() {
+  if (session) { session.dispose(); session = null; }
+  fx.clear(); audio.pausa(false); audio.musica('menu');
+  state = 'menu';
+  backdrop.set({ tipo: 'menu' });
+  sala.volver();
+  ui.show('sala', sala.vista());
+}
+ui.on('ajuste', ({ clave, valor }) => {
+  if (clave === 'camara') rig.setMode(valor | 0);
+  else if (clave === 'hora') { const s = HORAS[valor] || HORAS.tarde; world.setSun(s[0], s[1]); }
+  else if (clave === 'ayudaTrazada' && session) session.view.setLine(valor ? session.auto : null);
+  else if (clave === 'inclinar') input.enableTilt(!!valor);
+  else if (clave === 'calidad') { if (state !== 'juego') setTimeout(() => location.reload(), 250); }
+});
+addEventListener('pointerdown', () => audio.unlock(), { once: true });
+addEventListener('keydown', () => audio.unlock(), { once: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'juego' && session && session.state === 'carrera') pause(true); });
+
+function toMenu() {
+  if (session) { session.dispose(); session = null; }
+  fx.clear();
+  state = 'menu'; ui.show('menu'); audio.musica('menu'); audio.pausa(false);
+  backdrop.set({ tipo: 'menu' });
+}
+function pause(on) {
+  if (state !== 'juego' || !session || session.state === 'fin') return;
+  if (on === session.paused) return;
+  session.paused = on; audio.pausa(on);
+  if (on) ui.show('pausa'); else ui.show('hud', hudData());
+}
+// salir de la sesión: en contrarreloj, con alguna vuelta hecha, se enseñan los resultados
+function leave() {
+  if (!session) { toMenu(); return; }
+  audio.pausa(false);
+  if (session.mode === 'contrarreloj' && session.me.laps.length && state === 'juego') { session.paused = false; session.state = 'fin'; session.finT = 99; showResults(); }
+  else if (sala && session.online) toSala();
+  else toMenu();
+}
+function hudData() {
+  const s = session;
+  return { modo: s.o.modo, circuito: s.o.circuitoInfo, pista: s.o.pista, coche: s.o.coche, vueltas: s.race.laps, jugadores: s.entries.map((e) => ({ id: e.id, nombre: e.name, color: e.color })) };
+}
+function showResults() {
+  state = 'resultado';
+  const r = session.results();
+  r.circuito = session.o.circuitoInfo;
+  ui.show('resultado', r);
+  audio.musica('resultado');
+}
+
+async function play(o) {
+  const info = circuitos.find((c) => c.id === o.circuito) || circuitos[0];
+  const spec = carById(o.coche) || CARS[0];
+  lastPlay = { ...o, circuito: info.id, coche: spec.id, color: o.color ?? spec.colores[0] };
+  settings.set('circuito', info.id); settings.set('coche', spec.id);
+  state = 'cargando';
+  ui.show('carga'); ui.loading(0.35, info.nombre, 'Preparando el circuito');
+  audio.musica(null); audio.pausa(false);
+  backdrop.hide();
+  if (session) { session.dispose(); session = null; }
+  fx.clear();
+  const s = new Session(g, { ...lastPlay, pista: pistas.get(info.id), circuitoInfo: info });
+  await s.build();
+  session = s;
+  // la cámara, a la parrilla, y a esperar a que el mapa de alrededor esté construido
+  const p = s.startPos;
+  camera.position.set(p.x - Math.cos(p.h) * 7, world.heightAt(p.x, p.z) + 2.5, p.z - Math.sin(p.h) * 7);
+  camera.lookAt(p.x, world.heightAt(p.x, p.z) + 0.8, p.z);
+  world.request(p.x, p.z);
+  ui.loading(0.7, info.nombre, 'Preparando el circuito');
+  const t0 = performance.now();
+  await new Promise((res) => { wait = () => { if (world.readyAround(p.x, p.z, 240) || performance.now() - t0 > 20000) { wait = null; res(); } }; });
+  if (session !== s) return;
+  ui.loading(1, info.nombre, 'Preparando el circuito');
+  rig.snap = true;
+  state = 'juego';
+  audio.musica('carrera');
+  ui.show('hud', hudData());
+  if (params.has('directo')) s.introT = 2;
+  if (s.online) o.sala.cargadoYa();
+}
+
+// ---- pruebas y demos
+window.__g = { ...g, backdrop, get session() { return session; }, get sala() { return sala; }, salaAccion, get state() { return state; }, play, toMenu, pause, tracks, trackOf };
+if (params.has('directo')) {
+  const dflt = { modo: params.get('directo') || 'contrarreloj', circuito: params.get('circuito') || 'cantintorer', coche: params.get('coche') || settings.get('coche'), vueltas: +(params.get('vueltas') || 2), rivales: +(params.get('rivales') || 5), dificultad: +(params.get('dificultad') || 1) };
+  const sp = carById(dflt.coche) || CARS[0];
+  play({ ...dflt, coche: sp.id, color: sp.colores[0] });
+} else {
+  const tr = trackOf(backdrop.def);
+  world.request(tr.x[0], tr.z[0]);
+  backdrop.set({ tipo: 'portada', circuito: backdrop.def });
+  state = 'portada';
+  ui.loading(1, '', '');
+  ui.show('portada');
+}
+
+// ---- el bucle
+let last = performance.now(), t = 0, fps = 60;
+const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
+const envAt = new THREE.Vector3(), envList = [];
+// lo que no debe verse en su propio reflejo: el coche del jugador (o el del escaparate)
+// efectos de velocidad del posproceso: desenfoque radial desde el punto al que va el coche, y el fogonazo del nitro
+const fxAt = new THREE.Vector3(), fxC = new THREE.Vector2(0.5, 0.45), clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+let fxBlur = 0, fxFlash = 0, fxCA = 0;
+function speedFx(dt, veh) {
+  if (!post) return;
+  let blur = 0, flash = 0, ca = 0;
+  fxC.set(0.5, 0.45);
+  if (veh) {
+    const v = Math.abs(veh.speed), nk = veh.nitroK || 0, sp = Math.hypot(veh.vel.x, veh.vel.z);
+    blur = clamp01((v - 26) / 64) * 0.07 + nk * 0.05;
+    flash = nk * 0.45; ca = nk * 0.0035 + rig.shake * 0.005;
+    if (sp > 6) {
+      fxAt.set(veh.pos.x + veh.vel.x / sp * 60, veh.pos.y + 0.4, veh.pos.z + veh.vel.z / sp * 60).project(camera);
+      if (fxAt.z < 1) fxC.set(clamp01(fxAt.x * 0.5 + 0.5), clamp01(fxAt.y * 0.5 + 0.5));
+    }
+  }
+  const k = Math.min(1, dt * 7);
+  fxBlur += (blur - fxBlur) * k; fxFlash += (flash - fxFlash) * k; fxCA += (ca - fxCA) * k;
+  post.blur = settings.get('desenfoque') === false ? 0 : fxBlur; post.flash = fxFlash; post.ca = fxCA;
+  post.bloom = settings.get('resplandor') === false ? 0 : 0.9;
+  post.center.lerp(fxC, Math.min(1, dt * 5));
+  // el sol: dónde cae en pantalla (si está delante), para su destello
+  fxAt.copy(camera.position).addScaledVector(world.atmo.sunDir, 5000).project(camera);
+  const inView = fxAt.z < 1 && Math.abs(fxAt.x) < 1.15 && Math.abs(fxAt.y) < 1.15;
+  post.sun.set(fxAt.x * 0.5 + 0.5, fxAt.y * 0.5 + 0.5);
+  post.flare = inView ? 1 : 0;
+}
+function envHide() {
+  envList.length = 0;
+  const m = (state === 'juego' || state === 'resultado') && session ? session.me.model : backdrop.model;
+  if (m) envList.push(m.group, fx.group);
+  return envList;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, raw); last = now; t += dt;
+  fps += (1 / Math.max(raw, 1e-3) - fps) * 0.05;
+  const pad = input.pollPad();
+  ui.navegar(pad.pressed);
+  if (wait) wait();
+  let focus = null;
+  if ((state === 'juego' || state === 'resultado') && session) {
+    const s = session, veh = s.veh;
+    input.enabled = state === 'juego' && !s.paused && (s.state === 'carrera' || s.state === 'cuenta');
+    let ctl = input.read(dt, veh.speed);
+    if (state === 'juego') {
+      if (ctl.pause || pad.pressed.includes(9)) pause(!s.paused);
+      if (!s.paused) {
+        if (ctl.reset || pad.pressed.includes(3)) s.resetPlayer();
+        if (ctl.camera || pad.pressed.includes(2)) { const m = rig.next(); settings.set('camara', rig.mode); ui.hud.aviso('Cámara: ' + m.nombre, 'info'); }
+      }
+    }
+    if (params.has('auto') && s.state === 'carrera') ctl = s.auto.control(veh, dt, s.entries);
+    else if (!input.enabled) ctl = IDLE;
+    if (s.state === 'previa' && s.introT > 2.6 && (!s.online || s.go)) s.begin();
+    s.frame(dt, ctl);
+    focus = s.me.model.group.position;
+    if (s.state === 'previa') rig.orbit(focus, s.introT, { dist: 7.2, h: 1.7, speed: 0.55, phase: s.startPos.h + 2.4, fov: 42 }, dt);
+    else if (s.state === 'fin') rig.orbit(focus, s.finT, { dist: 6.8, h: 1.5, speed: 0.35, phase: veh.heading + 0.6, fov: 44 }, dt);
+    else if (!s.paused) {
+      // la cabeza del piloto (vista interior): se gira con Q/E o la palanca derecha y vuelve sola
+      const k = Math.min(1, dt * 7);
+      rig.mira.yaw += ((ctl.look || 0) * 1.25 - rig.mira.yaw) * k; rig.mira.pitch += ((ctl.lookUp || 0) * 0.32 - rig.mira.pitch) * k;
+      rig.follow(veh, dt, ctl.back);
+    }
+    if (state === 'juego' && s.state === 'fin' && s.finT > 3.2) showResults();
+    speedFx(dt, s.state === 'carrera' && !s.paused ? veh : null);
+    fx.update(s.paused ? 0 : dt, camera, renderer);
+  } else {
+    input.enabled = false;
+    backdrop.update(dt, camera);
+    focus = backdrop.active ? backdrop.focus : null;
+    speedFx(dt, null);
+    fx.update(dt, camera, renderer);
+  }
+  world.update(camera, dt, t, focus);
+  if (focus && envHide().length) { envAt.copy(focus); envAt.y += 0.85; carEnv.update(envAt, envList); }
+  world.render(dt);
+  if (governor && !document.hidden) governor.update(raw * 1000, now);
+  if (dbg.style.display !== 'none' && state !== 'carga') {
+    const s = session;
+    dbg.textContent = `${fps.toFixed(0)} fps · ${world.stats.calls} llamadas · ${(world.stats.triangles / 1e6).toFixed(2)} M tri · pr ${renderer.getPixelRatio().toFixed(2)} · ${Q.tier}` +
+      (s ? ` · ${s.state} · ${s.veh.kmh.toFixed(0)} km/h · x ${s.veh.pos.x.toFixed(0)} z ${s.veh.pos.z.toFixed(0)}` : '');
+  }
+}
+requestAnimationFrame(frame);

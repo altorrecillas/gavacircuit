@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gavá Circuit · banco de sonido</title>
+<link rel="icon" href="data:,">
+<style>
+/* Página manual para escuchar todo el sonido del juego (src/game/audio.js) sin arrancar el juego.
+   Servir con `node tools/dev_server.mjs 8143` y abrir http://localhost:8143/tools/audio_demo.html */
+:root { color-scheme: dark; --fondo: #101216; --caja: #191c22; --linea: #2b303a; --texto: #e8e6e1; --flojo: #9aa0ab; --ambar: #ffb347; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 18px 20px 60px; background: var(--fondo); color: var(--texto); font: 14px/1.45 system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .02em; }
+h1 b { color: var(--ambar); }
+h2 { margin: 0 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--flojo); font-weight: 600; }
+p { margin: 0 0 10px; color: var(--flojo); max-width: 90ch; }
+kbd { font: 12px ui-monospace, monospace; background: #262a33; border: 1px solid var(--linea); border-radius: 4px; padding: 0 5px; color: var(--texto); }
+#cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 12px 0 16px; }
+#activar { font-size: 16px; padding: 10px 22px; background: var(--ambar); color: #1a1206; border: 0; font-weight: 700; }
+#estado { font: 12px ui-monospace, monospace; color: var(--flojo); white-space: pre; }
+#medidor { width: 260px; height: 12px; background: #23272f; border-radius: 6px; overflow: hidden; position: relative; }
+#medidor i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #4fbf7a 0 70%, #ffc24a 70% 90%, #ff5a4a 90%); background-size: 260px 100%; }
+#medidor u { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+section { background: var(--caja); border: 1px solid var(--linea); border-radius: 10px; padding: 14px 16px; }
+.fila { display: grid; grid-template-columns: 96px 1fr 62px; align-items: center; gap: 8px; margin: 5px 0; }
+.fila output { font: 12px ui-monospace, monospace; text-align: right; color: var(--ambar); }
+.fila > select { grid-column: 2 / 4; width: 100%; min-width: 0; }
+input[type=range] { width: 100%; accent-color: var(--ambar); }
+select, button { font: inherit; color: var(--texto); background: #262a33; border: 1px solid var(--linea); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+button:hover { border-color: var(--ambar); }
+button:active, button.on { background: var(--ambar); color: #1a1206; border-color: var(--ambar); }
+.botones { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.botones.pedales button { flex: 1; padding: 14px 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+label.casilla { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; cursor: pointer; }
+.nota { font-size: 12px; margin: 6px 0 0; }
+body.sin .necesita { opacity: .45; pointer-events: none; }
+</style>
+</head>
+<body class="sin">
+<h1>Gavá Circuit · <b>banco de sonido</b></h1>
+<p>Todo lo que suena en el juego, a mano. Nada sale de ficheros: se sintetiza con Web Audio en <code>src/game/audio.js</code>. Los navegadores no dejan sonar nada hasta el primer gesto: pulsa el botón.</p>
+<div id="cabecera">
+  <button id="activar">Activar el sonido</button>
+  <div id="medidor" title="Pico de salida (la raya blanca es el máximo de los últimos segundos)"><i></i><u></u></div>
+  <span id="estado">sin contexto de audio</span>
+</div>
+<main class="necesita">
+  <section>
+    <h2>Coche</h2>
+    <div class="botones" id="coches"></div>
+    <div class="fila"><span>Modo</span><select id="modo">
+      <option value="mano">A mano: mandan los deslizadores</option>
+      <option value="teclado">Conducir: teclado o pedales de abajo</option>
+      <option value="solo">Piloto automático: acelera, frena y derrapa solo</option>
+    </select></div>
+    <div id="deslizadores"></div>
+    <div class="fila"><span>Suelo</span><select id="suelo"><option value="0">Asfalto</option><option value="1">Acera / bordillo</option><option value="2">Tierra</option><option value="3">Plataforma</option></select></div>
+    <div class="botones">
+      <button id="sube">Marcha +</button><button id="baja">Marcha −</button><button id="salto">Salto (ruedas al aire 0,6 s)</button>
+    </div>
+    <label class="casilla"><input type="checkbox" id="marchaOn" checked> Coche en marcha (llamar a <code>frame()</code>)</label>
+    <label class="casilla"><input type="checkbox" id="pausa"> <code>pausa(true)</code></label>
+    <div class="botones pedales">
+      <button data-pedal="gas">Gas<br><kbd>W</kbd> <kbd>↑</kbd></button><button data-pedal="freno">Freno<br><kbd>S</kbd> <kbd>↓</kbd></button>
+      <button data-pedal="mano">Freno de mano<br><kbd>Espacio</kbd></button><button data-pedal="nitro">Nitro<br><kbd>Mayús</kbd> <kbd>N</kbd></button>
+    </div>
+    <p class="nota">En «Conducir» y en «Piloto automático» un modelo de juguete (marchas y par de <code>game/cars.js</code>) mueve las vueltas y la velocidad; los deslizadores enseñan lo que le llega a <code>frame()</code>.</p>
+  </section>
+  <section>
+    <h2>Rivales (voz barata, con paneo, distancia y Doppler)</h2>
+    <label class="casilla"><input type="checkbox" id="rivales"> Siete rivales alrededor</label>
+    <label class="casilla"><input type="checkbox" id="rivalNitro"> con nitro a ratos</label>
+    <div class="botones"><button id="pasada">Pasada de un rival (izquierda → derecha, 145 km/h)</button><button id="pasadaNitro">Pasada con nitro</button></div>
+    <h2>Golpes · <code>golpe(v, tipo, x, y, z)</code></h2>
+    <div class="fila"><span>Velocidad</span><input type="range" id="vGolpe" min="1.5" max="25" step="0.5" value="9"><output id="vGolpeO"></output></div>
+    <div class="fila"><span>Dónde</span><select id="ladoGolpe"><option value="0">Delante</option><option value="-1">A la izquierda</option><option value="1">A la derecha</option><option value="lejos">Lejos (40 m)</option></select></div>
+    <div class="botones" id="golpes"></div>
+    <div class="fila"><span>Roce</span><input type="range" id="roce" min="0" max="1" step="0.01" value="0"><output id="roceO"></output></div>
+    <p class="nota"><code>roce(0..1)</code> se llama cada fotograma con el valor del deslizador (suena más cuanto más deprisa va el coche).</p>
+  </section>
+  <section>
+    <h2>Semáforo · <code>cuenta(n)</code></h2>
+    <div class="botones" id="cuenta"></div>
+    <h2>Avisos · <code>aviso(tipo)</code></h2>
+    <div class="botones" id="avisos"></div>
+    <h2>Interfaz · <code>ui(nombre)</code></h2>
+    <div class="botones" id="ui"></div>
+    <h2>Música · <code>musica(nombre)</code></h2>
+    <div class="botones" id="musica"></div>
+    <p class="nota">Las pistas se cruzan con un fundido de un segundo. «carrera» suena más baja (ajuste <code>musicaCarrera</code>).</p>
+  </section>
+  <section>
+    <h2>Volúmenes (ajustes en vivo)</h2>
+    <div id="volumenes"></div>
+    <p class="nota">Son las claves de <code>game/settings.js</code>; aquí no se guardan. El compresor y el limitador de la mezcla se ven arriba, en dB.</p>
+  </section>
+</main>
+<script type="module" src="audio_demo.mjs"></script>
+</body>
+</html>

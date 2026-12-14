@@ -1,0 +1,305 @@
+// Menú principal y el camino hasta la salida: circuito → coche y color → opciones. También garaje y créditos.
+import { h, cambiar, tiempo, km, coma, miles, hex } from './dom.js';
+import { icono, logo, silueta } from './iconos.js';
+import { trazadoSVG } from './trazado.js';
+import { boton, cabecera, dificultad, dato, barra, muestra, selector, interruptor } from './piezas.js';
+
+const TITULO = { contrarreloj: 'Contrarreloj', carrera: 'Carrera', online: 'En línea', sala: 'En línea' };
+const PASOS = ['Circuito', 'Coche', 'Salida'];
+const AYUDA = [['mover', 'Mover'], ['ok', 'Elegir'], ['atras', 'Atrás']];
+
+// miniatura del trazado (se rellena cuando llega la pista)
+export function miniTrazado(ui, id, clase) {
+  const caja = h('div.mini-tz' + (clase ? '.' + clase : ''));
+  ui.pistas.get(id).then((p) => { if (p && p.linea) cambiar(caja, trazadoSVG(p)); });
+  return caja;
+}
+const velocidad = (ui, kmh) => (ui.settings && ui.settings.get('unidades') === 'mph' ? Math.round(kmh * 0.621371) + ' mph' : kmh + ' km/h');
+
+// ---------------------------------------------------------------- menú principal
+export function pPrincipal(ui) {
+  const OPC = [
+    ['contrarreloj', 'Contrarreloj', 'crono', 'Tú contra el crono. Persigue a tu fantasma y al récord mundial de cada circuito.'],
+    ['carrera', 'Carrera', 'bandera', 'Parrilla de hasta ocho coches por las calles de Gavà. Gana quien cruza primero la meta.'],
+    ['online', 'En línea', 'red', 'Crea una sala, comparte el código y corre contra otros pilotos en directo.'],
+    ['clasificaciones', 'Clasificaciones', 'podio', 'Las mejores vueltas del mundo en cada circuito, y tu puesto entre ellas.'],
+    ['garaje', 'Garaje', 'garaje', 'Cuatro coches, cuatro maneras de conducir. Elige el tuyo y píntalo.'],
+    ['ajustes', 'Ajustes', 'ajustes', 'Imagen, sonido, mandos y ayudas a la conducción.'],
+    ['creditos', 'Créditos', 'info', 'Los datos y las herramientas que hay detrás de Gavá Circuit.'],
+  ];
+  const desc = h('p.menu-desc');
+  const abrir = (id) => {
+    if (id === 'contrarreloj' || id === 'carrera') { ui.modo = id; ui.ir('circuito', { modo: id }); }
+    else ui.ir(id);
+  };
+  const ops = OPC.map(([id, t, ic, d], i) => h('div.menu-op.an', { role: 'button', 'data-f': true, style: { '--i': i }, dataset: { id },
+    _alFoco: () => { if (desc.textContent !== d) { desc.classList.remove('ver'); void desc.offsetWidth; desc.textContent = d; desc.classList.add('ver'); } },
+    onclick: () => abrir(id) }, h('i.menu-n', '0' + (i + 1)), icono(ic), h('span', t)));
+
+  // tarjetas de la derecha: piloto, reto de hoy y «sigue corriendo»
+  const lado = h('aside.menu-lado');
+  const pinta = (res) => {
+    const st = ui.settings, coche = ui.coche(st && st.get('coche')), color = ui.colorDe(coche);
+    const cid = st && st.get('circuito'), circ = cid ? ui.circuitos.find((c) => c.id === cid) : null;
+    const tarjetas = [];
+    if (res && res.diario && ui.circuitos.find((c) => c.id === res.diario.circuito)) {
+      const d = res.diario, c = ui.circuito(d.circuito), k = ui.coche(d.coche);
+      tarjetas.push(h('div.tj.tj-reto.an', { role: 'button', 'data-f': true, style: { '--i': 8 },
+        _alFoco: () => { desc.textContent = 'El reto de hoy: mismo circuito y mismo coche para todo el mundo. Clasificación propia, solo durante un día.'; },
+        onclick: () => ui.emit('jugar', { modo: 'contrarreloj', circuito: c.id, coche: k.id, color: ui.colorDe(k), vueltas: c.vueltas, rivales: 0, dificultad: st ? st.get('dificultad') : 1, reto: { id: d.id, fecha: d.fecha } }) },
+        miniTrazado(ui, c.id),
+        h('div.tj-c', h('small', icono('calendario'), 'Reto de hoy'), h('b', c.nombre), h('span', k.nombre),
+          h('div.tj-m', h('span', h('i', 'Récord'), d.record ? tiempo(d.record.ms) : '—'), h('span', h('i', 'Tú'), d.tuyo ? tiempo(d.tuyo.ms) : '—')))));
+    }
+    if (circ) {
+      const rec = ui.records ? ui.records.get(circ.id, coche.id) : null;
+      tarjetas.push(h('div.tj.tj-seguir.an', { role: 'button', 'data-f': true, style: { '--i': 9 },
+        _alFoco: () => { desc.textContent = 'Vuelve a la parrilla con el último circuito y el coche que tienes elegido.'; },
+        onclick: () => { ui.modo = ui.modo || 'contrarreloj'; ui.ir('salida', { modo: ui.modo, circuito: circ.id, coche: coche.id }); } },
+        miniTrazado(ui, circ.id),
+        h('div.tj-c', h('small', icono('play'), 'Sigue corriendo'), h('b', circ.nombre), h('span', coche.nombre),
+          h('div.tj-m', h('span', h('i', 'Tu récord'), rec ? tiempo(rec.ms) : '—')))));
+    }
+    cambiar(lado,
+      h('div.piloto.an', { role: 'button', 'data-f': true, style: { '--i': 7 }, title: 'Cambiar nombre',
+        _alFoco: () => { desc.textContent = 'Tu nombre de piloto y tu coche. Pulsa para cambiarlos.'; },
+        onclick: () => ui.ir('ajustes', { pest: 'juego', foco: 'nombre' }) },
+        h('i.piloto-c', { style: { '--c': hex(color) } }, icono('piloto')),
+        h('div', h('small', 'Piloto'), h('b', String((ui.settings && ui.settings.get('nombre')) || '').trim() || 'Pon tu nombre')),
+        h('div.piloto-coche', silueta(coche.id, hex(color)), h('span', coche.nombre))),
+      h('div.tjs', tarjetas));
+  };
+  const el = h('section.p-menu',
+    h('div.menu-logo.an', { style: { '--i': 0 } }, logo('linea')),
+    h('nav.menu-lista', ops),
+    desc, lado,
+    h('div.menu-ver', ui.version ? 'v' + ui.version : ''));
+  return {
+    id: 'principal', el, velo: 'izq abajo', ayuda: AYUDA.slice(0, 2),
+    entrar() {
+      ui.vista({ tipo: 'menu' });
+      pinta(ui.red.resumen);
+      ui.resumen().then((r) => { if (ui.actual && ui.actual.id === 'principal' && ui.actual.el === el) { const f = ui._foco; const enLado = f && lado.contains(f); pinta(r); if (enLado) ui.foco(ops[0], { silencio: true }); } });
+    },
+    foco: () => ops[0],
+  };
+}
+
+// ---------------------------------------------------------------- elegir circuito
+// circuito: vuelta larga que une barrios · tramo: de un punto a otro · sprint: vuelta corta dentro de un barrio
+const TIPOS = { circuito: 'Circuito', tramo: 'Tramo', sprint: 'Sprint' };
+export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titulo } = {}) {
+  const lista = ui.circuitos;
+  let sel = Math.max(0, lista.findIndex((c) => c.id === (circuito || (ui.settings && ui.settings.get('circuito')))));
+  let reloj = 0;
+  const info = h('div.sel-info'), mapa = h('div.sel-mapa');
+  const tarjetas = lista.map((c, i) => h('div.tarjeta.tarjeta-circ.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
+    _alFoco: (raton) => { if (!raton) elige(i); },
+    onclick: () => { if (sel === i) seguir(); else { ui._son('mover'); elige(i); } } },
+    miniTrazado(ui, c.id),
+    h('div.tarjeta-pie', h('b', c.nombre), h('span', km(c.longitud)), dificultad(c.dificultad)),
+    h('i.tarjeta-n', String(i + 1).padStart(2, '0')),
+    h('i.tarjeta-tipo.' + (c.tipo || 'sprint'), TIPOS[c.tipo] || TIPOS.sprint)));
+  const seguir = () => {
+    const c = lista[sel];
+    ui._son('ok');
+    if (alElegir) { alElegir(c); return; }
+    ui.ajuste('circuito', c.id);
+    ui.ir('coche', { modo, circuito: c.id });
+  };
+  const marcas = (c) => {
+    const mio = ui.records ? ui.records.best(c.id) : null;
+    const r = ui.red.resumen, fila = r && r.circuitos ? r.circuitos.find((x) => x.circuito === c.id) : null;
+    const mundial = fila && fila.record;
+    return h('div.marcas',
+      h('div.marca', h('small', 'Tu récord'), h('b', mio ? tiempo(mio.ms) : '-:--.---'), h('span', mio ? ui.coche(mio.coche).nombre : 'Sin tiempo todavía')),
+      h('div.marca.mundial', h('small', icono('red'), 'Récord mundial'),
+        h('b', mundial ? tiempo(mundial.ms) : '-:--.---'),
+        h('span', r === undefined ? 'Consultando…' : r === null ? 'Sin conexión' : mundial ? mundial.nombre + ' · ' + ui.coche(mundial.coche).nombre : 'Nadie ha marcado tiempo')),
+      fila && fila.tuyo ? h('div.marca', h('small', 'Tu puesto'), h('b', fila.tuyo.puesto + '.º'), h('span', 'de ' + miles(fila.total))) : null);
+  };
+  function pinta() {
+    const c = lista[sel];
+    cambiar(info,
+      h('small.sel-lugar', (TIPOS[c.tipo] || TIPOS.sprint) + ' · ' + c.lugar),
+      h('h2', c.nombre),
+      h('p.sel-desc', c.descripcion),
+      h('div.datos',
+        dato('Longitud', km(c.longitud), { ico: 'regla' }),
+        dato('Desnivel', c.desnivel + ' m', { ico: 'monte' }),
+        dato(c.cerrado ? 'Vueltas' : 'Tramo', c.cerrado ? String(c.vueltas) : 'De A a B', { ico: 'vueltas' }),
+        h('div.dato.con-ico', icono('rayo'), h('small', 'Dificultad'), dificultad(c.dificultad))),
+      marcas(c),
+      boton(alElegir ? 'Elegir este circuito' : 'Elegir coche', { ico: 'der', clase: 'bt-pral', alPulsar: seguir, son: 'no' }));
+    ui.pistas.get(c.id).then((p) => { if (lista[sel] === c && p && p.linea) cambiar(mapa, trazadoSVG(p, { clase: 'dibuja' })); });
+    tarjetas.forEach((t, i) => t.classList.toggle('sel', i === sel));
+  }
+  function elige(i) {
+    if (i === sel) return;
+    sel = i; pinta();
+    clearTimeout(reloj);
+    reloj = setTimeout(() => ui.vista({ tipo: 'circuito', circuito: lista[sel].id }), 140);
+  }
+  const el = h('section.p-sel.p-circuito',
+    cabecera(ui, { titulo: titulo || TITULO[modo] || 'Circuito', sub: 'Elige circuito', pasos: alElegir ? null : PASOS, paso: 0 }),
+    h('div.sel-cuerpo', info, mapa),
+    h('div.tira', tarjetas));
+  pinta();
+  return {
+    id: 'circuito', el, velo: 'izq abajo arriba', ayuda: [['lados', 'Circuito'], ['ok', 'Elegir'], ['atras', 'Atrás']],
+    entrar() {
+      ui.vista({ tipo: 'circuito', circuito: lista[sel].id });
+      ui.resumen().then(() => { if (el.isConnected) { const f = ui._foco, enInfo = f && info.contains(f); pinta(); if (enInfo) ui.foco(info.querySelector('[data-f]'), { silencio: true }); } });
+    },
+    salir() { clearTimeout(reloj); },
+    foco: () => tarjetas[sel],
+  };
+}
+
+// ---------------------------------------------------------------- elegir coche y color (y garaje)
+export function pCoche(ui, { modo = 'contrarreloj', circuito, garaje = false, alElegir, titulo } = {}) {
+  const lista = ui.cars;
+  const st = ui.settings;
+  let sel = Math.max(0, lista.findIndex((c) => c.id === (st && st.get('coche'))));
+  let reloj = 0;
+  const info = h('div.sel-info'), lado = h('div.coche-lado');
+  const sils = lista.map((c) => h('div.tarjeta-sil'));
+  const tarjetas = lista.map((c, i) => h('div.tarjeta.tarjeta-coche.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
+    _alFoco: (raton) => { if (!raton) elige(i); },
+    onclick: () => { if (sel === i) seguir(); else { ui._son('mover'); elige(i); } } },
+    sils[i],
+    h('div.tarjeta-pie', h('b', c.nombre), h('span', c.clase)),
+    h('i.tarjeta-uso', 'En uso')));
+  const enUso = () => tarjetas.forEach((t, i) => t.classList.toggle('uso', garaje && st && lista[i].id === st.get('coche')));
+  const seguir = () => {
+    const c = lista[sel];
+    ui._son('ok');
+    ui.ajuste('coche', c.id);
+    if (alElegir) { alElegir(c, ui.colorDe(c)); return; }
+    if (garaje) { enUso(); pinta(); return; }
+    ui.ir('salida', { modo, circuito, coche: c.id });
+  };
+  const avisa = (ya) => {
+    clearTimeout(reloj);
+    const v = { tipo: 'coche', coche: lista[sel].id, color: ui.colorDe(lista[sel]) };
+    if (ya) ui.vista(v); else reloj = setTimeout(() => ui.vista(v), 140);
+  };
+  function pinta() {
+    const c = lista[sel], f = c.ficha, color = ui.colorDe(c);
+    const actual = st && st.get('coche') === c.id;
+    cambiar(info,
+      h('small.sel-lugar', c.clase),
+      h('h2', c.nombre),
+      h('p.sel-desc', c.desc),
+      h('div.datos',
+        dato('Potencia', f.cv + ' CV'),
+        dato('Punta', velocidad(ui, f.punta)),
+        dato('0–100 km/h', coma(f.cero100, 1) + ' s'),
+        dato('Peso', miles(f.peso) + ' kg'),
+        dato('Tracción', c.traccion)),
+      boton(garaje ? (actual ? 'Coche en uso' : 'Usar este coche') : alElegir ? 'Elegir este coche' : 'Continuar', { ico: garaje && actual ? 'ok' : 'der', clase: 'bt-pral' + (garaje && actual ? ' hecho' : ''), alPulsar: seguir, son: 'no' }));
+    cambiar(lado,
+      h('div.bloque', h('h3', 'Prestaciones'),
+        barra('Velocidad', f.barras.velocidad), barra('Aceleración', f.barras.aceleracion), barra('Agarre', f.barras.agarre), barra('Facilidad', f.barras.facilidad)),
+      h('div.bloque', h('h3', 'Color'),
+        h('div.muestras', c.colores.map((col) => muestra(col, col === color, () => {
+          ui.ponColor(c.id, col);
+          const k = c.colores.indexOf(col);
+          pinta(); avisa(true);
+          const m = lado.querySelectorAll('.muestra')[k]; if (m) ui.foco(m, { silencio: true });
+        })))));
+    lista.forEach((k, i) => cambiar(sils[i], silueta(k.id, hex(ui.colorDe(k)))));
+    tarjetas.forEach((t, i) => t.classList.toggle('sel', i === sel));
+    enUso();
+  }
+  function elige(i) {
+    if (i === sel) return;
+    sel = i; pinta(); avisa(false);
+  }
+  const el = h('section.p-sel.p-coche' + (garaje ? '.p-garaje' : ''),
+    cabecera(ui, { titulo: titulo || (garaje ? 'Garaje' : TITULO[modo] || 'Coche'), sub: garaje ? 'Tus coches' : 'Elige coche y color', pasos: garaje || alElegir ? null : PASOS, paso: 1 }),
+    h('div.sel-cuerpo', info, lado),
+    h('div.tira.tira-coches', tarjetas));
+  pinta();
+  return {
+    id: garaje ? 'garaje' : 'coche', el, velo: 'izq abajo arriba', ayuda: [['lados', 'Coche'], ['ok', garaje ? 'Usar' : 'Elegir'], ['atras', 'Atrás']],
+    entrar() { avisa(true); },
+    salir() { clearTimeout(reloj); },
+    foco: () => tarjetas[sel],
+  };
+}
+export const pGaraje = (ui) => pCoche(ui, { garaje: true });
+
+// ---------------------------------------------------------------- opciones de la carrera y salida
+export function pSalida(ui, { modo = 'contrarreloj', circuito, coche } = {}) {
+  const st = ui.settings;
+  const c = ui.circuito(circuito || (st && st.get('circuito'))), k = ui.coche(coche || (st && st.get('coche')));
+  const color = ui.colorDe(k);
+  const carrera = modo === 'carrera';
+  let vueltas = c.cerrado ? c.vueltas : 1;
+  let rivales = st ? st.get('rivales') : 5, dif = st ? st.get('dificultad') : 1;
+  if (carrera && rivales < 1) rivales = 1;
+  const filas = [];
+  // en contrarreloj se rueda sin límite de vueltas (o una pasada en los tramos abiertos); en carrera se eligen
+  if (!carrera) vueltas = c.cerrado ? 0 : 1;
+  filas.push(selector({ etiqueta: 'Vueltas', nota: !c.cerrado ? 'Tramo de A a B: una sola pasada' : carrera ? 'Recomendadas: ' + c.vueltas : 'Rueda todo lo que quieras; cuenta tu mejor vuelta', fijo: !c.cerrado || !carrera,
+    opciones: !c.cerrado ? [{ v: 1, t: 'Una pasada' }] : carrera ? Array.from({ length: 10 }, (_, i) => ({ v: i + 1, t: String(i + 1) })) : [{ v: 0, t: 'Sin límite' }], valor: vueltas,
+    alCambiar: (v) => { vueltas = v; ui._son('mover'); } }));
+  if (carrera) {
+    filas.push(selector({ etiqueta: 'Rivales', nota: 'Coches en la parrilla además del tuyo', opciones: Array.from({ length: 7 }, (_, i) => ({ v: i + 1, t: String(i + 1) })), valor: rivales,
+      alCambiar: (v) => { rivales = v; ui.ajuste('rivales', v); ui._son('mover'); } }));
+    filas.push(selector({ etiqueta: 'Dificultad', nota: 'Lo rápido que ruedan los rivales', opciones: [{ v: 0, t: 'Fácil' }, { v: 1, t: 'Normal' }, { v: 2, t: 'Difícil' }], valor: dif,
+      alCambiar: (v) => { dif = v; ui.ajuste('dificultad', v); ui._son('mover'); } }));
+  } else {
+    filas.push(interruptor({ etiqueta: 'Tu fantasma', nota: 'Tu mejor vuelta, corriendo a tu lado', valor: st && st.get('fantasmaPropio'), alCambiar: (v) => { ui.ajuste('fantasmaPropio', v); ui._son('mover'); } }));
+    filas.push(interruptor({ etiqueta: 'Fantasma del récord mundial', nota: 'La vuelta más rápida del mundo, si hay conexión', valor: st && st.get('fantasmaMundial'), alCambiar: (v) => { ui.ajuste('fantasmaMundial', v); ui._son('mover'); } }));
+  }
+  filas.push(selector({ etiqueta: 'Hora del día', opciones: ui.horas, valor: st ? st.get('hora') : ui.horas[0].v, ciclo: true, alCambiar: (v) => { ui.ajuste('hora', v); ui._son('mover'); } }));
+  filas.push(interruptor({ etiqueta: 'Ayuda de trazada', nota: 'Pinta en el asfalto la línea ideal y dónde frenar', valor: st && st.get('ayudaTrazada'), alCambiar: (v) => { ui.ajuste('ayudaTrazada', v); ui._son('mover'); } }));
+
+  const jugar = () => {
+    if (st && c.cerrado && carrera) st.set('vueltas', vueltas);
+    ui.emit('jugar', { modo, circuito: c.id, coche: k.id, color, vueltas, rivales: carrera ? rivales : 0, dificultad: dif });
+  };
+  const rec = ui.records ? ui.records.get(c.id, k.id) : null;
+  const bt = boton(carrera ? 'A la parrilla' : 'A la pista', { ico: 'play', clase: 'bt-pral bt-salida', alPulsar: jugar });
+  const el = h('section.p-sel.p-salida',
+    cabecera(ui, { titulo: TITULO[modo] || 'Salida', sub: 'Prepara la salida', pasos: PASOS, paso: 2 }),
+    h('div.salida-cuerpo',
+      h('div.panel.salida-op.an', { style: { '--i': 0 } }, h('h3', carrera ? 'La carrera' : 'La sesión'), filas),
+      h('div.salida-res.an', { style: { '--i': 2 } },
+        h('div.res-circ', miniTrazado(ui, c.id, 'grande'),
+          h('div', h('small', c.lugar), h('b', c.nombre), h('span', km(c.longitud) + ' · ' + c.desnivel + ' m de desnivel'), dificultad(c.dificultad))),
+        h('div.res-coche', silueta(k.id, hex(color)),
+          h('div', h('small', k.clase), h('b', k.nombre), h('span', k.ficha.cv + ' CV · tracción ' + k.traccion.toLowerCase()))),
+        h('div.res-marca', h('small', 'Tu récord con este coche'), h('b', rec ? tiempo(rec.ms) : '-:--.---')),
+        bt)));
+  return {
+    id: 'salida', el, velo: 'izq abajo arriba', ayuda: [['mover', 'Mover'], ['lados', 'Cambiar'], ['ok', 'Empezar'], ['atras', 'Atrás']],
+    entrar() { ui.vista({ tipo: 'coche', coche: k.id, color, circuito: c.id }); },
+    foco: () => bt,
+  };
+}
+
+// ---------------------------------------------------------------- créditos
+export function pCreditos(ui) {
+  const bloque = (t, ...lineas) => h('div.cred-b.an', h('h3', t), lineas.map((l) => (Array.isArray(l) ? h('p', h('b', l[0]), h('span', l[1])) : h('p', l))));
+  const el = h('section.p-sel.p-creditos',
+    cabecera(ui, { titulo: 'Créditos', sub: 'Gavá Circuit' }),
+    h('div.cred',
+      h('div.cred-logo.an', logo('apilado'), h('p', 'Un juego de carreras sobre un mapa real de Gavà, hecho calle a calle.'), ui.version ? h('small', 'Versión ' + ui.version) : null),
+      h('div.cred-cols',
+        bloque('Cartografía y datos',
+          ['Institut Cartogràfic i Geològic de Catalunya', 'Ortofotos y modelo de elevaciones. Licencia CC BY 4.0.'],
+          ['© colaboradores de OpenStreetMap', 'Calles, edificios y mobiliario urbano. Licencia ODbL.'],
+          ['Dirección General del Catastro', 'Parcelas y alturas de los edificios.']),
+        bloque('Tecnología',
+          ['Three.js', 'Motor gráfico WebGL. Licencia MIT.'],
+          ['Motor de mapa de Gavá City', 'Terreno, calles, edificios y vegetación de la ciudad.'],
+          ['Cloudflare Workers y D1', 'Clasificaciones, fantasmas y salas en línea.']),
+        bloque('El juego',
+          ['Coches', 'Cuatro modelos propios, sin marcas reales.'],
+          ['Circuitos', 'Ocho trazados por calles y carreteras de Gavà.'],
+          'Las calles son reales; las carreras, no. En la calle de verdad, respeta las normas de tráfico.'))));
+  return { id: 'creditos', el, velo: 'lleno', ayuda: [['atras', 'Atrás']], entrar() { ui.vista({ tipo: 'menu' }); } };
+}

@@ -1,0 +1,710 @@
+{
+ "mezcla": {
+  "pico": 0.9664,
+  "rms": -9.5,
+  "nan": 0,
+  "alto": 0.00348828125,
+  "comp": 5.6,
+  "compMax": 6.5,
+  "lim": 3.1,
+  "limMax": 4.5
+ },
+ "efectos": {
+  "ui mover": {
+   "pico": 0.1055,
+   "rms": -49.5,
+   "dura": 0.05,
+   "nan": 0
+  },
+  "ui ok": {
+   "pico": 0.2317,
+   "rms": -34.9,
+   "dura": 0.38,
+   "nan": 0
+  },
+  "ui atras": {
+   "pico": 0.1841,
+   "rms": -37.5,
+   "dura": 0.25,
+   "nan": 0
+  },
+  "ui error": {
+   "pico": 0.2694,
+   "rms": -25.8,
+   "dura": 0.49,
+   "nan": 0
+  },
+  "cuenta 3": {
+   "pico": 0.35,
+   "rms": -26,
+   "dura": 0.46,
+   "nan": 0
+  },
+  "cuenta 0": {
+   "pico": 0.4963,
+   "rms": -18.6,
+   "dura": 1.03,
+   "nan": 0
+  },
+  "aviso sector": {
+   "pico": 0.2278,
+   "rms": -34.2,
+   "dura": 0.49,
+   "nan": 0
+  },
+  "aviso vuelta": {
+   "pico": 0.2662,
+   "rms": -30,
+   "dura": 0.8,
+   "nan": 0
+  },
+  "aviso record": {
+   "pico": 0.369,
+   "rms": -26,
+   "dura": 1.47,
+   "nan": 0
+  },
+  "aviso meta": {
+   "pico": 0.4286,
+   "rms": -22.8,
+   "dura": 1.51,
+   "nan": 0
+  },
+  "aviso mal": {
+   "pico": 0.2361,
+   "rms": -26.8,
+   "dura": 0.47,
+   "nan": 0
+  },
+  "golpe edificio 3 m/s": {
+   "pico": 0.2628,
+   "rms": -36.4,
+   "dura": 0.25,
+   "nan": 0
+  },
+  "golpe edificio 12 m/s": {
+   "pico": 0.865,
+   "rms": -25.8,
+   "dura": 0.57,
+   "nan": 0
+  },
+  "golpe valla 3 m/s": {
+   "pico": 0.2723,
+   "rms": -38,
+   "dura": 0.45,
+   "nan": 0
+  },
+  "golpe valla 12 m/s": {
+   "pico": 0.6974,
+   "rms": -28.5,
+   "dura": 0.8,
+   "nan": 0
+  },
+  "golpe quitamiedos 3 m/s": {
+   "pico": 0.2844,
+   "rms": -36,
+   "dura": 0.64,
+   "nan": 0
+  },
+  "golpe quitamiedos 12 m/s": {
+   "pico": 0.7673,
+   "rms": -26.2,
+   "dura": 1.28,
+   "nan": 0
+  },
+  "golpe seto 3 m/s": {
+   "pico": 0.2293,
+   "rms": -40.5,
+   "dura": 0.3,
+   "nan": 0
+  },
+  "golpe seto 12 m/s": {
+   "pico": 0.5323,
+   "rms": -31.8,
+   "dura": 0.54,
+   "nan": 0
+  },
+  "golpe plástico 3 m/s": {
+   "pico": 0.2726,
+   "rms": -36.4,
+   "dura": 0.2,
+   "nan": 0
+  },
+  "golpe plástico 12 m/s": {
+   "pico": 0.6461,
+   "rms": -27.2,
+   "dura": 0.37,
+   "nan": 0
+  },
+  "golpe árbol 3 m/s": {
+   "pico": 0.2468,
+   "rms": -36.4,
+   "dura": 0.24,
+   "nan": 0
+  },
+  "golpe árbol 12 m/s": {
+   "pico": 0.7264,
+   "rms": -25.8,
+   "dura": 0.46,
+   "nan": 0
+  },
+  "golpe farola 3 m/s": {
+   "pico": 0.2684,
+   "rms": -35,
+   "dura": 1.01,
+   "nan": 0
+  },
+  "golpe farola 12 m/s": {
+   "pico": 0.762,
+   "rms": -25.9,
+   "dura": 2.06,
+   "nan": 0
+  },
+  "golpe coche 3 m/s": {
+   "pico": 0.3612,
+   "rms": -35.1,
+   "dura": 0.34,
+   "nan": 0
+  },
+  "golpe coche 12 m/s": {
+   "pico": 0.9071,
+   "rms": -24.7,
+   "dura": 0.75,
+   "nan": 0
+  }
+ },
+ "doppler": {
+  "fLlega": 188.4,
+  "fSeVa": 149.9,
+  "esperadoLlega": 188.5,
+  "esperadoSeVa": 149.4,
+  "izqMenosDerAlLlegar": 18,
+  "izqMenosDerAlIrse": -17.3,
+  "lejos": -42.8,
+  "cerca": -21.4,
+  "pico": 0.3033,
+  "rms": -28.2,
+  "nan": 0,
+  "alto": 0
+ },
+ "estados": {
+  "apagado": {
+   "antes": -13.9,
+   "a02s": -49.8,
+   "despues": -114.2
+  },
+  "silencio": {
+   "antes": -13.9,
+   "despues": -114.2
+  },
+  "sinFrame": {
+   "antes": -13.9,
+   "despues": -85.2
+  },
+  "pausa": {
+   "antes": -13.9,
+   "enPausa": -26.4,
+   "despues": -13.9,
+   "brilloAntes": 509,
+   "brilloEnPausa": 248
+  },
+  "pausaSinFrame": {
+   "antes": -13.9,
+   "enPausa": -26.4,
+   "despues": -13.9,
+   "alMenu": -240
+  },
+  "volumen": {
+   "a08": -13.9,
+   "a02": -27
+  },
+  "generalACero": -240
+ },
+ "vuelta": {
+  "garraf": {
+   "pico": 0.9111,
+   "rms": -15.3,
+   "nan": 0,
+   "alto": 5.787037037037037e-7,
+   "comp": 0.6,
+   "compMax": 1.8,
+   "lim": 0,
+   "limMax": 0.4
+  },
+  "rambla": {
+   "pico": 0.918,
+   "rms": -14.9,
+   "nan": 0,
+   "alto": 0.0000014467592592592592,
+   "comp": 0.4,
+   "compMax": 1.6,
+   "lim": 0,
+   "limMax": 0.5
+  }
+ },
+ "vivo": {
+  "ok": true,
+  "fallos": [],
+  "estado": "running",
+  "sr": 48000,
+  "latencia": 0.010666666666666666,
+  "picoAnalizador": 0.864,
+  "cuadros": 153
+ },
+ "compat": {
+  "cosas": {
+   "suspend": true,
+   "stereoPanner": true,
+   "constantSource": true,
+   "webkitPrefijo": false,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+  },
+  "mezcla": {
+   "pico": 0.9186,
+   "rms": -13,
+   "nan": 0,
+   "alto": 0.000020833333333333333
+  },
+  "motor": {
+   "pico": 0.8169,
+   "rms": -15.6,
+   "nan": 0,
+   "alto": 0,
+   "explosiones": 139.94,
+   "esperado": 140,
+   "centroide": 666
+  },
+  "rival": {
+   "pico": 0.2194,
+   "rms": -22.9,
+   "nan": 0,
+   "alto": 0,
+   "centroide": 931
+  },
+  "musica": {
+   "pico": 0.425,
+   "rms": -19.4,
+   "nan": 0,
+   "alto": 0
+  },
+  "sinStereoPanner": {
+   "pico": 0.9382,
+   "rms": -11.4,
+   "nan": 0,
+   "alto": 0.0009166666666666666
+  }
+ },
+ "chirrido": {
+  "antes": 25.6,
+  "durante": 51.3,
+  "despues": 25.2,
+  "nivelDurante": -19.3,
+  "pico": 0.3286,
+  "rms": -23.2,
+  "nan": 0,
+  "alto": 0
+ },
+ "nitro": {
+  "agudosDb": 16.3,
+  "gravesDb": 6.2,
+  "nivelDb": 1,
+  "brilloMotor": [
+   604,
+   846
+  ],
+  "subeMs": 50,
+  "bajaMs": 180,
+  "despuesDb": 0.4,
+  "sinCampoIgualQueCero": 0,
+  "rivalAgudosDb": 12,
+  "rivalDerMenosIzq": 10.9,
+  "rivalNivel": -22.4,
+  "pico": 0.9341,
+  "rms": -13.9,
+  "nan": 0,
+  "alto": 0.0004212962962962963,
+  "comp": 2,
+  "lim": 0.5
+ },
+ "barrido": {
+  "urbano": {
+   "pico": 0.8959,
+   "rms": -16.8,
+   "nan": 0,
+   "alto": 0,
+   "ralenti": -22.9,
+   "medio": -15.3,
+   "arriba": -13.6,
+   "corte": -15.9,
+   "retencion": -21.3
+  },
+  "rambla": {
+   "pico": 0.6953,
+   "rms": -16.1,
+   "nan": 0,
+   "alto": 0,
+   "ralenti": -24.9,
+   "medio": -14.1,
+   "arriba": -13.2,
+   "corte": -15.5,
+   "retencion": -21.9
+  },
+  "garraf": {
+   "pico": 0.7914,
+   "rms": -16.7,
+   "nan": 0,
+   "alto": 0,
+   "ralenti": -23.3,
+   "medio": -14.9,
+   "arriba": -13.7,
+   "corte": -16.1,
+   "retencion": -21.5
+  },
+  "marina": {
+   "pico": 0.7718,
+   "rms": -16.5,
+   "nan": 0,
+   "alto": 0,
+   "ralenti": -25.1,
+   "medio": -14.7,
+   "arriba": -13.3,
+   "corte": -15.5,
+   "retencion": -22.1
+  }
+ },
+ "fundamental": {
+  "urbano": [
+   {
+    "rpm": 2100,
+    "ciclo": 17.5,
+    "explosiones": 70,
+    "enArmonicos": 0.972,
+    "enArmonicosMal": 0.003,
+    "dbExplosiones": 0,
+    "fMedida": 69.96,
+    "mayor": 70,
+    "ordenMayor": 4
+   },
+   {
+    "rpm": 3850,
+    "ciclo": 32.08,
+    "explosiones": 128.3,
+    "enArmonicos": 0.969,
+    "enArmonicosMal": 0.003,
+    "dbExplosiones": 0,
+    "fMedida": 128.28,
+    "mayor": 128.3,
+    "ordenMayor": 4
+   },
+   {
+    "rpm": 5950,
+    "ciclo": 49.58,
+    "explosiones": 198.3,
+    "enArmonicos": 0.972,
+    "enArmonicosMal": 0.002,
+    "dbExplosiones": 0,
+    "fMedida": 198.23,
+    "mayor": 198.2,
+    "ordenMayor": 4
+   }
+  ],
+  "rambla": [
+   {
+    "rpm": 2160,
+    "ciclo": 18,
+    "explosiones": 144,
+    "enArmonicos": 0.961,
+    "enArmonicosMal": 0.003,
+    "dbExplosiones": 0,
+    "fMedida": 143.92,
+    "mayor": 143.9,
+    "ordenMayor": 8
+   },
+   {
+    "rpm": 3960,
+    "ciclo": 33,
+    "explosiones": 264,
+    "enArmonicos": 0.975,
+    "enArmonicosMal": 0.002,
+    "dbExplosiones": 0,
+    "fMedida": 263.86,
+    "mayor": 263.9,
+    "ordenMayor": 8
+   },
+   {
+    "rpm": 6120,
+    "ciclo": 51,
+    "explosiones": 408,
+    "enArmonicos": 0.971,
+    "enArmonicosMal": 0.001,
+    "dbExplosiones": 0,
+    "fMedida": 407.76,
+    "mayor": 407.8,
+    "ordenMayor": 8
+   }
+  ],
+  "garraf": [
+   {
+    "rpm": 2100,
+    "ciclo": 17.5,
+    "explosiones": 70,
+    "enArmonicos": 0.969,
+    "enArmonicosMal": 0.004,
+    "dbExplosiones": -0.2,
+    "fMedida": 69.95,
+    "mayor": 139.9,
+    "ordenMayor": 8
+   },
+   {
+    "rpm": 3850,
+    "ciclo": 32.08,
+    "explosiones": 128.3,
+    "enArmonicos": 0.965,
+    "enArmonicosMal": 0.003,
+    "dbExplosiones": 0,
+    "fMedida": 128.26,
+    "mayor": 128.3,
+    "ordenMayor": 4
+   },
+   {
+    "rpm": 5950,
+    "ciclo": 49.58,
+    "explosiones": 198.3,
+    "enArmonicos": 0.955,
+    "enArmonicosMal": 0.002,
+    "dbExplosiones": 0,
+    "fMedida": 198.2,
+    "mayor": 198.2,
+    "ordenMayor": 4
+   }
+  ],
+  "marina": [
+   {
+    "rpm": 2460,
+    "ciclo": 20.5,
+    "explosiones": 205,
+    "enArmonicos": 0.935,
+    "enArmonicosMal": 0.013,
+    "dbExplosiones": 0,
+    "fMedida": 204.9,
+    "mayor": 204.9,
+    "ordenMayor": 10
+   },
+   {
+    "rpm": 4510,
+    "ciclo": 37.58,
+    "explosiones": 375.8,
+    "enArmonicos": 0.956,
+    "enArmonicosMal": 0.003,
+    "dbExplosiones": 0,
+    "fMedida": 375.67,
+    "mayor": 375.7,
+    "ordenMayor": 10
+   },
+   {
+    "rpm": 6970,
+    "ciclo": 58.08,
+    "explosiones": 580.8,
+    "enArmonicos": 0.972,
+    "enArmonicosMal": 0.002,
+    "dbExplosiones": 0,
+    "fMedida": 580.58,
+    "mayor": 580.6,
+    "ordenMayor": 10
+   }
+  ]
+ },
+ "brillo": {
+  "urbano": {
+   "rpm": 4200,
+   "conGas": {
+    "rms": -15.6,
+    "centroide": 666,
+    "pico": 0.7904,
+    "comp": 1,
+    "lim": 0
+   },
+   "sinGas": {
+    "rms": -21.4,
+    "centroide": 230,
+    "pico": 0.3202,
+    "comp": 0,
+    "lim": 0
+   },
+   "alto": {
+    "rms": -13.5,
+    "centroide": 810,
+    "pico": 0.8412,
+    "comp": 1.4,
+    "lim": 0
+   },
+   "ralenti": {
+    "rms": -23,
+    "centroide": 181,
+    "pico": 0.2879,
+    "comp": 0,
+    "lim": 0
+   }
+  },
+  "rambla": {
+   "rpm": 4320,
+   "conGas": {
+    "rms": -14,
+    "centroide": 498,
+    "pico": 0.5617,
+    "comp": 0.2,
+    "lim": 0
+   },
+   "sinGas": {
+    "rms": -21.3,
+    "centroide": 280,
+    "pico": 0.2874,
+    "comp": 0,
+    "lim": 0
+   },
+   "alto": {
+    "rms": -12.8,
+    "centroide": 677,
+    "pico": 0.6875,
+    "comp": 0.5,
+    "lim": 0
+   },
+   "ralenti": {
+    "rms": -24.4,
+    "centroide": 133,
+    "pico": 0.2407,
+    "comp": 0,
+    "lim": 0
+   }
+  },
+  "garraf": {
+   "rpm": 4200,
+   "conGas": {
+    "rms": -15.1,
+    "centroide": 406,
+    "pico": 0.6847,
+    "comp": 0.5,
+    "lim": 0
+   },
+   "sinGas": {
+    "rms": -21.2,
+    "centroide": 202,
+    "pico": 0.3067,
+    "comp": 0,
+    "lim": 0
+   },
+   "alto": {
+    "rms": -13.7,
+    "centroide": 625,
+    "pico": 0.788,
+    "comp": 0.9,
+    "lim": 0
+   },
+   "ralenti": {
+    "rms": -23.3,
+    "centroide": 174,
+    "pico": 0.2983,
+    "comp": 0,
+    "lim": 0
+   }
+  },
+  "marina": {
+   "rpm": 4920,
+   "conGas": {
+    "rms": -14.8,
+    "centroide": 1261,
+    "pico": 0.8145,
+    "comp": 1.1,
+    "lim": 0
+   },
+   "sinGas": {
+    "rms": -22.1,
+    "centroide": 509,
+    "pico": 0.2751,
+    "comp": 0,
+    "lim": 0
+   },
+   "alto": {
+    "rms": -13.1,
+    "centroide": 1427,
+    "pico": 0.7681,
+    "comp": 1.2,
+    "lim": 0
+   },
+   "ralenti": {
+    "rms": -24.8,
+    "centroide": 187,
+    "pico": 0.2854,
+    "comp": 0,
+    "lim": 0
+   }
+  }
+ },
+ "nodos": {
+  "pico": 0.9087,
+  "rms": -17.6,
+  "nan": 0,
+  "alto": 6.944444444444445e-7,
+  "cuadros": 3600,
+  "nodosCreados": 0,
+  "ordenesPorCuadro": 52,
+  "msRender": 6348,
+  "tiempoReal": 0.106
+ },
+ "musica": {
+  "menu": {
+   "pico": 0.9466,
+   "rms": -11.3,
+   "nan": 0,
+   "alto": 0.00009569209039548022,
+   "golpes": 959,
+   "bpmMedido": 116,
+   "comp": 1.7,
+   "lim": 0.3,
+   "graves": -2,
+   "medios": -4.5,
+   "agudos": -18
+  },
+  "resultado": {
+   "pico": 0.9477,
+   "rms": -10.9,
+   "nan": 0,
+   "alto": 0.00016024305555555556,
+   "golpes": 490,
+   "bpmMedido": 92,
+   "comp": 1.7,
+   "lim": 0.3,
+   "graves": -2.8,
+   "medios": -3.3,
+   "agudos": -21.8
+  },
+  "carrera": {
+   "pico": 0.9395,
+   "rms": -13.1,
+   "nan": 0,
+   "alto": 0.0000125,
+   "golpes": 487,
+   "bpmMedido": 131.98,
+   "comp": 1,
+   "lim": 0.1,
+   "graves": -1.5,
+   "medios": -5.5,
+   "agudos": -19.1
+  }
+ },
+ "planificador": {
+  "difMax": 0.000701904296875,
+  "rms": -13.6
+ },
+ "fundidos": {
+  "menu": -14.2,
+  "cruce": -19.7,
+  "resultado": -11.2,
+  "final": -93,
+  "saltoMax": 0.145,
+  "pico": 0.8894,
+  "rms": -14.6,
+  "nan": 0,
+  "alto": 0
+ }
+}

@@ -1,0 +1,465 @@
+// Una sesión de juego: una contrarreloj o una carrera en un circuito. Monta la pista, los coches (el del jugador,
+// los rivales con piloto automático, los fantasmas), lleva la física a paso fijo, la carrera (game/race.js), la
+// grabación de la vuelta, los efectos, el sonido y lo que enseña el HUD, y acaba en la pantalla de resultados.
+import * as THREE from 'three';
+import { Track } from './track.js';
+import { TrackView } from './trackView.js';
+import { Race } from './race.js';
+import { Driver } from './driver.js';
+import { Vehicle, STEP, collideVehicles } from './vehicle.js';
+import { CarModel } from './carModel.js';
+import { Cabina } from './cabina.js';
+import { Q } from '../core/quality.js';
+import { carById } from './cars.js';
+import { Recorder, GhostPlay, sampleOf, ghostStore } from './ghost.js';
+import { VERSION, FISICA } from './config.js';
+
+const HOLD = { throttle: 0, brake: 1, steer: 0, hold: true };
+const NAMES = ['Marc Vidal', 'Laia Puig', 'Pol Roca', 'Núria Soler', 'Jordi Mas', 'Aina Costa', 'Oriol Tous', 'Carla Bosch', 'Biel Font', 'Júlia Grau', 'Arnau Pons', 'Mar Ribas'];
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const _v = new THREE.Vector3(), _e = new THREE.Euler();
+const RAD = Math.PI / 180;
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
+
+export class Session {
+  // g: lo común del juego { scene, camera, world, ground, rig, fx, audio, ui, input, settings, records, api }
+  constructor(g, o) {
+    this.g = g; this.o = o;
+    this.mode = o.modo === 'contrarreloj' ? 'contrarreloj' : 'carrera';
+    this.online = o.modo === 'online';
+    this.track = new Track(o.pista);
+    this.spec = carById(o.coche);
+    this.state = 'montando';       // montando → previa → cuenta → carrera → fin
+    this.t = 0; this.acc = 0; this.draftK = 0; this.count = -2; this.introT = 0; this.finT = 0;
+    this.ghosts = []; this.recs = []; this.rec = null;
+    this.prev = {}; this.st = {};
+    this.paused = false;
+    this.onlineState = null;       // envío del tiempo al servidor
+    this.hud = { coches: [] };
+    this.audioCars = [];
+    this.msgT = 0;
+  }
+
+  async build() {
+    const { g, o, track, spec } = this, { world, ground, scene, settings } = g, st = world.statics;
+    // vallas y arco: también para la física
+    this.view = new TrackView(track, { ground, statics: st, world });
+    scene.add(this.view.group);
+    st.extra = track.barriers.map((b) => {
+      const y = world.heightAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
+      return { x0: b[0], z0: b[1], x1: b[2], z1: b[3], kind: 5, y0: y - 1.5, y1: y + 0.95 };
+    }).concat(this.view.segs);
+    const pt = { x: 0, z: 0 };
+    const mkDriver = (sp, skill, seed) => {
+      const free = (x, z) => { pt.x = x; pt.z = z; const h = world.heightAt(x, z); return !st.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
+      return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1) });
+    };
+    const race = this.race = new Race(track, { mode: this.mode, laps: o.vueltas });
+    const nRiv = this.mode === 'carrera' && !this.online ? clamp(o.rivales ?? 5, 0, track.grid.length - 1) : 0;
+    this.entries = [];
+    // rivales: delante en la parrilla, del más rápido al más lento; el jugador sale detrás
+    const dif = o.dificultad ?? 1, base = [0.8, 0.9, 0.99][dif] ?? 0.9, names = NAMES.slice().sort(() => Math.random() - 0.5);
+    for (let i = 0; i < nRiv; i++) {
+      const sp = spec, veh = new Vehicle(sp, ground, st);
+      const skill = base + 0.06 * (1 - i / Math.max(1, nRiv - 1)) - 0.02;
+      const cols = sp.colores.filter((c) => c !== o.color), color = cols[i % cols.length];
+      const e = race.add(veh, { name: names[i], driver: mkDriver(sp, skill, 11 + i * 7), color, coche: sp.id, slot: i });
+      e.model = new CarModel(sp, color, { world }); scene.add(e.model.group);
+      this.entries.push(e);
+    }
+    // en línea: los coches de los demás jugadores, que se mueven con lo que llega por la red
+    if (this.online) {
+      this.red = o.sala; this.go = false;
+      for (const r of o.remotos || []) {
+        const sp = carById(r.coche) || spec, rv = new Vehicle(sp, ground, st);
+        const e = race.add(rv, { name: r.nombre, remote: true, color: r.color, coche: sp.id, slot: r.slot });
+        e.netId = r.id; e.pose = {}; e.view = { x: rv.pos.x, y: rv.pos.y - sp.cgH, z: rv.pos.z, yaw: rv.heading, pitch: 0, roll: 0, steer: 0, speed: 0, brake: false, reverse: false };
+        e.model = new CarModel(sp, r.color, { world }); scene.add(e.model.group);
+        this.entries.push(e);
+      }
+      this._off = [
+        this.red.on('meta', (id, m) => { const e = this.entries.find((x) => x.netId === id); if (e && !e.finished) { e.finished = true; e.total = m.total; e.best = m.mejor || null; g.ui.hud.aviso(`${e.name} cruza la meta`, 'info'); } }),
+        this.red.on('sale', (id) => { const e = this.entries.find((x) => x.netId === id); if (e) { e.gone = true; e.model.group.visible = false; e.veh.pos.y = -2000; g.ui.hud.aviso(`${e.name} ha salido de la carrera`, 'info'); } }),
+      ];
+    }
+    const veh = this.veh = new Vehicle(spec, ground, st);
+    const me = this.me = race.add(veh, { name: settings.get('nombre') || 'Piloto', player: true, color: o.color, coche: spec.id, slot: this.online ? (o.slot || 0) : nRiv });
+    me.model = new CarModel(spec, o.color, { world }); scene.add(me.model.group);
+    // la cabina (vista interior), solo en el coche que se conduce; su mapa de sombra propio, según la calidad
+    this.cabina = new Cabina(me.model, world, { renderer: g.renderer, scene, sombra: { ultra: 2048, high: 1024, medium: 512 }[Q.tier] || 0, espejo: { ultra: 768, high: 512 }[Q.tier] || 0 });
+    this._cab = { vuelta: 0, mejor: 0, pos: 1, de: 1, circuito: this.track.nombre || '', km: (this.track.longitud || 0) / 1000 };
+    me.driver = null;
+    this.auto = mkDriver(spec, 0.82, 3);          // lleva el coche después de la meta, y da la trazada ideal
+    this.entries.push(me);
+    this.vehs = this.entries.map((e) => e.veh);
+    if (settings.get('ayudaTrazada')) this.view.setLine(this.auto);
+    // referencias: el récord propio guardado y sus parciales
+    const rec = g.records.get(track.id, spec.id);
+    this.record = rec ? { ...rec } : null;
+    this.recordAtStart = rec ? rec.ms : null;
+    this.pace = new Float32Array(Math.ceil(track.length / 10) + 8); this.paceK = 0; this.lapDist0 = 0;
+    this.bestPace = null; this.refSectors = rec && rec.sectores ? rec.sectores.slice() : null;
+    this.worldBest = null;
+    // fantasmas (contrarreloj): la mejor vuelta propia y el récord mundial
+    if (this.mode === 'contrarreloj' && !this.online) await this._loadGhosts();
+    sampleOf(veh, this.prev); this.prev.t = race.t;
+    g.fx.clear();
+    this.state = 'previa';
+    return this;
+  }
+
+  async _loadGhosts() {
+    const { g, track, spec } = this, { settings, scene, api } = g;
+    const add = (bytes, info, tint) => {
+      const p = new GhostPlay(bytes, info);
+      if (!p.ok) return null;
+      const sp = carById(info.coche) || spec;
+      const model = new CarModel(sp, 0xffffff, { ghost: true });
+      if (tint) for (const m of model.mats.all) if (m.name !== 'glass' && m.name !== 'tyre') m.color.setHex(tint);
+      model.group.visible = false; scene.add(model.group);
+      const gh = { play: p, model, info, alpha: 1 };
+      this.ghosts.push(gh);
+      return gh;
+    };
+    const own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id) : null;
+    if (own && own.bytes) {
+      const gh = add(own.bytes, { coche: spec.id, nombre: 'Tu mejor vuelta', propio: true });
+      if (gh) this.bestPace = { table: gh.play.pace(track), ms: gh.play.ms };
+    }
+    // el mejor tiempo del mundo en este circuito (con cualquier coche): llega cuando conteste el servidor
+    if (settings.get('fantasmaMundial') && api) (async () => {
+      const tabla = await api.clasificacion(track.id, { limite: 1 });
+      const top = tabla && tabla.tiempos && tabla.tiempos[0];
+      if (!top || this.disposed) return;
+      this.worldBest = top;
+      if (own && own.ms === top.ms && top.coche === spec.id) return;        // es la propia: ya está
+      const bytes = await api.fantasma(top.id);
+      if (bytes && !this.disposed) add(bytes, { coche: top.coche, nombre: top.nombre, mundial: true }, 0xffc24a);
+    })();
+  }
+
+  get startPos() { const s = this.track.grid[Math.min(this.me.slot, this.track.grid.length - 1)]; return s; }
+
+  begin() { this.race.start(3.6); this.state = 'cuenta'; this.g.rig.snap = true; }
+
+  // ---- un paso de física para todos
+  _substep(ctl) {
+    const race = this.race, go = race.go, E = this.entries, vehs = this.vehs;
+    for (const e of E) {
+      if (e.remote) continue;
+      let c;
+      if (!go) c = e.player ? Object.assign(HOLD_PLAYER, { throttle: ctl.throttle || 0 }) : HOLD;
+      else if (e.player && !e.finished) c = ctl;
+      else if (e.player) c = this.auto.control(e.veh, STEP, E);
+      else c = e.driver.control(e.veh, STEP, E);
+      e.veh.step(c, STEP);
+    }
+    for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+      if ((E[i].remote && E[j].remote) || E[i].gone || E[j].gone) continue;
+      const hit = collideVehicles(E[i].veh, E[j].veh);
+      if (hit > 1.2 && (E[i].player || E[j].player)) this.carHit = Math.max(this.carHit || 0, hit);
+    }
+    race.step(STEP);
+    // rebufo: pegado detrás de otro coche (4–26 m, en su misma línea) el aire frena menos y el nitro se recarga antes
+    if (E.length > 1 && (this.draftK = (this.draftK + 1) % 6) === 0) {
+      const T = this.track;
+      for (const e of E) {
+        if (e.remote) continue;
+        let k = 0;
+        if (go && e.veh.speed > 22) for (const o of E) {
+          if (o === e || o.gone || o.s === undefined || e.s === undefined) continue;
+          const gap = T.ahead(e.s, o.s);
+          if (gap > 4 && gap < 26 && Math.abs(o.lat - e.lat) < 1.4) k = Math.max(k, 1 - (gap - 4) / 22);
+        }
+        e.veh.draft += (k - e.veh.draft) * 0.2;
+      }
+    }
+    const me = this.me, st = this.st;
+    sampleOf(this.veh, st);
+    for (const ev of race.events) this._event(ev);
+    race.events.length = 0;
+    if (this.rec) this.rec.push(race.t, st);
+    for (let i = this.recs.length - 1; i >= 0; i--) if (this.recs[i].push(race.t, st)) { const r = this.recs[i]; this.recs.splice(i, 1); this._ghostDone(r); }
+    Object.assign(this.prev, st); this.prev.t = race.t;
+    // ritmo de la vuelta: en qué ms se pasa por cada 10 m
+    if (me.next >= 0 && !me.finished) {
+      const d = me.dist - this.lapDist0, lt = (race.t - me.lapT0) * 1000;
+      while (this.paceK * 10 <= d && this.paceK < this.pace.length) this.pace[this.paceK++] = lt;
+    }
+    // rivales atascados: de vuelta a la pista
+    for (const e of E) if (!e.player && !e.remote && !e.finished && (e.idle > 5 || e.off > 6 || e.veh.flipped > 2.5)) race.reset(e);
+  }
+
+  _event(ev) {
+    const { g, race, me } = this, ui = g.ui, audio = g.audio;
+    if (ev.type === 'salida') { this.state = 'carrera'; return; }
+    if (ev.e !== me) { if (ev.type === 'meta' && this.mode === 'carrera') ui.hud.aviso(`${ev.e.name} cruza la meta`, 'info'); return; }
+    if (ev.type === 'linea') {
+      this.lapDist0 = me.dist; this.paceK = 0;
+      if (this.mode === 'contrarreloj') this.rec = new Recorder(ev.t, this.prev);
+      this.ghostT0 = ev.t;
+    } else if (ev.type === 'corte') {
+      ui.hud.aviso('Control saltado · vuelta anulada', 'mal'); audio.aviso('mal');
+    } else if (ev.type === 'sector') {
+      // contra la mejor vuelta propia (verde/amarillo) y contra el mejor parcial conocido (morado)
+      const ref = this.refSectors, k = ev.sector;
+      const delta = ref && ref[k] !== undefined ? ev.ms - ref[k] : null;
+      this.bestSec = this.bestSec || [];
+      const abs = this.bestSec[k] === undefined || ev.ms < this.bestSec[k];
+      if (abs && !me.cut) this.bestSec[k] = ev.ms;
+      const tipo = me.cut ? 'neutro' : delta === null ? 'neutro' : delta < 0 ? (abs ? 'record' : 'mejor') : 'peor';
+      ui.hud.parcial({ sector: k, ms: ev.ms, delta, tipo });
+      if (!ev.last) audio.aviso('sector');
+    } else if (ev.type === 'vuelta') {
+      const rec = this.rec;
+      this.rec = null;
+      if (this.mode === 'contrarreloj' && rec) {
+        rec.close(ev.ms); rec.lap = ev;
+        if (ev.valid) this.recs.push(rec);
+        if (race.laps !== 1) this.rec = new Recorder(ev.t, this.prev);
+      }
+      this.ghostT0 = ev.t;
+      // referencia de ritmo: la mejor vuelta
+      if (ev.valid && (!this.bestPace || ev.ms < this.bestPace.ms)) this.bestPace = { table: this.pace.slice(0, this.paceK), ms: ev.ms };
+      this.lapDist0 = me.dist; this.paceK = 0;
+      if (!ev.valid) { ui.hud.aviso('Vuelta anulada', 'mal'); audio.aviso('mal'); }
+      else {
+        const old = this.record ? this.record.ms : null;
+        if (old === null || ev.ms < old) {
+          this.record = { ms: ev.ms, sectores: ev.sectors, fecha: Date.now() };
+          this.refSectors = ev.sectors.slice();
+          if (this.mode === 'contrarreloj') g.records.set(this.track.id, this.spec.id, this.record);
+          this.newRecord = true;
+          ui.hud.aviso(old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
+        } else {
+          if (ev.improved) this.refSectors = this.refSectors || ev.sectors.slice();
+          audio.aviso('vuelta');
+          if (ev.improved && me.laps.length > 1) ui.hud.aviso('Mejor vuelta de la sesión', 'info');
+        }
+      }
+      if (race.laps > 1 && ev.lap === race.laps - 1) ui.hud.aviso('Última vuelta', 'info');
+    } else if (ev.type === 'meta') {
+      this.state = 'fin'; this.finT = 0;
+      audio.aviso('meta');
+      if (this.red) this.red.meta(me.total, me.best || 0);
+    }
+  }
+
+  // la vuelta grabada ya tiene todas sus muestras: se guarda como fantasma propio y se manda al servidor
+  async _ghostDone(rec) {
+    const { g, track, spec } = this, ev = rec.lap;
+    const isRecord = this.record && this.record.ms === ev.ms;
+    if (!isRecord) return;
+    const bytes = rec.bytes();
+    ghostStore.put(track.id, spec.id, bytes, { ms: ev.ms, fecha: Date.now() });
+    // el fantasma propio pasa a ser esta vuelta
+    const own = this.ghosts.find((x) => x.info.propio);
+    if (own) own.play = new GhostPlay(bytes, own.info);
+    else if (g.settings.get('fantasmaPropio')) {
+      const model = new CarModel(spec, 0xffffff, { ghost: true }); model.group.visible = false; g.scene.add(model.group);
+      this.ghosts.push({ play: new GhostPlay(bytes, { coche: spec.id, propio: true }), model, info: { coche: spec.id, propio: true }, alpha: 1 });
+    }
+    if (!g.api || this.online) return;
+    this.onlineState = { estado: 'enviando' };
+    g.ui.resultadoOnline(this.onlineState);
+    const r = await g.api.enviarTiempo({ circuito: track.id, coche: spec.id, nombre: g.settings.get('nombre') || 'Piloto', ms: ev.ms, sectores: ev.sectors, version: VERSION + '-' + FISICA, fantasma: bytes });
+    if (this.disposed) return;
+    if (!r) this.onlineState = { estado: 'sin_conexion' };
+    else if (r.aceptado) {
+      this.onlineState = { estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora };
+      if (r.puesto && this.state !== 'fin') g.ui.hud.aviso(r.puesto === 1 ? '¡Récord del mundo!' : `Clasificación mundial: ${r.puesto}.º de ${r.total}`, r.puesto <= 3 ? 'record' : 'info');
+    } else this.onlineState = { estado: 'rechazado', error: r.error, detalle: r.detalle };
+    g.ui.resultadoOnline(this.onlineState);
+  }
+
+  // el jugador pide volver a la pista
+  resetPlayer() {
+    if (this.state !== 'carrera' || this.me.finished) return;
+    this.race.reset(this.me, 6);
+    this.g.rig.snap = true;
+    sampleOf(this.veh, this.prev); this.prev.t = this.race.t;
+  }
+
+  // los coches de los demás: su última pose conocida, interpolada; y la propia, a la sala
+  _net() {
+    const T = this.track;
+    for (const e of this.entries) {
+      if (!e.remote || e.gone) continue;
+      const p = this.red.pose(e.netId, e.pose);
+      if (!p) continue;
+      const v = e.veh, sp = v.spec, w = e.view;
+      w.x = p.x; w.y = p.y; w.z = p.z; w.yaw = p.yaw; w.pitch = p.pitch * RAD; w.roll = p.roll * RAD; w.steer = p.steer; w.speed = p.speed; w.brake = p.brake; w.reverse = p.reverse;
+      v.quat.setFromEuler(_e.set(w.roll, -w.yaw, w.pitch, 'YZX'));
+      _v.set(sp.cgX, sp.cgH, 0).applyQuaternion(v.quat); v.pos.set(p.x + _v.x, p.y + _v.y, p.z + _v.z);
+      v.heading = p.yaw; v.vel.set(Math.cos(p.yaw) * p.speed, 0, Math.sin(p.yaw) * p.speed); v.ang.set(0, 0, 0);
+      v.speed = p.speed; v.kmh = Math.abs(p.speed) * 3.6; v.rpm = p.rpm || sp.engine.idle; v.throttle = p.gas || 0; v.brake = p.brake ? 1 : 0; v.reverse = p.reverse;
+      if (!e.finished) { e.dist = p.dist; e.lap = p.lap; }
+      let L = T.locate(p.x, p.z, e.hint, 14); if (L.d2 > 2500) L = T.locate(p.x, p.z, -1);
+      e.hint = L.i; e.s = L.s; e.lat = L.lat;
+      e.model.group.visible = !p.stale;
+    }
+    const st = this.st, me = this.me, veh = this.veh;
+    if (st.x !== undefined) this.red.enviarEstado([r3(st.x), r3(st.y), r3(st.z), r3(st.yaw), r1(st.pitch), r1(st.roll), r2(st.steer), r2(veh.speed), st.flags, r1(me.dist), me.lap, Math.round(veh.rpm), r2(veh.throttle)]);
+  }
+
+  // ---- cada fotograma
+  frame(dt, ctl) {
+    const { g, race, me, veh } = this, { ui, audio, fx, rig, input } = g;
+    this.t += dt;
+    if (this.red) this._net();
+    if (this.state === 'previa') { this.introT += dt; }
+    if (!this.paused) {
+      this.acc += dt;
+      let n = 0;
+      this.carHit = 0;
+      while (this.acc >= STEP && n < 10) { this._substep(ctl); this.acc -= STEP; n++; }
+      if (n === 10) this.acc = 0;
+    }
+    // semáforo
+    if (this.state === 'cuenta' || this.state === 'carrera') {
+      const c = race.t < -3 ? -2 : race.t < 0 ? Math.ceil(-race.t) : race.t < 1.4 ? 0 : -1;
+      if (c !== this.count) {
+        this.count = c;
+        if (c >= 0) { ui.hud.cuenta(c); audio.cuenta(c); } else if (c === -1) ui.hud.cuenta(-1);
+        this.view.setLights(c > 0 ? (4 - c) * 2 - 1 : 0, c === 0);
+        if (c === -1) this.view.setLights(0);
+      }
+    }
+    // golpes del jugador: chispas, ruido, cámara y vibración
+    let scrape = 0;
+    for (const im of veh.impacts) {
+      if (im.v > 1.5) { fx.impact(im, veh.vel); audio.golpe(im.v, im.kind, im.x, im.y, im.z); rig.kick(clamp(im.v / 14, 0.05, 1)); input.rumble(clamp(im.v / 12, 0.2, 1), 0.5, 160); }
+      else if (im.slide > 3) { scrape = Math.max(scrape, clamp(im.slide / 25, 0.1, 1)); fx.scrape(im.x, im.y, im.z, veh.vel.x, veh.vel.z, 0.5); }
+    }
+    veh.impacts.length = 0;
+    if (this.carHit > 1.2) { audio.golpe(this.carHit, 20, veh.pos.x, veh.pos.y, veh.pos.z); rig.kick(clamp(this.carHit / 14, 0.05, 0.8)); input.rumble(clamp(this.carHit / 12, 0.2, 1), 0.4, 140); }
+    audio.roce(scrape);
+    for (const e of this.entries) {
+      if (e === me) continue;
+      for (const im of e.veh.impacts) if (im.v > 3) { fx.impact(im, e.veh.vel); if (e.model.group.position.distanceToSquared(g.camera.position) < 3600) audio.golpe(im.v, im.kind, im.x, im.y, im.z); }
+      e.veh.impacts.length = 0;
+    }
+    // modelos y efectos
+    const cam = g.camera.position;
+    for (const e of this.entries) {
+      if (e.remote) { e.model.syncSample(e.view, this.paused ? 0 : dt); e.model.setLod(e.model.group.position.distanceToSquared(cam) > 45 * 45 ? 1 : 0); continue; }
+      e.model.syncVehicle(e.veh, cam, dt);
+      if (e === me) {
+        const cb = this.cabina;
+        if (cb.ready && !veh.ojo) { veh.ojo = [cb.ojo.x, cb.ojo.y, cb.ojo.z]; veh.ojoAtras = cb.ex.rear_cam || null; }
+        cb.dentro = !!g.rig.dentro && this.state !== 'previa' && this.state !== 'fin'; cb.atras = cb.dentro && g.rig.back > 0.5;
+        if (g.audio && g.audio.cabina) g.audio.cabina(cb.dentro);
+        cb.update(veh, dt, this._cab);
+      }
+      const near = e === me || e.model.group.position.distanceToSquared(cam) < 120 * 120;
+      if (!this.paused) { fx.car(e.veh, dt, near); if (near && e.veh.nitroK > 0.04) fx.nitro(e.model, e.veh, dt, e.veh.nitroK, e === me); }
+    }
+    // fantasmas
+    const lt = me.next >= 0 && !me.finished ? (race.t - this.ghostT0) * 1000 : -1;
+    for (const gh of this.ghosts) {
+      const p = lt >= 0 ? gh.play.at(lt) : null;
+      gh.model.group.visible = !!p;
+      if (!p) continue;
+      gh.model.syncSample(p, this.paused ? 0 : dt);
+      const d = Math.hypot(p.x - veh.pos.x, p.z - veh.pos.z), a = clamp((d - 2.5) / 6, 0.12, 1);
+      if (Math.abs(a - gh.alpha) > 0.02) { gh.alpha = a; gh.model.setOpacity(a); }
+    }
+    // avisos al jugador
+    if (this.state === 'carrera' && !me.finished && !this.paused) {
+      if (veh.flipped > 2.2) this.resetPlayer();
+      this.msgT -= dt;
+      if (this.msgT <= 0 && (me.off > 3.5 || me.idle > 6)) { ui.hud.aviso(`Pulsa ${input.kind === 'gamepad' ? 'Y' : input.kind === 'touch' ? 'el botón de volver' : 'R'} para volver a la pista`, 'info'); this.msgT = 6; }
+    }
+    if (this.state === 'fin') this.finT += dt;
+    this._hud();
+    this._audio(dt);
+  }
+
+  // diferencia en vivo con la vuelta de referencia (ms; negativa = se va ganando)
+  delta() {
+    const me = this.me, ref = this.bestPace;
+    if (!ref || me.next < 0 || me.finished) return null;
+    const d = (me.dist - this.lapDist0) / 10, T = ref.table, i = Math.floor(d);
+    if (i < 0 || i >= T.length - 1) return null;
+    const tr = T[i] + (T[i + 1] - T[i]) * (d - i);
+    return (this.race.t - me.lapT0) * 1000 - tr;
+  }
+
+  _hud() {
+    const { race, me, veh, hud, g } = this, sp = this.spec;
+    race.standings();
+    hud.kmh = veh.kmh; hud.marcha = veh.reverse ? 'R' : veh.gear; hud.rpm = veh.rpm; hud.redline = sp.engine.redline;
+    hud.gas = veh.throttle; hud.freno = veh.brake; hud.nitro = veh.nitro; hud.nitroOn = veh.nitroOn; hud.rebufo = veh.draft;
+    hud.vuelta = Math.max(1, me.lap); hud.vueltas = race.laps;
+    hud.t = race.lapTime(me); hud.mejor = this.mode === 'contrarreloj' ? (this.record ? this.record.ms : null) : me.best; hud.ultima = me.last;
+    hud.total = Math.max(0, Math.round(race.t * 1000));
+    hud.sector = me.splits.length; hud.delta = this.delta();
+    hud.dentro = !!g.rig.dentro; hud.puesto = me.place; hud.de = this.entries.length; hud.contramano = me.wrongWay && this.state === 'carrera';
+    // lo que marcan las pantallas de la cabina
+    const cab = this._cab; cab.vuelta = hud.t || 0; cab.mejor = hud.mejor || 0; cab.ultima = hud.ultima || 0; cab.pos = me.place || 1; cab.de = this.entries.length;
+    cab.nVuelta = hud.vuelta; cab.nVueltas = hud.vueltas; cab.delta = hud.delta; cab.gas = veh.throttle; cab.freno = veh.brake;
+    const L = hud.coches; let n = 0;
+    for (const e of this.entries) {
+      if (e.gone) continue;
+      const c = L[n] || (L[n] = {}); n++;
+      c.x = e.veh.pos.x; c.z = e.veh.pos.z; c.h = e.veh.heading; c.yo = e === me; c.color = e.color; c.fantasma = false;
+    }
+    for (const gh of this.ghosts) {
+      if (!gh.model.group.visible) continue;
+      const c = L[n] || (L[n] = {}); n++; const p = gh.play.pose;
+      c.x = p.x; c.z = p.z; c.h = p.yaw; c.yo = false; c.color = gh.info.mundial ? 0xffc24a : 0x7fd8ff; c.fantasma = true;
+    }
+    L.length = n;
+    g.ui.hud.frame(hud);
+  }
+
+  _audio(dt) {
+    const { g, audioCars: A } = this, cam = g.camera;
+    let n = 0;
+    for (const e of this.entries) {
+      if (e.gone) continue;
+      const v = e.veh, a = A[n] || (A[n] = {}); n++;
+      a.id = 'c' + e.id;
+      a.coche = e.coche; a.yo = e === this.me; a.x = v.pos.x; a.y = v.pos.y; a.z = v.pos.z; a.vx = v.vel.x; a.vz = v.vel.z;
+      a.rpm = v.rpm; a.redline = v.spec.engine.redline; a.gas = v.throttle; a.freno = v.brake; a.marcha = v.reverse ? 'R' : v.gear; a.kmh = v.kmh;
+      let sk = 0, surf = 0; for (const w of v.wheels) { if (w.skid > sk) sk = w.skid; if (w.surf > surf && w.surf < 3) surf = w.surf; }
+      a.derrape = sk; a.suelo = surf; a.ruedas = v.onGround; a.nitro = v.nitroK;
+    }
+    A.length = n;
+    const o = this._ear || (this._ear = {});
+    cam.getWorldDirection(_v); const l = Math.hypot(_v.x, _v.z) || 1;
+    o.vx = dt > 0 && o.x !== undefined ? (cam.position.x - o.x) / dt : 0; o.vz = dt > 0 && o.z !== undefined ? (cam.position.z - o.z) / dt : 0;
+    o.x = cam.position.x; o.y = cam.position.y; o.z = cam.position.z; o.fx = _v.x / l; o.fz = _v.z / l;
+    if (!this.paused) g.audio.frame(dt, o, A);
+  }
+
+  // datos para la pantalla de resultados
+  results() {
+    const { race, me, o, track } = this, tt = this.mode === 'contrarreloj';
+    const tabla = race.standings().map((e) => ({
+      nombre: e.name, coche: e.coche, total: e.finished ? e.total : (tt ? e.laps.reduce((a, b) => a + b, 0) : race.estimate(e)), mejor: e.best, yo: e === me, abandono: !!e.gone && !e.finished,
+    }));
+    if (!tt) tabla.sort((a, b) => (a.abandono ? 1 : 0) - (b.abandono ? 1 : 0) || a.total - b.total);
+    const puesto = tabla.findIndex((r) => r.yo) + 1;
+    return {
+      modo: o.modo, circuito: o.circuito, coche: o.coche, total: me.finished ? me.total : me.laps.reduce((a, b) => a + b, 0),
+      mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
+      record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
+      puesto, de: tabla.length, tabla, online: tt ? (this.onlineState || { estado: me.best ? 'sin_conexion' : 'sin_conexion' }) : null,
+    };
+  }
+
+  dispose() {
+    this.disposed = true;
+    const { g } = this;
+    if (this._off) for (const f of this._off) f();
+    g.world.statics.extra = [];
+    this.view.dispose();
+    if (this.cabina) this.cabina.dispose();
+    if (this.g.audio && this.g.audio.cabina) this.g.audio.cabina(false);
+    for (const e of this.entries) { e.model.dispose(); g.fx.forget(e.veh); }
+    for (const gh of this.ghosts) gh.model.dispose();
+    g.audio.silencio();
+  }
+}
+const HOLD_PLAYER = { throttle: 0, brake: 1, steer: 0, hold: true };
