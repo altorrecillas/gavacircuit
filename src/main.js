@@ -161,6 +161,7 @@ ui.on('ajuste', ({ clave, valor }) => {
   if (clave === 'camara') rig.setMode(valor | 0);
   else if (clave === 'hora') { const s = HORAS[valor] || HORAS.tarde; world.setSun(s[0], s[1]); }
   else if (clave === 'ayudaTrazada' && session) session.view.setLine(valor ? session.auto : null);
+  else if (clave === 'flechasCurva' && session && session.flechas) session.flechas.visible = !!valor;
   else if (clave === 'inclinar') input.enableTilt(!!valor);
   else if (clave === 'conduccion') { if (session) session.veh.assist = { brake: valor !== 'agarre' }; }
   else if (clave === 'calidad') { if (state !== 'juego') setTimeout(() => location.reload(), 250); }
@@ -237,6 +238,7 @@ async function play(o) {
   ui.loading(1, info.nombre, 'Preparando el circuito');
   rig.snap = true;
   state = 'juego';
+  if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel
   audio.musica('carrera');
   ui.show('hud', hudData());
   if (params.has('directo')) s.introT = 2;
@@ -253,9 +255,39 @@ if (params.has('directo')) {
   const tr = trackOf(backdrop.def);
   world.request(tr.x[0], tr.z[0]);
   backdrop.set({ tipo: 'portada', circuito: backdrop.def });
-  state = 'portada';
-  ui.loading(1, '', '');
-  ui.show('portada');
+  // la portada sale con la ciudad ya hecha alrededor del dron: mientras tanto (aún tras la pantalla de carga) se
+  // construyen y se suben a la gráfica las manzanas y calles cercanas, que si no llegarían a cientos con la portada
+  // ya a la vista (tirones de los primeros segundos: tools/test/fluidez.mjs)
+  ui.loading(0.93, 'Calles y edificios alrededor del circuito', 'Ciudad');
+  // y lo que pedirá el primer toque, ahora que no se ve: el sonido montado (en pausa hasta ese toque) y el coche del
+  // menú con sus materiales ya en la gráfica
+  audio.adelanta?.();
+  backdrop.prepara();
+  ui.prepara?.();
+  // y con los fotogramas ya regulares (los ocho últimos sin pasar de 1,6 veces la mediana): lo que aún se esté subiendo
+  // a la gráfica también se nota en el ritmo, aunque no en el reloj de JavaScript. Como mucho 2 s más
+  const t0 = performance.now(), marcas = [];
+  let tListo = 0;
+  const regular = () => {
+    if (marcas.length < 16) return false;
+    const d = []; for (let i = 1; i < marcas.length; i++) d.push(marcas[i] - marcas[i - 1]);
+    const med = [...d].sort((a, b) => a - b)[d.length >> 1];
+    return d.slice(-8).every((x) => x < Math.max(med * 1.6, 25));
+  };
+  wait = () => {
+    const ahora = performance.now();
+    marcas.push(ahora); if (marcas.length > 40) marcas.shift();
+    if (ahora - t0 < 15000) {
+      const c = camera.position;
+      if (!world.readyAround(c.x, c.z, 320)) return;
+      if (!tListo) tListo = ahora;
+      if (ahora - tListo < 2000 && !regular()) return;
+    }
+    wait = null;
+    state = 'portada';
+    ui.loading(1, '', '');
+    ui.show('portada');
+  };
 }
 
 // ---- el bucle
@@ -293,7 +325,7 @@ function speedFx(dt, veh) {
 function envHide() {
   envList.length = 0;
   const m = (state === 'juego' || state === 'resultado') && session ? session.me.model : backdrop.model;
-  if (m) envList.push(m.group, fx.group);
+  if (m && m.group.visible) envList.push(m.group, fx.group);
   return envList;
 }
 function frame(now) {
@@ -306,6 +338,9 @@ function frame(now) {
     renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     if (governor) governor.setCap(pixelRatioCap());
   }
+  // (fuera de la carrera la imagen quieta importa más que la nitidez: sin subir de resolución, y bajando solo por
+  // debajo de unos 25 fps; cada cambio es un tirón)
+  if (governor) governor.relaxed = state !== 'juego';
   if (governor && !document.hidden && !world.ctxLost) governor.update(raw * 1000, now);
   const pad = input.pollPad();
   ui.navegar(pad.pressed);
@@ -356,4 +391,6 @@ function frame(now) {
       (s ? ` · ${s.state} · ${s.veh.kmh.toFixed(0)} km/h · x ${s.veh.pos.x.toFixed(0)} z ${s.veh.pos.z.toFixed(0)}` : '');
   }
 }
+// antes del primer fotograma, con la pantalla de carga delante: los sombreadores de la escena (world.compila)
+await world.compila();
 requestAnimationFrame(frame);

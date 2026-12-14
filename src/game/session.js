@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Track } from './track.js';
 import { TrackView } from './trackView.js';
+import { Flechas } from './flechas.js';
 import { bridgeMeshes } from '../world/bridgeMeshes.js';
 import { Race } from './race.js';
 import { Driver } from './driver.js';
@@ -100,6 +101,10 @@ export class Session {
     this.entries.push(me);
     this.vehs = this.entries.map((e) => e.veh);
     if (settings.get('ayudaTrazada')) this.view.setLine(this.auto);
+    // ayuda de curvas (game/flechas.js): líneas de luz en el asfalto y paneles de cheurones, con la frenada de la trazada ideal
+    this.flechas = new Flechas(track, { ground, statics: st, driver: this.auto, world });
+    this.flechas.visible = settings.get('flechasCurva') !== false;
+    this.view.group.add(this.flechas.group);
     // referencias: el récord propio guardado y sus parciales
     const rec = g.records.get(track.id, spec.id);
     this.record = rec ? { ...rec } : null;
@@ -335,6 +340,7 @@ export class Session {
         if (c === -1) this.view.setLights(0);
       }
     }
+    if (this.flechas) this.flechas.update(this.t, me.s);
     // golpes del jugador: chispas, ruido, cámara y vibración
     let scrape = 0;
     for (const im of veh.impacts) {
@@ -466,6 +472,7 @@ export class Session {
     g.world.statics.extra = [];
     if (g.world.decks) g.world.decks.setSolid(() => false);
     if (this.puentes) { g.scene.remove(this.puentes); this.puentes.dispose(); this.puentes = null; }
+    if (this.flechas) this.flechas.dispose();
     this.view.dispose();
     if (this.cabina) this.cabina.dispose();
     if (this.g.audio && this.g.audio.cabina) this.g.audio.cabina(false);

@@ -23,6 +23,8 @@ import { Entorno } from './audio/entorno.js';
 import { Interfaz } from './audio/interfaz.js';
 import { Musica } from './audio/musica.js';
 
+const GESTOS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
+
 // volúmenes por defecto si no hay ajustes (los mismos de game/settings.js)
 const DEF = { volGeneral: 0.8, volMotor: 0.8, volEfectos: 0.8, volMusica: 0.5, musicaCarrera: 0.6 };
 const curva = (v) => Math.pow(clamp(+v || 0, 0, 1), 1.5);     // del deslizador a la ganancia: más fino por abajo
@@ -47,18 +49,28 @@ export class Audio {
   static prepara(ctx) { return cargaMotor(ctx); }
   _ajuste(k) { const v = this.settings && this.settings.get ? this.settings.get(k) : undefined; return v === undefined || v === null ? DEF[k] : v; }
 
-  // En el primer gesto del usuario: crea el contexto (o lo reanuda si el navegador lo había parado). Devuelve si hay sonido.
+  // En el primer gesto del usuario: crea el contexto (o lo reanuda si estaba parado: por el navegador, o porque se
+  // montó antes con adelanta()). Devuelve si hay sonido.
   unlock() {
-    if (!this.ctx) {
-      const C = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-      if (!C) return false;
-      let ctx;
-      try { ctx = new C({ latencyHint: 'interactive' }); } catch (_) { try { ctx = new C(); } catch (e) { return false; } }
-      if (ctx.resume) ctx.resume().catch(() => {});          // dentro del gesto, antes de montar nada (iOS)
-      this._propio = true;
-      // (un navegador viejo al que le falte algo: el juego sigue, sin sonido)
-      try { this._monta(ctx); } catch (e) { console.warn('sin sonido:', e); this.ctx = null; try { ctx.close(); } catch (_) {} return false; }
-    } else if (!this.fuera && this.ctx.state !== 'running' && this.ctx.resume) this.ctx.resume().catch(() => {});
+    if (!this.ctx) return this._crea(true);
+    if (!this.fuera && this.ctx.state !== 'running' && this.ctx.resume) this.ctx.resume().catch(() => {});
+    return true;
+  }
+  // Antes del primer gesto, con la pantalla de carga aún delante: crea el contexto y monta toda la mezcla, que es lo
+  // que tarda (unos 190 ms con el procesador de un móvil: los ruidos de base y la música, tools/test/fluidez.mjs).
+  // El navegador lo deja en pausa hasta que el usuario toque o pulse algo; entonces unlock() o el oyente de gestos de
+  // _monta lo reanudan y suena al instante, sin montar nada en ese momento. (Chrome avisa en la consola de que el
+  // contexto no ha podido arrancar solo: es lo esperado.)
+  adelanta() { return this.ctx ? true : this._crea(false); }
+  _crea(reanuda) {
+    const C = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    if (!C) return false;
+    let ctx;
+    try { ctx = new C({ latencyHint: 'interactive' }); } catch (_) { try { ctx = new C(); } catch (e) { return false; } }
+    if (reanuda && ctx.resume) ctx.resume().catch(() => {});          // dentro del gesto, antes de montar nada (iOS)
+    this._propio = true;
+    // (un navegador viejo al que le falte algo: el juego sigue, sin sonido)
+    try { this._monta(ctx); } catch (e) { console.warn('sin sonido:', e); this.ctx = null; try { ctx.close(); } catch (_) {} return false; }
     return true;
   }
 
@@ -108,8 +120,10 @@ export class Audio {
         this._visible = () => { this.oculto = document.hidden; this._volumenes(0.08); if (!this.oculto && ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); };
         document.addEventListener('visibilitychange', this._visible);
         // tras una interrupción (llamada en el móvil, auriculares…), el siguiente toque lo reanuda
+        // (en una pantalla táctil el navegador deja arrancar el sonido al levantar el dedo, en pointerup o touchend,
+        // no al tocar: se escucha en la fase de captura para que nada de la interfaz lo retrase)
         this._gesto = () => { if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); };
-        for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, this._gesto, { passive: true });
+        for (const ev of GESTOS) window.addEventListener(ev, this._gesto, { passive: true, capture: true });
       }
     }
     if (this.pendMusica !== undefined) { const m = this.pendMusica; this.pendMusica = undefined; this.musica(m); }
@@ -193,7 +207,7 @@ export class Audio {
     if (!this.ctx) return;
     if (this._timer) clearInterval(this._timer);
     if (this._visible) document.removeEventListener('visibilitychange', this._visible);
-    if (this._gesto) for (const ev of ['pointerdown', 'keydown', 'touchend']) window.removeEventListener(ev, this._gesto);
+    if (this._gesto) for (const ev of GESTOS) window.removeEventListener(ev, this._gesto, { capture: true });
     this.motores.destruye(); this.mus.destruye(); this.com.destruye();
     try { this.maestro.disconnect(); } catch (_) {}
     if (!this.fuera && this.ctx.close && this._propio) this.ctx.close();

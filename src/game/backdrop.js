@@ -39,14 +39,20 @@ export class Backdrop {
     }
   }
 
-  _car(spec, color) {
+  // spec null: sin coche (en la portada y con el dron se oculta y se guarda para volver al menú; quita: se libera)
+  _car(spec, color, quita = false) {
     const g = this.g;
-    if (!spec) { if (this.model) { this.model.dispose(); this.model = null; this.car = ''; } return; }
+    if (!spec) {
+      if (this.model && quita) { this._templa(); this.model.dispose(); this.model = null; this.car = ''; }
+      else if (this.model && !this.warm) this.model.group.visible = false;
+      return;
+    }
     if (this.car !== spec.id) {
-      if (this.model) this.model.dispose();
+      if (this.model) { this._templa(); this.model.dispose(); }
       this.model = new CarModel(spec, color, { world: g.world }); g.scene.add(this.model.group);
       this.car = spec.id; this.color = color;
     } else if (this.color !== color) { this.model.setColor(color); this.color = color; }
+    this.model.group.visible = true;
     // sobre la calle tal como es: altura e inclinación según el suelo bajo los dos ejes y los dos lados
     const s = this.track.grid[0], G = g.ground, c = Math.cos(s.h), n = Math.sin(s.h), a = spec.wb / 2, b = spec.trackF / 2;
     const hF = G.height(s.x + c * a, s.z + n * a), hR = G.height(s.x - c * a, s.z - n * a);
@@ -56,12 +62,33 @@ export class Backdrop {
     this.center.set(s.x, y, s.z);
   }
 
-  hide() { this.active = false; this._car(null); this.kind = 'dron'; this.snap = true; }
+  hide() { this.active = false; this._car(null, 0, true); this.kind = 'dron'; this.snap = true; }
+
+  // Con la pantalla de carga aún delante: el coche del menú se hace ya y se dibuja tres fotogramas detrás de ella
+  // (sin recortarlo por la vista), así la gráfica compila sus materiales y sube su geometría y sus texturas, y el
+  // toque que lleva de la portada al menú no tiene que hacerlo (unos 200 ms con el procesador de un móvil:
+  // tools/test/fluidez.mjs). Luego se oculta hasta que lo pida el menú.
+  prepara() {
+    const st = this.g.settings;
+    const spec = carById(st.get('coche') || 'urbano') || carById('urbano'), cols = st.get('color') || {}, color = cols[spec.id] ?? spec.colores[0];
+    const tr = this.trackOf(st.get('circuito') || this.def) || this.trackOf(this.def), antes = this.track;
+    this.track = tr; this._car(spec, color); this.track = antes;
+    const fc = [];
+    this.model.group.traverse((o) => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+    this.warm = { frames: 3, fc };
+  }
+  _templa() {
+    const w = this.warm; if (!w) return;
+    for (const [o, f] of w.fc) o.frustumCulled = f;
+    this.warm = null;
+    if (this.model && this.kind !== 'coche') this.model.group.visible = false;
+  }
 
   // el punto que debe alumbrar el mapa de sombras
   get focus() { return this.kind === 'coche' ? this.center : this.look; }
 
   update(dt, cam) {
+    if (this.warm && --this.warm.frames < 0) this._templa();
     if (!this.active || !this.track) return;
     const g = this.g, T = this.track;
     this.t += dt;

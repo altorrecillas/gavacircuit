@@ -6,7 +6,7 @@ const DEF = {
   // conduccion: 'derrape' (tocar el freno girando cruza el coche) o 'agarre' (solo derrapa con el freno de mano)
   musicaCarrera: 0.6,          // cuánto suena la música durante la carrera, respecto a la del menú (0 = sin música en carrera)
   unidades: 'kmh', conduccion: 'derrape', sensibilidad: 1, fov: 0, vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
-  fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: false,
+  fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: false, flechasCurva: true,
   rivales: 5, dificultad: 1, vueltas: 3, hora: 'tarde', desenfoque: true, resplandor: true,
 };
 export class Settings {

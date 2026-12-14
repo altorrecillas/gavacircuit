@@ -64,6 +64,17 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   centrales y fila de interruptores en el Urbano Uno, dos relojes en sus tubos y consola de cuero en el Rambla GT, jaula
   antivuelco, baquets y cuadro digital en el Garraf RS, y un solo asiento en el centro con volante de competición en el
   Marina Hyper.
+- **Flechas en las curvas** (Ajustes › Juego, encendidas por defecto): para saber por dónde va la pista sin
+  aprendérsela. Desde un poco antes del punto de frenada de cada curva, dos líneas de luz en el suelo, a los lados del
+  coche, se doblan con la calle hacia donde gira y llevan cheurones que corren hacia delante (desde el punto de frenada
+  corren el doble de deprisa y brillan más). En el borde de fuera de cada curva hay paneles de cheurones en alto, sobre
+  dos postes y detrás de las vallas, de cara a quien llega: se ven por encima del coche desde lejos y se encienden uno
+  tras otro hacia el lado del giro. El color dice cuánto hay que frenar, con la trazada ideal del coche que se lleva
+  (`game/driver.js`): **amarillo** casi no hace falta (menos de 25 m de frenada a fondo desde la velocidad a la que se
+  llega), **ámbar** hay que frenar (25–75 m) y **rojo** hay que frenar fuerte (más de 75 m). Solo se encienden las curvas
+  de los próximos 230 m; los paneles se apagan pasada la mitad de su curva (a la salida ya miran a la siguiente) y son
+  sólidos como el resto del mapa (apagando la ayuda desaparecen también de las colisiones). Todo es una malla de líneas,
+  una de caras y una de cajas por circuito, animadas en el shader (`src/game/flechas.js`).
 - Nitro, rebufo y **derrapes de verdad**. En Ajustes › Juego › **Conducción** se elige cómo:
   - **Derrape** (por defecto): un toque de freno con el volante girado cruza el coche, y se aguanta cruzado con el gas
     y el volante; contravolantea solo lo justo para no trompear y, al soltar el volante, se endereza. Encadena curvas
@@ -106,6 +117,14 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - La imagen 3D se dibuja con la nitidez de la pantalla: cada nivel de calidad tiene un presupuesto de píxeles y un móvil
   de 844×390 (×3) dibuja a 1677×775 en calidad media, no a 844×390 (es del mapa: `pixelRatioCap` en
   `src/core/quality.js`). Si el teléfono no llega, la resolución dinámica baja sola.
+- **Fluido de la carga al menú.** La portada sale con la ciudad ya hecha y subida a la gráfica alrededor del dron y
+  con los fotogramas ya regulares; detrás de la pantalla de carga se dejan hechos también el sonido (en pausa hasta el
+  primer toque, que solo tiene que reanudarlo: suena a los ~0,13 s del toque y no al segundo), el coche del menú con
+  sus materiales en la gráfica y el menú principal. Las imágenes grandes del suelo se descomprimen fuera del hilo
+  principal, los sombreadores se compilan antes del primer fotograma (en paralelo donde el navegador lo permite) y la
+  construcción del mundo deja dibujar la barra de carga entre paso y paso. Fuera de la carrera la resolución dinámica
+  no sube y solo baja por debajo de unos 25 fps (cada cambio es un tirón); del mapa: las mallas nuevas se enseñan unas
+  pocas por fotograma y la exposición automática lee la imagen sin parar la gráfica.
 - La interfaz crece: letra mayor en teléfonos (ningún rótulo por debajo de 9 px), botones y filas de 40 px como
   mínimo para el dedo, pantallas de circuito, coche, sala y clasificaciones recolocadas para 360–430 px de alto.
 - El primer toque pone el juego a pantalla completa y apaisado (se cambia en Ajustes › Imagen › Pantalla completa) y,
@@ -216,6 +235,15 @@ pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajus
 `tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 41 pantallas de la interfaz con datos de
 muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
 teclado y mando).
+`tools/test/fluidez.mjs [freno=4] [calidad=medium]` mide la fluidez en un teléfono emulado con el procesador frenado:
+ritmo de fotogramas y saltos de la carga, la portada, el toque y el menú, tareas largas, qué parte del bucle cuesta,
+los escalones de la resolución dinámica y cuánto tarda en sonar desde el toque (con el sonido en pausa hasta el gesto,
+como en un móvil). `TRAZA=1` lista cada salto y cada tarea larga, `SEG=20` alarga la portada medida.
+`CIRCUITO=centre tools/test/flechas.mjs [curvas=3] [primera=0]` dice qué curvas encuentra la ayuda de curvas en un
+circuito (lado, ángulo, radio, velocidad de llegada y de paso, metros de frenada y color) y saca capturas desde la
+cámara de juego a 70, 40 y 15 m de cada curva y a su entrada (`MOVIL=1` en un teléfono, `SIN=1` con la ayuda apagada,
+`HORA=`, `CAM=`); avisa de los paneles que no caben. `tools/test/flechas_coste.mjs` cuenta lo que cuesta dibujarla
+(llamadas de dibujo y triángulos de un fotograma con la ayuda encendida y apagada) y crearla.
 `tools/test/negro.mjs [calidad]` busca fotogramas en negro en un teléfono emulado: en carrera, con la resolución
 dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el contexto WebGL.
 `node --import ./tools/test/three-hook.mjs tools/test/derrape.mjs [coche|todos]` prueba el derrape en llano: curvas de

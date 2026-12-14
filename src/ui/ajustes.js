@@ -30,6 +30,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       interruptor({ etiqueta: 'Tu fantasma', nota: 'Tu mejor vuelta en contrarreloj', valor: g('fantasmaPropio'), alCambiar: pon('fantasmaPropio') }),
       interruptor({ etiqueta: 'Fantasma del récord mundial', valor: g('fantasmaMundial'), alCambiar: pon('fantasmaMundial') }),
       interruptor({ etiqueta: 'Ayuda de trazada', nota: 'Línea ideal y zonas de frenada sobre el asfalto', valor: g('ayudaTrazada'), alCambiar: pon('ayudaTrazada') }),
+      interruptor({ etiqueta: 'Flechas en las curvas', nota: 'Líneas de luz en el suelo y paneles en cada curva hacia donde gira: amarillo, ámbar o rojo según cuánto hay que frenar', valor: g('flechasCurva') !== false, alCambiar: pon('flechasCurva') }),
     ] },
     { id: 'imagen', t: 'Imagen', ico: 'imagen', filas: () => [
       selector({ etiqueta: 'Calidad gráfica', nota: ui.pantalla === 'pausa' ? 'Se aplica al volver al menú' : 'Automática se ajusta sola. Al cambiarla, el juego se recarga',

@@ -130,6 +130,9 @@ export class UI {
   get pantalla() { return this._pantalla; }
   get subpantalla() { return this.actual ? this.actual.id : null; }
 
+  // con la pantalla de carga delante: el menú principal se crea ya (la primera vez cuesta: iconos, trazados y el
+  // código que lo construye aún sin compilar), y el toque de la portada solo tiene que montarlo
+  prepara() { if (!this._preMenu) this._preMenu = pPrincipal(this); }
   show(nombre, datos) {
     switch (nombre) {
       case 'carga':
@@ -150,7 +153,8 @@ export class UI {
         this._pantalla = 'menu';
         const ir = (datos && datos.ir) || (this._tras === 'otro' ? 'circuito' : null);
         this._tras = null;
-        this.pila = [pPrincipal(this)];
+        this.pila = [this._preMenu || pPrincipal(this)];
+        this._preMenu = null;
         this.resumen(true);
         if (ir) this.ir(ir, datos, { directo: true });
         else this._montar(this.pila[0]);
