@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Track } from './track.js';
 import { TrackView } from './trackView.js';
+import { bridgeMeshes } from '../world/bridgeMeshes.js';
 import { Race } from './race.js';
 import { Driver } from './driver.js';
 import { Vehicle, STEP, collideVehicles } from './vehicle.js';
@@ -42,13 +43,16 @@ export class Session {
 
   async build() {
     const { g, o, track, spec } = this, { world, ground, scene, settings } = g, st = world.statics;
+    // puentes de la pista: su tablero pasa a ser suelo (antes de apoyar nada en él) y se dibuja; sus pretiles son vallas
+    const decks = world.decks;
+    if (decks && decks.along(track.d.linea, 4)) { this.puentes = bridgeMeshes(decks.list.filter((d) => d.solid)); scene.add(this.puentes); }
     // vallas y arco: también para la física
     this.view = new TrackView(track, { ground, statics: st, world });
     scene.add(this.view.group);
     st.extra = track.barriers.map((b) => {
       const y = world.heightAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
       return { x0: b[0], z0: b[1], x1: b[2], z1: b[3], kind: 5, y0: y - 1.5, y1: y + 0.95 };
-    }).concat(this.view.segs);
+    }).concat(this.view.segs, decks ? decks.rails().map((r) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], kind: 5, y0: r[4] - 0.6, y1: r[4] + r[5] })) : []);
     const pt = { x: 0, z: 0 };
     const mkDriver = (sp, skill, seed) => {
       const free = (x, z) => { pt.x = x; pt.z = z; const h = world.heightAt(x, z); return !st.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
@@ -454,6 +458,8 @@ export class Session {
     const { g } = this;
     if (this._off) for (const f of this._off) f();
     g.world.statics.extra = [];
+    if (g.world.decks) g.world.decks.setSolid(() => false);
+    if (this.puentes) { g.scene.remove(this.puentes); this.puentes.dispose(); this.puentes = null; }
     this.view.dispose();
     if (this.cabina) this.cabina.dispose();
     if (this.g.audio && this.g.audio.cabina) this.g.audio.cabina(false);

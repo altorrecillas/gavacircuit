@@ -15,8 +15,9 @@ const KEEP = 16;
 const SEAM = 6;                       // cells: gaps up to 1.5 m between carriageways are filled
 
 export class Ground {
-  constructor(terrain, statics) {
-    this.terrain = terrain;
+  // decks: the bridge decks of the map (bridges.js, optional). Those marked as solid count as ground.
+  constructor(terrain, statics, decks = null) {
+    this.terrain = terrain; this.decks = decks;
     this.hf = terrain.near;
     this.sw = statics.sidewalks; this.rd = statics.roads;
     this.chunk = this.sw.chunk;
@@ -98,12 +99,18 @@ export class Ground {
     const u = Math.min(N - 1, Math.max(0, Math.floor((x - t.ox) / RES))), v = Math.min(N - 1, Math.max(0, Math.floor((z - t.oz) / RES)));
     return t.data[v * N + u];
   }
+  // the terrain, or the bridge deck over it when that deck is being driven on (no kerbs)
+  level(x, z) {
+    const h = this.terrain.heightAt(x, z), D = this.decks;
+    if (D && D.anySolid) { const d = D.solidAt(x, z); if (d > h) return d; }
+    return h;
+  }
   // height under (x, z); leaves the surface kind in this.kind. The 14 cm step of sidewalks and platforms is spread
   // over a half-metre ramp (four samples of the 25 cm map): a wheel climbs a kerb instead of hitting a wall.
   height(x, z) {
     const c = this.chunk;
     const ci = Math.floor((x - c.x0) / c.size), cj = Math.floor((z - c.z0) / c.size);
-    const h = this.terrain.heightAt(x, z);
+    const h = this.level(x, z);
     if (ci < 0 || cj < 0 || ci >= c.nx || cj >= c.nz) { this.kind = SURF.OFFROAD; return h; }
     const t = this._tile(cj * c.nx + ci), d = t.data;
     const fu = (x - t.ox) / RES - 0.5, fv = (z - t.oz) / RES - 0.5;
@@ -121,14 +128,18 @@ export class Ground {
   // reads the terrain averaged over 8 m along its way (a triangle window, nine samples), never more than 4 cm from
   // the real surface, which keeps crests, dips and retaining walls where they are drawn. Kerbs keep their ramp.
   roll(x, z, dx, dz) {
-    const h = this.height(x, z), T = this.terrain, t0 = T.heightAt(x, z);
+    const h = this.height(x, z), t0 = this.level(x, z);
     let s = 5 * t0;
-    for (let k = 1; k < 5; k++) s += (5 - k) * (T.heightAt(x - k * dx, z - k * dz) + T.heightAt(x + k * dx, z + k * dz));
+    for (let k = 1; k < 5; k++) s += (5 - k) * (this.level(x - k * dx, z - k * dz) + this.level(x + k * dx, z + k * dz));
     const d = s / 25 - t0;
     return h + (d > 0.04 ? 0.04 : d < -0.04 ? -0.04 : d);
   }
   // terrain normal (without the kerb step); `out` is a THREE.Vector3
   normal(x, z, out) {
+    const D = this.decks;
+    if (D && D.anySolid && D.solidAt(x, z) > this.terrain.heightAt(x, z)) {      // on a deck: its own slope
+      return out.set(this.level(x - 1, z) - this.level(x + 1, z), 2, this.level(x, z - 1) - this.level(x, z + 1)).normalize();
+    }
     if (this.hf.contains(x, z)) return this.hf.normal(x, z, out);
     return out.set(0, 1, 0);
   }

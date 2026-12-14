@@ -922,6 +922,156 @@
    ]
   },
   {
+   "id": "avmar",
+   "tipo": "tramo",
+   "nombre": "Avinguda del Mar",
+   "lugar": "De la ciudad a la playa",
+   "descripcion": "El tramo de velocidad: sale de la ciudad por la avenida de Bertran i Güell, cruza la autopista y enfila los tres kilómetros de la avenida del Mar, recta entre campos, hasta Gavà Mar. Las rotondas son los únicos frenos.",
+   "dificultad": 2,
+   "cerrado": false,
+   "longitud": 3545,
+   "vueltas": 1,
+   "desnivel": 8,
+   "controles": [
+    {
+     "x": -657.23,
+     "z": -874.39,
+     "dx": 0.52,
+     "dz": 0.85,
+     "ancho": 17.65,
+     "sector": false
+    },
+    {
+     "x": -533.39,
+     "z": -667.95,
+     "dx": 0.5,
+     "dz": 0.86,
+     "ancho": 17.75,
+     "sector": false
+    },
+    {
+     "x": -444.95,
+     "z": -512.12,
+     "dx": 0.38,
+     "dz": 0.93,
+     "ancho": 15.7,
+     "sector": false
+    },
+    {
+     "x": -318.14,
+     "z": -289.66,
+     "dx": 0.43,
+     "dz": 0.9,
+     "ancho": 13.4,
+     "sector": false
+    },
+    {
+     "x": -231.61,
+     "z": -83,
+     "dx": 0.35,
+     "dz": 0.94,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": -164.02,
+     "z": 123.02,
+     "dx": 0.25,
+     "dz": 0.97,
+     "ancho": 13.05,
+     "sector": true
+    },
+    {
+     "x": -114.12,
+     "z": 292.41,
+     "dx": 0.28,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": -41.27,
+     "z": 539.31,
+     "dx": 0.29,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 20.84,
+     "z": 748.57,
+     "dx": 0.28,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 78.94,
+     "z": 944.49,
+     "dx": 0.29,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 137.15,
+     "z": 1140.37,
+     "dx": 0.28,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 193.26,
+     "z": 1402.19,
+     "dx": 0.1,
+     "dz": 1,
+     "ancho": 13.5,
+     "sector": true
+    },
+    {
+     "x": 199.76,
+     "z": 1606.72,
+     "dx": -0.01,
+     "dz": 1,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 198.56,
+     "z": 1796.21,
+     "dx": -0.01,
+     "dz": 1,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 197.26,
+     "z": 2030.66,
+     "dx": -0.01,
+     "dz": 1,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 196.38,
+     "z": 2242.65,
+     "dx": 0,
+     "dz": 1,
+     "ancho": 14.75,
+     "sector": false
+    },
+    {
+     "x": 189.74,
+     "z": 2484.3,
+     "dx": 0.02,
+     "dz": 1,
+     "ancho": 11.35,
+     "sector": false
+    }
+   ]
+  },
+  {
    "id": "bruguers",
    "tipo": "tramo",
    "nombre": "Bruguers",

@@ -9,9 +9,27 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 ## Qué tiene
 
 - **Contrarreloj** con fantasmas (el tuyo y el récord mundial) y **carrera** contra rivales.
-- **12 circuitos, uno por barrio de Gavà** y con el nombre del barrio, sobre sus calles reales:
+- **19 circuitos por los barrios de Gavà**, con el nombre de los barrios por los que pasan y sobre sus calles reales,
+  en tres tipos. Los **circuitos** son vueltas largas que unen barrios vecinos (de un minuto y cuarto a tres minutos
+  por vuelta), los **tramos** van de un punto a otro y los **sprints** son la vuelta corta de un solo barrio:
 
   | Circuito | Por dónde va | Largo | Dificultad |
+  |---|---|---|---|
+  | Les Colomeres – Can Pere Bori | Sant Lluís, Joan Carles I, avenida de l'Eramprunyà entera y plaza de Catalunya | 2,00 km | fácil |
+  | Can Tintorer – Can Tries | calle de la Riera hasta las calles de los ríos, Can Tries y rambla de Pompeu Fabra | 2,47 km | media |
+  | Les Bòbiles – Diagonal | avenida de les Bòbiles, Sant Lluís, avenida Diagonal, calle del Centre y Sant Pere | 1,96 km | media |
+  | Ausiàs March – Àngela Roca | Joan Carles I, Lluís Borrassà, Àngela Roca y la carretera de Santa Creu de Calafell | 2,19 km | media |
+  | Gavà Mar | avenida de Europa y calle de los Tellinaires | 2,55 km | media |
+  | Gran Premi de Gavà | la vuelta a la ciudad: Joan Carles I, Eramprunyà, rambla de Pompeu Fabra, la Riera y la carretera | 4,72 km | media |
+  | Centre – La Barceloneta | Generalitat, Sant Joan, calle del Centre, la Rambla, la Riera, la Barceloneta y la carretera | 2,49 km | difícil |
+  | Ca n'Espinós | carretera de Begues, calle Principal y camino de Ca n'Espinós | 3,90 km | difícil |
+
+  | Tramo | Por dónde va | Largo | Dificultad |
+  |---|---|---|---|
+  | Avinguda del Mar | de la ciudad a la playa: Bertran i Güell, bajo la autopista, la avenida del Mar recta entre campos y el puente sobre la autovía | 3,54 km | media |
+  | Bruguers | de la ciudad a la montaña: calle de l'Argila y subida por la carretera de Begues | 2,09 km | difícil |
+
+  | Sprint | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
   | Can Tintorer | calle de la Riera de Sant Llorenç, Pep Ventura y rambla de Pompeu Fabra | 1,19 km | fácil |
   | Les Bòbiles | Sant Lluís, Joan Carles I y avenida de les Bòbiles | 1,05 km | fácil |
@@ -21,16 +39,20 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   | Diagonal | avenida Diagonal, General Moragues, Sant Pere y Montflorit | 1,11 km | media |
   | Les Colomeres | Sant Lluís, Colomeres, Pi i Margall, Treball y Sant Martí | 1,08 km | media |
   | Can Tries | calle de la Riera, las calles de los ríos y Can Tries | 1,41 km | media |
-  | Gavà Mar | avenida de Europa y calle de los Tellinaires | 2,55 km | media |
   | Centre | la Rambla, la carretera, Moreres, Artur Costa, plaza de la Iglesia y calle del Centre | 1,59 km | difícil |
-  | Ca n'Espinós | carretera de Begues, calle Principal y camino de Ca n'Espinós | 3,90 km | difícil |
-  | Bruguers | subida por la carretera de Begues (tramo de un punto a otro) | 1,23 km | difícil |
 
-  Se definen en `tools/circuitos/definiciones.mjs` (puntos de paso sobre el mapa) y `tools/circuitos/construye.mjs`
-  genera de ahí `src/game/data/pistas/*.json` y el índice `src/game/data/circuitos.json`, que también lee el servidor.
-  `tools/circuitos/barrios.mjs` dibuja un plano con los barrios marcados y `tools/circuitos/calles.mjs` lista las calles
-  de una zona. Sin circuito propio: la Sentiu y Mas Bruguers quedan fuera del mapa conducible (a Bruguers llega la
-  subida), y Can Serra Balet, Can Pere Bori, Santa Teresa y Can Ribes solo figuran como barrio en OpenStreetMap.
+  Se definen en `tools/circuitos/definiciones.mjs` (tipo, puntos de paso sobre el mapa y el orden del menú) y
+  `tools/circuitos/construye.mjs` genera de ahí `src/game/data/pistas/*.json` y el índice
+  `src/game/data/circuitos.json`, que también lee el servidor. Un punto de paso con radio 0 pasa justo por un nudo
+  (para elegir una de las dos calzadas de una avenida) y la lista `ENLACES` une a mano los trozos de calle que el mapa
+  deja sin tocarse (puentes, huecos de pocos metros). Herramientas para trazar, todas en `tools/circuitos/`:
+  `barrios.mjs` (plano con los barrios y los circuitos encima), `calles.mjs` (calles de una zona), `calzadas.mjs`
+  (cada trozo de una calle con su rumbo, ancho y nudos), `cortes.mjs` (dónde se corta una calle y qué enlace hace
+  falta), `ruta.mjs` (ruta entre dos puntos, tramo a tramo), `estrechos.mjs` (dónde le queda poco ancho a un circuito)
+  y `lupa.mjs` (plano de detalle: suelo, obstáculos, eje y vallas).
+  **La Sentiu no tiene circuito todavía**: el barrio queda fuera del mapa (acaba 400 m antes) y su carretera cruza una
+  zona sin detalle, sin calzada ni arbolado dibujados; hay que ampliar antes el mapa base. Tampoco Mas Bruguers (a
+  Bruguers llega la subida); Can Serra Balet, Santa Teresa y Can Ribes solo figuran como barrio en OpenStreetMap.
 - **4 coches** inventados, sin marcas: Urbano Uno (utilitario negro de cristales tintados), Rambla GT, Garraf RS y Marina
   Hyper. Cada uno se modela en Blender con un motor propio de superficies (`tools/blender/rc_body.py`, `rc_trim.py`,
   `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle.
@@ -85,6 +107,16 @@ Copia el motor del mundo y los datos del mapa y apunta la versión en `MAPA_VERS
 `src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` y los modelos del mapa: cualquier
 cambio hecho a mano en esas carpetas se pierde.
 
+Dos capacidades del mapa que el juego usa para la avenida del Mar:
+
+- **Cruces con puentes abiertos** (`src/world/crossings.js`): el mapa dibuja los puentes a ras de suelo, así que los
+  quitamiedos de la autopista caían atravesados en la avenida que pasa por debajo y la cerraban. Al cargar se cortan
+  los muros y barreras que cruzan cualquiera de las dos calzadas en los 302 cruces con puentes del mapa.
+- **Tableros de puente** (`src/world/bridges.js` y `bridgeMeshes.js`): el relieve tiene un hueco bajo cada puente (la
+  avenida del Mar sobre la autovía de Castelldefels era un agujero de 6,5 m). Cada pista marca los puentes por los que
+  pasa (`decks.along`) y su tablero pasa a ser suelo, con pretiles que chocan y su losa dibujada; el viaducto que cruza
+  por encima de la pista se queda arriba.
+
 La ortofoto de 10 cm (1,8 GB) no se copia: en local la sirve `tools/dev_server.mjs` desde la carpeta del mapa y, ya
 publicado, el juego la lee de `https://gavacity.torrecillas.cat`.
 
@@ -107,7 +139,8 @@ node --import ./tools/test/three-hook.mjs tools/test/carrera.mjs bruguers garraf
 ```
 
 `vuelta.mjs todos todos 2` da dos vueltas a cada circuito con cada coche (unos minutos) y es la prueba de
-referencia del piloto automático: no debe fallar ninguna. Cuando un coche se sale, `tools/test/traza.mjs` y
+referencia del piloto automático: no debe fallar ninguna. Con `DONDE=1` dice dónde golpea cada coche (y `carrera.mjs`,
+dónde se recoloca cada uno). Cuando un coche se sale, `tools/test/traza.mjs` y
 `tools/test/traza_fina.mjs` enseñan los segundos anteriores (mandos, guiñada, carga y deslizamiento de cada eje), y
 `tools/test/lento.mjs <circuito> <coche>` dice dónde se queda parado y qué controles cruza por fuera de su ancho (una
 vuelta el doble de larga en `vuelta.mjs` es un control que no contó).

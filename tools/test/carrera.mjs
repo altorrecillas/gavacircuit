@@ -3,8 +3,9 @@
 //     del servidor (server/src/validar.js), la misma que decidirá si un tiempo entra en la clasificación;
 //  2) carrera: varios coches salen de la parrilla, se tocan, y se comprueba orden de llegada y tiempos.
 //   node --import ./tools/test/three-hook.mjs tools/test/carrera.mjs [circuito|todos] [coche] [rivales=5]
+//   DONDE=1 dice dónde se recoloca cada coche; SIGUE=P5 DESDE=100 sigue a ese coche cada medio segundo desde ese instante
 import fs from 'node:fs';
-import { cargarMapa, pistas } from './mapa.mjs';
+import { cargarMapa, pistas, ponPista } from './mapa.mjs';
 import { Track } from '../../src/game/track.js';
 import { Driver } from '../../src/game/driver.js';
 import { Vehicle, STEP, collideVehicles } from '../../src/game/vehicle.js';
@@ -22,14 +23,14 @@ const spec = CARS.find((c) => c.id === coche);
 let mal = 0;
 const fallo = (m) => { mal++; console.log('  FALLA: ' + m); };
 const piloto = (track, sp, skill, seed) => {
-  const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.terrain.heightAt(x, z); return !statics.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
+  const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
   return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1) });
 };
 
 for (const d of pistas()) {
   if (cual !== 'todos' && d.id !== cual) continue;
   const track = new Track(d), cat = catalogo.porId.get(d.id);
-  statics.extra = track.barrierSegs();
+  ponPista(track, statics, ground);
 
   // ---- 1) contrarreloj con fantasmas
   {
@@ -91,7 +92,12 @@ for (const d of pistas()) {
       }
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (collideVehicles(race.cars[i].veh, race.cars[j].veh) > 1) toques++;
       race.step(STEP); race.events.length = 0;
-      for (const e of race.cars) if (!e.finished && (e.off > 6 || e.veh.flipped > 3 || e.idle > 6)) race.reset(e);
+      if (process.env.SIGUE && guard % 60 === 0) { const e = race.cars.find((c) => c.name === process.env.SIGUE); if (e && !e.finished && race.t > +(process.env.DESDE || 0)) console.log(`    ${race.t.toFixed(1)} s ${e.name} (${e.veh.pos.x.toFixed(1)}, ${e.veh.pos.z.toFixed(1)}) ${(e.veh.vel.length() * 3.6).toFixed(0)} km/h s ${e.s.toFixed(0)} lat ${e.lat.toFixed(1)} off ${e.off.toFixed(1)} idle ${e.idle.toFixed(1)} dist ${e.dist.toFixed(0)} mark ${e.mark.toFixed(0)}`); }
+      for (const e of race.cars) if (!e.finished && (e.off > 6 || e.veh.flipped > 3 || e.idle > 6)) {
+        // DONDE=1: dónde y por qué se recoloca cada coche (fuera de la pista, volcado o parado)
+        if (process.env.DONDE) console.log(`    recoloca ${e.name} en (${e.veh.pos.x.toFixed(0)}, ${e.veh.pos.z.toFixed(0)}) a los ${race.t.toFixed(0)} s: ${e.off > 6 ? 'fuera de la pista' : e.veh.flipped > 3 ? 'volcado' : 'parado'}`);
+        race.reset(e);
+      }
     }
     const ms = performance.now() - t0, tabla = race.standings();
     console.log(`  ${d.id} carrera de ${n} a ${laps} vueltas: ${tabla.map((e) => `${e.place}º ${e.name} ${e.finished ? fmt(e.total) : 'no acaba'}${e.resets ? ' (' + e.resets + ' recolocaciones)' : ''}`).join(' · ')}`);

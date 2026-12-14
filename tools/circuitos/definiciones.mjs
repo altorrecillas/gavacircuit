@@ -4,6 +4,8 @@
 //   tramo     de un punto a otro, una sola pasada
 //   sprint    vuelta corta dentro de un solo barrio (0,5 a 1,6 km, vueltas de menos de un minuto y cuarto)
 // El orden de esta lista es el del menú: circuitos, tramos y sprints, cada grupo de fácil a difícil.
+// La Sentiu no tiene circuito todavía: el barrio queda fuera del mapa (acaba en x = -3500 y el barrio está en x = -3900)
+// y su carretera cruza una zona sin detalle (sin calzada ni arbolado dibujados). Hay que ampliar antes el mapa base.
 // Dónde cae cada barrio: tools/circuitos/barrios.mjs (nodos place=neighbourhood de OSM).
 // Por dónde pasa cada circuito: puntos de paso sobre el mapa (x este, z sur, en metros), en orden. Un punto puede
 // llevar delante un trozo del nombre de la calle para engancharse a ella: ['Eramprunyà', -1650, -1985].
@@ -21,6 +23,9 @@ export const ENLACES = [
   [-1971, -1686, -1974, -1700],   // Joan Carles I pasada la rotonda de Sant Lluís: la calzada ancha empieza 14 m más allá
   [-2104, -1786, -2102, -1790],   // y acaba 4 m antes del trozo que llega a la rotonda de la carretera de Begues
   [-2290, -1359, -2289, -1379],   // calle de l'Argila: el puente sobre el torrente (los puentes no entran en la red)
+  [186, 1344, 188, 1359],         // avenida del Mar: puente sobre la corredora
+  [199, 1664, 199, 1675],         // avenida del Mar: otro puente pequeño
+  [197, 2335, 197, 2398],         // avenida del Mar: el puente sobre la autovía de Castelldefels
 ];
 export const DEFINICIONES = [
   {
@@ -70,6 +75,12 @@ export const DEFINICIONES = [
     descripcion: 'La vuelta de montaña: se sube por la carretera de Begues, se baja por el camino de Ca n\'Espinós y se cierra por Joan Carles I.',
     paso: [[-2717, -1570], ['Sant Llu', -2100, -1580], ['Joan Carles', -2050, -1720], ['Gavà a Begues', -2271, -1790], ['Gavà a Begues', -2885, -1886], ['Gavà a Begues', -3323, -2039], ['Principal', -3270, -1720], ['Principal', -3150, -1560]],
     salida: [-2700, -1790], anchoMax: 3.6, anchoMin: 3,
+  },
+  {
+    id: 'avmar', tipo: 'tramo', nombre: 'Avinguda del Mar', lugar: 'De la ciudad a la playa', dificultad: 2, cerrado: false, vueltas: 1,
+    descripcion: 'El tramo de velocidad: sale de la ciudad por la avenida de Bertran i Güell, cruza la autopista y enfila los tres kilómetros de la avenida del Mar, recta entre campos, hasta Gavà Mar. Las rotondas son los únicos frenos.',
+    paso: [['Bertran', -700, -935], ['Bertran', -450, -520], ['Avinguda del Mar', -290, -228], ['Avinguda del Mar', -130, 240], ['Avinguda del Mar', 150, 1190], ['Avinguda del Mar', 198, 1940], ['Avinguda del Mar', 197, 2300], ['Avinguda del Mar', 200, 2500], ['Avinguda del Mar', 201, 2640]],
+    unePuntas: true, frenada: 150,
   },
   {
     id: 'bruguers', tipo: 'tramo', nombre: 'Bruguers', lugar: 'De la ciudad a la montaña', dificultad: 3, cerrado: false, vueltas: 1,

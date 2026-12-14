@@ -1,7 +1,7 @@
 // Vueltas de prueba con el piloto automático sobre el mapa real, sin navegador: ¿se puede dar la vuelta a cada
 // circuito con cada coche sin quedarse atascado? Da el tiempo por vuelta, la punta, los golpes y dónde se atasca.
 //   node --import ./tools/test/three-hook.mjs tools/test/vuelta.mjs [circuito|todos] [coche|todos] [vueltas=2] [habilidad=1]
-import { cargarMapa, pistas } from './mapa.mjs';
+import { cargarMapa, pistas, ponPista } from './mapa.mjs';
 import { Track } from '../../src/game/track.js';
 import { Driver } from '../../src/game/driver.js';
 import { Vehicle, STEP } from '../../src/game/vehicle.js';
@@ -14,10 +14,10 @@ let mal = 0;
 for (const d of pistas()) {
   if (cual !== 'todos' && d.id !== cual) continue;
   const track = new Track(d);
-  statics.extra = track.barrierSegs();
+  ponPista(track, statics, ground);
   for (const spec of CARS) {
     if (coche !== 'todos' && spec.id !== coche) continue;
-    const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.terrain.heightAt(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
+    const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
     const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { skill: +hab, free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1) });
     const g0 = track.grid[0];
     veh.place(g0.x, g0.z, g0.h);

@@ -1,6 +1,6 @@
 // Traza de los segundos anteriores al primer golpe (o a un tiempo dado) de una vuelta del piloto automático.
 //   node --import ./tools/test/three-hook.mjs tools/test/traza.mjs <circuito> [coche=urbano] [golpe=1] [segundos=5]
-import { cargarMapa, pistas } from './mapa.mjs';
+import { cargarMapa, pistas, ponPista } from './mapa.mjs';
 import { Track } from '../../src/game/track.js';
 import { Driver } from '../../src/game/driver.js';
 import { Vehicle, STEP } from '../../src/game/vehicle.js';
@@ -8,8 +8,8 @@ import { carById } from '../../src/game/cars.js';
 const [id, coche = 'urbano', cual = '1', seg = '5'] = process.argv.slice(2);
 const { statics, ground } = await cargarMapa({ despeje: true });
 const track = new Track(pistas().find((p) => p.id === id)), spec = carById(coche);
-statics.extra = track.barrierSegs();
-const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.terrain.heightAt(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
+ponPista(track, statics, ground);
+const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
 const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1) });
 veh.place(track.grid[0].x, track.grid[0].z, track.grid[0].h);
 const log = []; let n = 0, t = 0, quieto = 0;

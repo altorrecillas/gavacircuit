@@ -22,6 +22,8 @@ import { Grass } from '../world/grass.js';
 import { Q } from '../core/quality.js';
 import { ORTHO_BASE } from './config.js';
 import { extractStatics } from '../world/collision.js';
+import { openCrossings } from '../world/crossings.js';
+import { findDecks, Decks } from '../world/bridges.js';
 import { despejar } from './despeje.js';
 
 const texLoader = new THREE.TextureLoader();
@@ -64,7 +66,11 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
   // lo que la física necesita, antes de que el motor se quede los paquetes (los edificios pasan a su worker)
   // calles cerradas al tráfico: fuera los coches aparcados y los contenedores que estorban en las pistas
   const quitados = despeje && despeje.length ? despejar(cpack, ppack, despeje) : { cars: 0, props: 0 };
+  openCrossings(wpack, vpack);      // sin los quitamiedos de los puentes atravesados en la calle que cruzan (antes de choques y calles)
   const statics = extractStatics({ bpack, wpack, cpack, ppack, tpack, vpack, spack }, (x, z) => terrain.heightAt(x, z));
+  // los tableros de los puentes (el relieve del mapa tiene un hueco bajo cada uno): cada pista marca los suyos
+  // (solo los de calles con tráfico: las pasarelas de peatones no son pista)
+  const decks = new Decks(findDecks(vpack, (x, z) => terrain.heightAt(x, z)).filter((d) => d.cls <= 9));
 
   const buildings = new Buildings(bpack);
   await buildings.init();
@@ -107,8 +113,9 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
 
   const focus = new THREE.Vector3(), fwd = new THREE.Vector3();
   const world = {
-    terrain, buildings, streets, trees, cars, props, landmarks, atmo, autoExp, ssao, groundDetail, grass, water, statics, quitados,
-    heightAt: (x, z) => terrain.heightAt(x, z),
+    terrain, buildings, streets, trees, cars, props, landmarks, atmo, autoExp, ssao, groundDetail, grass, water, statics, quitados, decks,
+    // el suelo: el relieve o, encima, el tablero del puente por el que pasa la pista
+    heightAt: (x, z) => { const h = terrain.heightAt(x, z); if (decks.anySolid) { const d = decks.solidAt(x, z); if (d > h) return d; } return h; },
     request(x, z) { buildings.requestAll(x, z); streets.requestAll(x, z); },
     // listo para jugar alrededor de (x, z): construidas las manzanas y calles a menos de r metros
     readyAround(x, z, r = 300) {

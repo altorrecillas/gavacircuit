@@ -359,7 +359,9 @@ function construye(def) {
   const linea = [];
   for (let i = 0; i < M; i++) linea.push(+pts[i][0].toFixed(2), +pts[i][1].toFixed(2), +wl[i].toFixed(2), +wr[i].toFixed(2));
   let hmin = Infinity, hmax = -Infinity, sube = 0, prev = null;
-  for (let i = 0; i < M; i++) { const h = terrain.heightAt(pts[i][0], pts[i][1]); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); if (prev !== null && h > prev) sube += h - prev; prev = h; }
+  // los puentes por los que pasa cuentan con su tablero, no con el hueco que el relieve tiene debajo
+  if (ground.decks) { const fl = []; for (let i = 0; i < M; i++) fl.push(pts[i][0], pts[i][1]); ground.decks.along(fl, 2); }
+  for (let i = 0; i < M; i++) { const h = ground.level(pts[i][0], pts[i][1]); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); if (prev !== null && h > prev) sube += h - prev; prev = h; }
   const calles = [];
   for (const e of aristas) { const nm = red.edges[e].name; if (nm && calles[calles.length - 1] !== nm && !calles.includes(nm)) calles.push(nm); }
   const longitud = Math.round(closed ? L : metaS - salidaS);

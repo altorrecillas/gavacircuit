@@ -85,7 +85,7 @@ world.carEnv = carEnv;
 ui.loading(0.9, 'Coches', 'Garaje');
 const modelos = await loadCarLibrary();
 for (const c of CARS) { const ex = modelos.cars[c.id] && modelos.cars[c.id].extras; if (ex && ex.hood_cam) c.hoodCam = [ex.hood_cam[0], ex.hood_cam[2]]; }
-const ground = new Ground(world.terrain, world.statics);
+const ground = new Ground(world.terrain, world.statics, world.decks);
 const rig = new CameraRig(camera, world, settings);
 rig.setMode(settings.get('camara') || 0);
 const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
