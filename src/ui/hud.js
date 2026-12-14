@@ -57,7 +57,10 @@ export class HUD {
     this.elMar = h('b.h-marcha', this.tMar);
     this.elNitro = h('div.h-nitro', icono('rayo'), h('span', 'Nitro'));
     this.elRebufo = h('div.h-rebufo', h('i'), h('i'), h('i'), h('span', 'Rebufo'));
-    this.elVel = h('div.h-vel', this.cvVel, h('div.h-kmh', h('b', this.tVel), h('small', this.tUni)), this.elMar, this.elNitro, this.elRebufo);
+    // derrape: cartel en el mismo sitio (tiene preferencia), con los metros que lleva cruzado el coche
+    this.tDerrape = document.createTextNode('0');
+    this.elDerrape = h('div.h-rebufo.h-derrape', h('span', 'Derrape'), h('b', this.tDerrape), h('small', 'm'));
+    this.elVel = h('div.h-vel', this.cvVel, h('div.h-kmh', h('b', this.tVel), h('small', this.tUni)), this.elMar, this.elNitro, this.elRebufo, this.elDerrape);
     this.elMapa = h('div.h-mapa', this.cvMapa);
     // semáforo, cartel de parcial, aviso y dirección contraria
     this.elSem = h('div.h-sem', h('div.sem-luces', h('i'), h('i'), h('i')), h('b.sem-n'));
@@ -100,7 +103,7 @@ export class HUD {
     pausa.addEventListener('pointerdown', (e) => { e.preventDefault(); this.ui.pedirPausa(); });
     this.elTactil = h('div.tactil',
       h('div.tc-izq', b('left', 'izq', 'tc-dir', 'Izquierda'), b('right', 'der', 'tc-dir', 'Derecha')),
-      h('div.tc-der', b('hand', 'frenomano', 'tc-mano', 'Freno de mano'), this.elTcNitro, b('brake', 'abajo', 'tc-freno.tc-txt', 'Freno'), b('gas', 'arriba', 'tc-gas.tc-txt', 'Gas')),
+      h('div.tc-der', b('hand', 'frenomano', 'tc-mano', 'Derrape'), this.elTcNitro, b('brake', 'abajo', 'tc-freno.tc-txt', 'Freno'), b('gas', 'arriba', 'tc-gas.tc-txt', 'Gas')),
       h('div.tc-arr', b('reset', 'reiniciar', 'tc-mini', 'Volver a la pista'), b('camera', 'camara', 'tc-mini', 'Cámara'), pausa));
     this.capa.appendChild(this.elTactil);
     const inp = this.ui.input;
@@ -199,7 +202,9 @@ export class HUD {
       if (this.elTactil) this.elTactil.classList.toggle('con-nitro', nq >= 0);
     }
     // rebufo (0..1): cartel con tres barras sobre el velocímetro mientras vas a rueda de otro coche
-    const rb = s.rebufo > 0.04 ? 1 + Math.min(2, Math.floor(s.rebufo * 3)) : 0;
+    const dm = s.derrape > 4 ? Math.round(s.derrape) : 0;
+    if (dm !== (c.derrape || 0)) { c.derrape = dm; this.elDerrape.classList.toggle('ver', dm > 0); if (dm) this.tDerrape.data = dm; }
+    const rb = dm ? 0 : s.rebufo > 0.04 ? 1 + Math.min(2, Math.floor(s.rebufo * 3)) : 0;
     if (rb !== (c.rebufo || 0)) { c.rebufo = rb; this.elRebufo.classList.toggle('ver', rb > 0); if (rb) this.elRebufo.dataset.n = rb; }
     if (nq >= 0) { const hay = nq > 0; if (hay !== c.hayNitro) { c.hayNitro = hay; this.elNitro.classList.toggle('vacio', !hay); if (this.elTcNitro) this.elTcNitro.classList.toggle('vacio', !hay); } }
     if (rq !== c.rpm || gq !== c.gas || fq !== c.freno || rl !== c.rl || nq !== c.nitro || non) {

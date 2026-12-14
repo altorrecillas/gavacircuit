@@ -18,6 +18,7 @@
 // Partes: audio/motor.js (motores), audio/entorno.js (neumáticos, viento, golpes), audio/interfaz.js, audio/musica.js.
 import { clamp, Par, Comunes, impulsoCalle } from './audio/util.js';
 import { Motores } from './audio/motor.js';
+import { cargaMotor } from './audio/motorWorklet.js';
 import { Entorno } from './audio/entorno.js';
 import { Interfaz } from './audio/interfaz.js';
 import { Musica } from './audio/musica.js';
@@ -41,6 +42,9 @@ export class Audio {
     if (opc.contexto) this._monta(opc.contexto);
   }
   get listo() { return !!this.ctx; }
+  // Carga en un contexto el procesador del motor antes de montar nada sobre él (pruebas con OfflineAudioContext).
+  // Resuelve en true si el contexto lo admite; si no, el sonido sale igual, con los osciladores.
+  static prepara(ctx) { return cargaMotor(ctx); }
   _ajuste(k) { const v = this.settings && this.settings.get ? this.settings.get(k) : undefined; return v === undefined || v === null ? DEF[k] : v; }
 
   // En el primer gesto del usuario: crea el contexto (o lo reanuda si el navegador lo había parado). Devuelve si hay sonido.
@@ -89,6 +93,10 @@ export class Audio {
     };
     this.com = new Comunes(ctx);
     this.motores = new Motores(ctx, this.com, this.busMotor);
+    // el motor por explosiones del coche que se conduce (audio/motorWorklet.js): se carga aparte y la voz lo toma en
+    // cuanto está; mientras tanto, o si el navegador no puede, suena con los osciladores de tabla. Sobre un contexto
+    // sin conexión no se carga solo (cambiaría de fuente a mitad del render): quien lo quiera, `await Audio.prepara(ctx)`
+    if (!this.fuera) cargaMotor(ctx);
     this.entorno = new Entorno(ctx, this.com, this.busEfectos);
     this.interfaz = new Interfaz(ctx, this.busInterfaz);
     this.mus = new Musica(ctx, this.com, this.busMusica);

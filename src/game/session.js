@@ -56,7 +56,7 @@ export class Session {
     const pt = { x: 0, z: 0 };
     const mkDriver = (sp, skill, seed) => {
       const free = (x, z) => { pt.x = x; pt.z = z; const h = world.heightAt(x, z); return !st.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
-      return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1) });
+      return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1), alto: (x, z) => ground.level(x, z) });
     };
     const race = this.race = new Race(track, { mode: this.mode, laps: o.vueltas });
     const nRiv = this.mode === 'carrera' && !this.online ? clamp(o.rivales ?? 5, 0, track.grid.length - 1) : 0;
@@ -87,6 +87,9 @@ export class Session {
       ];
     }
     const veh = this.veh = new Vehicle(spec, ground, st);
+    // el coche que se conduce lleva el derrape asistido (game/vehicle.js); con conducción «Agarre», solo con el freno de mano
+    veh.assist = { brake: settings.get('conduccion') !== 'agarre' };
+    this.derrapeM = 0; this.derrapeT = 0;
     const me = this.me = race.add(veh, { name: settings.get('nombre') || 'Piloto', player: true, color: o.color, coche: spec.id, slot: this.online ? (o.slot || 0) : nRiv });
     me.model = new CarModel(spec, o.color, { world }); scene.add(me.model.group);
     // la cabina (vista interior), solo en el coche que se conduce; su mapa de sombra propio, según la calidad
@@ -316,6 +319,9 @@ export class Session {
       this.acc += dt;
       let n = 0;
       this.carHit = 0;
+      // metros de derrape para el cartel del HUD: cuentan mientras el coche va cruzado; el cartel aguanta un momento después
+      if (veh.drift > 0.5 && Math.abs(veh.driftAng) > 0.14 && veh.onGround >= 2) { if (this.derrapeT <= 0) this.derrapeM = 0; this.derrapeM += Math.hypot(veh.vel.x, veh.vel.z) * dt; this.derrapeT = 1.1; }
+      else if (this.derrapeT > 0) this.derrapeT -= dt;
       while (this.acc >= STEP && n < 10) { this._substep(ctl); this.acc -= STEP; n++; }
       if (n === 10) this.acc = 0;
     }
@@ -393,7 +399,7 @@ export class Session {
     const { race, me, veh, hud, g } = this, sp = this.spec;
     race.standings();
     hud.kmh = veh.kmh; hud.marcha = veh.reverse ? 'R' : veh.gear; hud.rpm = veh.rpm; hud.redline = sp.engine.redline;
-    hud.gas = veh.throttle; hud.freno = veh.brake; hud.nitro = veh.nitro; hud.nitroOn = veh.nitroOn; hud.rebufo = veh.draft;
+    hud.gas = veh.throttle; hud.freno = veh.brake; hud.nitro = veh.nitro; hud.nitroOn = veh.nitroOn; hud.rebufo = veh.draft; hud.derrape = this.derrapeT > 0 ? this.derrapeM : 0;
     hud.vuelta = Math.max(1, me.lap); hud.vueltas = race.laps;
     hud.t = race.lapTime(me); hud.mejor = this.mode === 'contrarreloj' ? (this.record ? this.record.ms : null) : me.best; hud.ultima = me.last;
     hud.total = Math.max(0, Math.round(race.t * 1000));
@@ -427,7 +433,7 @@ export class Session {
       a.coche = e.coche; a.yo = e === this.me; a.x = v.pos.x; a.y = v.pos.y; a.z = v.pos.z; a.vx = v.vel.x; a.vz = v.vel.z;
       a.rpm = v.rpm; a.redline = v.spec.engine.redline; a.gas = v.throttle; a.freno = v.brake; a.marcha = v.reverse ? 'R' : v.gear; a.kmh = v.kmh;
       let sk = 0, surf = 0; for (const w of v.wheels) { if (w.skid > sk) sk = w.skid; if (w.surf > surf && w.surf < 3) surf = w.surf; }
-      a.derrape = sk; a.suelo = surf; a.ruedas = v.onGround; a.nitro = v.nitroK;
+      a.derrape = sk; a.suelo = surf; a.ruedas = v.onGround; a.nitro = v.nitroK; a.cruce = Math.abs(v.driftAng || 0);
     }
     A.length = n;
     const o = this._ear || (this._ear = {});

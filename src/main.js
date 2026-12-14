@@ -42,7 +42,12 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.25, 30000);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+// Cambiar el tamaño de un lienzo WebGL lo borra: si se hace con el fotograma ya dibujado, lo que se ve es un lienzo
+// negro hasta el siguiente (y ese tarda, porque reserva otra vez los búferes del posproceso). Por eso el tamaño nuevo
+// solo se apunta aquí y se aplica al empezar un fotograma, igual que los escalones de la resolución dinámica
+// (tools/test/negro.mjs lo vigila).
+let cambiaTamano = false;
+addEventListener('resize', () => { cambiaTamano = true; });
 const dbg = document.getElementById('debug');
 if (!params.has('fps')) dbg.style.display = 'none';
 
@@ -90,11 +95,13 @@ for (const c of CARS) { const ex = modelos.cars[c.id] && modelos.cars[c.id].extr
 const ground = new Ground(world.terrain, world.statics, world.decks);
 const rig = new CameraRig(camera, world, settings);
 rig.setMode(settings.get('camara') || 0);
+// en un móvil la imagen ya se dibuja con más píxeles de los que caben en un punto de su pantalla: con dos muestras de
+// suavizado en vez de cuatro se ve igual y el búfer de la escena ocupa la mitad de memoria gráfica
+const MUESTRAS = matchMedia('(pointer: coarse)').matches && devicePixelRatio >= 2 ? 2 : 4;
 const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
-const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? 4 : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
+const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? MUESTRAS : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
 world.post = post;
 const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin });
-if (governor) addEventListener('resize', () => governor.setCap(pixelRatioCap()));      // al girar el móvil o cambiar la ventana
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
 const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, circuitos, pistas };
@@ -155,8 +162,19 @@ ui.on('ajuste', ({ clave, valor }) => {
   else if (clave === 'hora') { const s = HORAS[valor] || HORAS.tarde; world.setSun(s[0], s[1]); }
   else if (clave === 'ayudaTrazada' && session) session.view.setLine(valor ? session.auto : null);
   else if (clave === 'inclinar') input.enableTilt(!!valor);
+  else if (clave === 'conduccion') { if (session) session.veh.assist = { brake: valor !== 'agarre' }; }
   else if (clave === 'calidad') { if (state !== 'juego') setTimeout(() => location.reload(), 250); }
 });
+// sin imagen: el sistema puede quitarle el contexto gráfico al navegador (un móvil justo de memoria, un controlador que
+// se reinicia) y devolvérselo al cabo de un momento. Mientras tanto la carrera no sigue a ciegas: queda en pausa
+const sinImagen = document.createElement('div');
+sinImagen.className = 'sin-imagen'; sinImagen.textContent = 'Recuperando la imagen…'; sinImagen.hidden = true;
+document.body.appendChild(sinImagen);
+canvas.addEventListener('webglcontextlost', () => { sinImagen.hidden = false; pause(true); });
+canvas.addEventListener('webglcontextrestored', () => { sinImagen.hidden = true; });
+// lo mismo si el teléfono se pone en vertical a media carrera (sale el aviso de girarlo, que tapa la pista)
+const enVertical = matchMedia('(orientation: portrait) and (pointer: coarse)');
+enVertical.addEventListener('change', (e) => { if (e.matches) pause(true); });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'juego' && session && session.state === 'carrera') pause(true); });
@@ -226,7 +244,7 @@ async function play(o) {
 }
 
 // ---- pruebas y demos
-window.__g = { ...g, backdrop, get session() { return session; }, get sala() { return sala; }, salaAccion, get state() { return state; }, play, toMenu, pause, tracks, trackOf };
+window.__g = { ...g, backdrop, governor, get session() { return session; }, get sala() { return sala; }, salaAccion, get state() { return state; }, play, toMenu, pause, tracks, trackOf };
 if (params.has('directo')) {
   const dflt = { modo: params.get('directo') || 'contrarreloj', circuito: params.get('circuito') || 'cantintorer', coche: params.get('coche') || settings.get('coche'), vueltas: +(params.get('vueltas') || 2), rivales: +(params.get('rivales') || 5), dificultad: +(params.get('dificultad') || 1) };
   const sp = carById(dflt.coche) || CARS[0];
@@ -282,6 +300,13 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, raw); last = now; t += dt;
   fps += (1 / Math.max(raw, 1e-3) - fps) * 0.05;
+  // el tamaño del lienzo solo cambia aquí, antes de dibujar: ventana o giro del móvil, y resolución dinámica
+  if (cambiaTamano) {
+    cambiaTamano = false;
+    renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (governor) governor.setCap(pixelRatioCap());
+  }
+  if (governor && !document.hidden && !world.ctxLost) governor.update(raw * 1000, now);
   const pad = input.pollPad();
   ui.navegar(pad.pressed);
   if (wait) wait();
@@ -323,7 +348,6 @@ function frame(now) {
   world.update(camera, dt, t, focus);
   if (focus && envHide().length) { envAt.copy(focus); envAt.y += 0.85; carEnv.update(envAt, envList); }
   world.render(dt);
-  if (governor && !document.hidden) governor.update(raw * 1000, now);
   // jugando, la pantalla del móvil no se apaga aunque no se toque (acelerador automático, girar inclinando)
   if (state !== estadoVisto) { estadoVisto = state; pwa.despierta(state === 'juego' || state === 'cargando'); }
   if (dbg.style.display !== 'none' && state !== 'carga') {

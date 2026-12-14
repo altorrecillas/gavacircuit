@@ -1,6 +1,6 @@
 // Mandos: teclado, mando (gamepad) y táctil, mezclados en un solo estado.
 //   acelerar  W / ↑ / gatillo derecho / pedal táctil      frenar y marcha atrás  S / ↓ / gatillo izquierdo
-//   girar     A D / ← → / palanca izquierda / flechas     freno de mano          Espacio / A (mando) / botón
+//   girar     A D / ← → / palanca izquierda / flechas     derrape (freno de mano) Espacio / A (mando) / botón
 //   nitro     Mayús izquierda o N / RB / botón táctil
 //   volver a la pista  R / Y      cámara  C / X      mirar atrás  B / botón B      pausa  Esc o P / Start
 //   girar la cabeza (vista interior)  Q E / palanca derecha
@@ -104,7 +104,7 @@ export class Input {
     const tgt = (r ? 1 : 0) - (l ? 1 : 0);
     const sens = this.settings.get('sensibilidad');
     const fast = clamp(Math.abs(speed) / 60, 0, 1);
-    const rate = (tgt === 0 ? 5.5 : Math.sign(tgt) !== Math.sign(this.steer) && this.steer !== 0 ? 7.5 : 3.6 - 1.5 * fast) * sens;
+    const rate = (tgt === 0 ? 6.5 : Math.sign(tgt) !== Math.sign(this.steer) && this.steer !== 0 ? 9 : 4.6 - 1.6 * fast) * sens;
     this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
     out.steer = this.steer;
     out.throttle = this._down('gas') || this.touch.gas ? 1 : 0;

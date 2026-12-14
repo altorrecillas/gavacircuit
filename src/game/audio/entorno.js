@@ -8,6 +8,9 @@ const gan = (ctx, v = 0) => { const n = ctx.createGain(); n.gain.value = v; retu
 
 // Chirrido de neumático: no es un pitido, es goma que agarra y suelta. Dos bandas de ruido muy estrechas (un tono
 // que tiembla solo) a frecuencias que no casan entre sí, saturadas para sacar armónicos, más el raspado de fondo.
+// En un derrape largo no puede ser un tono fijo: la goma va a tirones (la amplitud tiembla, irregular, más cuanto más
+// derrapa), debajo ruge la goma arrastrada (una banda grave que crece con lo cruzado que va el coche) y, pasado el
+// primer segundo y medio, el chillido agudo se calma un poco y manda ese rugido.
 class Chirrido {
   constructor(ctx, com, salida, semilla) {
     this.b1 = filtro(ctx, 'bandpass', 1000, 24); this.b2 = filtro(ctx, 'bandpass', 1500, 17);
@@ -25,22 +28,39 @@ class Chirrido {
     const w1 = gan(ctx, 70), w2 = gan(ctx, 105), w3 = gan(ctx, 22);
     com.lenta.connect(w1).connect(this.b1.frequency); com.lenta.connect(w2).connect(this.b2.frequency);
     com.rapida.connect(w3); w3.connect(this.b1.frequency); w3.connect(this.b2.frequency);
-    this.p = { f1: new Par(this.b1.frequency, 1000), f2: new Par(this.b2.frequency, 1500), emp: new Par(this.emp.gain, 0), ras: new Par(this.gRas.gain, 0), g: new Par(this.g.gain, 0) };
-    this.nivel = 0;
+    // los tirones de la goma: los dos ruidos de control mueven la ganancia del chillido (la profundidad la pone pon())
+    this.wT = gan(ctx, 0); this.wL = gan(ctx, 0);
+    com.rapida.connect(this.wT).connect(this.emp.gain); com.lenta.connect(this.wL).connect(this.emp.gain);
+    // goma arrastrada: ruido rosa en una banda grave y ancha, algo saturado, que tiembla con los mismos tirones
+    this.bA = filtro(ctx, 'bandpass', 420, 1.1); this.bA2 = filtro(ctx, 'lowpass', 1400, 0.7);
+    this.gA = gan(ctx, 0); this.wA = gan(ctx, 0);
+    const satA = ctx.createWaveShaper(); satA.curve = curvaSaturar(1.6, 513, 0.1);
+    com.rosa.connect(this.bA).connect(this.bA2).connect(this.gA).connect(satA).connect(this.g);
+    com.rapida.connect(this.wA).connect(this.gA.gain);
+    this.p = { f1: new Par(this.b1.frequency, 1000), f2: new Par(this.b2.frequency, 1500), emp: new Par(this.emp.gain, 0), ras: new Par(this.gRas.gain, 0), g: new Par(this.g.gain, 0),
+      wT: new Par(this.wT.gain, 0), wL: new Par(this.wL.gain, 0), fA: new Par(this.bA.frequency, 420), gA: new Par(this.gA.gain, 0), wA: new Par(this.wA.gain, 0) };
+    this.nivel = 0; this.largo = 0;
   }
-  // derrape 0..1, kmh, agarre del suelo al chirrido (asfalto 1, tierra casi 0), ganancia y paneo espaciales
-  pon(t, derrape, kmh, chilla, ganancia, pan) {
+  // derrape 0..1, kmh, agarre del suelo al chirrido (asfalto 1, tierra casi 0), ganancia y paneo espaciales;
+  // cruce: lo que va cruzado el coche (rad, sin signo; si no viene, se deduce del derrape) · dt: para medir lo que dura
+  pon(t, derrape, kmh, chilla, ganancia, pan, cruce, dt = 0.016) {
     const p = this.p, a = paso(0.14, 0.8, derrape) * paso(4, 22, kmh);
     this.nivel = a * ganancia;
+    this.largo = a > 0.3 ? Math.min(4, this.largo + dt) : Math.max(0, this.largo - dt * 3);
     if (a <= 0 && p.g.v === 0) return;
-    const f = 820 + 380 * derrape + Math.min(kmh, 160) * 1.6;
+    const ang = clamp(cruce === undefined ? derrape * 0.3 : cruce / 0.45, 0, 1), calma = 1 - 0.32 * paso(1.2, 3, this.largo);
+    const f = 820 + 380 * derrape + Math.min(kmh, 160) * 1.6 - 90 * ang;
     p.f1.a(f, t, 0.08); p.f2.a(f * 1.53, t, 0.08);
-    p.emp.a(8 * Math.pow(a, 1.3) * chilla, t, 0.04);
+    const e = 8 * Math.pow(a, 1.3) * chilla * calma;
+    p.emp.a(e, t, 0.04);
+    p.wT.a(e * (0.28 + 0.3 * ang), t, 0.05); p.wL.a(e * 0.22, t, 0.1);
     p.ras.a(0.5 * Math.pow(a, 0.8) * (0.35 + 0.65 * chilla), t, 0.04);
+    const ga = 1.5 * a * (0.25 + 0.75 * ang) * (0.4 + 0.6 * chilla) * paso(15, 70, kmh) * (1.12 - 0.12 * calma);
+    p.gA.a(ga, t, 0.05); p.wA.a(ga * 0.45, t, 0.05); p.fA.a(300 + 2.2 * Math.min(kmh, 160) + 140 * derrape, t, 0.1);
     p.g.a(a > 0 ? 0.6 * ganancia : 0, t, 0.05);
     this.pan.pan.a(pan, t, 0.05);
   }
-  calla(t) { this.p.g.a(0, t, 0.05); this.p.emp.a(0, t, 0.05); this.p.ras.a(0, t, 0.05); this.nivel = 0; }
+  calla(t) { const p = this.p; p.g.a(0, t, 0.05); p.emp.a(0, t, 0.05); p.ras.a(0, t, 0.05); p.gA.a(0, t, 0.05); p.wT.a(0, t, 0.05); p.wL.a(0, t, 0.05); p.wA.a(0, t, 0.05); this.nivel = 0; this.largo = 0; }
 }
 
 // contra qué se choca: sordo = golpe grave [fuerza, Hz de inicio, Hz final] · crujido = ruido filtrado [fuerza, Hz
@@ -121,7 +141,7 @@ export class Entorno {
     this.tierra += ((yo.suelo === 2 ? 1 : 0) - this.tierra) * Math.min(1, dt * 12);
     this.acera += ((yo.suelo === 1 ? 1 : 0) - this.acera) * Math.min(1, dt * 12);
     const tie = this.tierra, ace = this.acera;
-    this.chi.pon(t, enSuelo ? yo.derrape || 0 : 0, kmh, (1 - 0.95 * tie) * (1 - 0.25 * ace), cerca, pan);
+    this.chi.pon(t, enSuelo ? yo.derrape || 0 : 0, kmh, (1 - 0.95 * tie) * (1 - 0.25 * ace), cerca, pan, yo.cruce, dt);
     // rodadura
     const rod = Math.pow(clamp(kmh / 200, 0, 1), 0.75) * apoyo;
     p.lpRod.a(140 + 6.5 * kmh + 500 * ace, t, 0.1);

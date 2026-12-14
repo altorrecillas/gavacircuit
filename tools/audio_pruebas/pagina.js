@@ -2,6 +2,7 @@
 // (el mismo código que en vivo, con `new Audio(ajustes, { contexto })`) y se mide. Lo dirige pruebas.mjs.
 import { Audio } from '../../src/game/audio.js';
 import { CARS, carById } from '../../src/game/cars.js';
+import { cilindros } from '../../src/game/audio/motor.js';
 
 // ---- contar lo que se crea y lo que se ordena ---------------------------------------------------------------------
 const cuenta = { nodos: 0, ordenes: 0 };
@@ -29,8 +30,12 @@ function coche(id, tipo, o = {}) {
 }
 
 // ---- renderizar una escena: cuadro(audio, t, dt, k, ajustes) se llama `fps` veces por segundo de audio ---------------
-async function simula({ dur, sr = 48000, fps = 60, vol, antes, cuadro }) {
-  const ctx = new OfflineAudioContext(2, Math.ceil(dur * sr), sr), st = ajustes(vol), audio = new Audio(st, { contexto: ctx });
+// (con ?tabla en la dirección de la página, o tabla: true, no se carga el motor por explosiones: suenan los osciladores)
+const SOLO_TABLA = new URLSearchParams(location.search).has('tabla');
+async function simula({ dur, sr = 48000, fps = 60, vol, antes, cuadro, tabla = SOLO_TABLA }) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
+  if (!tabla && Audio.prepara) await Audio.prepara(ctx);
+  const st = ajustes(vol), audio = new Audio(st, { contexto: ctx });
   const dt = 1 / fps, n = Math.floor(dur * fps);
   let gr = 0, grMax = 0, grL = 0, grLMax = 0, nGr = 0;                // cuánto aprietan el compresor y el limitador (dB), cuadro a cuadro
   if (antes) antes(audio, st);
@@ -147,7 +152,7 @@ P.barrido = async (tipo) => {
 //    (rpm/60 × cilindros/2) tiene que estar donde toca
 P.fundamental = async (tipo) => {
   const sp = carById(tipo), en = sp.engine, out = [];
-  const cil = { urbano: 4, rambla: 8, garraf: 4, marina: 10 }[tipo];
+  const cil = cilindros(tipo);                                // explosiones por ciclo (audio/motor.js)
   for (const k of [0.3, 0.55, 0.85]) {
     const rpm = Math.round(en.redline * k);
     const r = await simula({ dur: 2.6, cuadro: (au) => au.frame(1 / 60, OY, [coche(1, tipo, { yo: true, rpm, gas: 1, kmh: 90 })]) });
@@ -455,6 +460,97 @@ P.compat = async () => {
   BaseAudioContext.prototype.createStereoPanner = guardado;
   return { cosas, mezcla: nivel(mezcla, 0.5, 3), motor: { ...nivel(motor, 1, 3), explosiones: pk ? +pk.f.toFixed(2) : null, esperado: 140, centroide: Math.round(centroide(espectroMedio(motor, 1, 2.9))) },
     rival: { ...nivel(rival, 1, 3), centroide: Math.round(centroide(espectroMedio(rival, 1, 2.9))) }, musica: nivel(musica, 1, 6), sinStereoPanner: viejo };
+};
+
+// 15. Una pasada del coche del jugador, solo el motor (sin música): ralentí, dos acelerones en vacío, salida a fondo
+//     por las marchas, un segundo largo en la línea roja, soltar gas, frenada con reducciones y ralentí. Deja un WAV
+//     por coche (pasada_<coche><sufijo>.wav) y mide lo que un oído juzgaría: nivel por fases, reparto por bandas,
+//     lo que queda por encima de 300 Hz (lo que da el altavoz de un móvil) y saltos entre muestras (chasquidos).
+const FASES = { ralenti: [0.25, 1.15], acelerones: [1.25, 2.95], aceleracion: [3.1, 11], corte: [11.15, 12.2], retencion: [12.35, 14.2], reduccion: [14.3, 17.4], final: [17.9, 19] };
+function guionPasada(tipo) {
+  const sp = carById(tipo), en = sp.engine, G = sp.gears, radio = sp.wheelR;
+  const st = { v: 0, marcha: 1, rpm: en.idle, gas: 0, freno: 0, x: 0, tCambio: 9 };
+  const rpmDe = (v, m) => v / radio * G[m - 1] * sp.final * 60 / (2 * Math.PI);
+  return (t, dt) => {
+    let gas = 0, freno = 0, libre = false, tope = false;
+    if (t < 1.2) libre = true;
+    else if (t < 3) { libre = true; const u = (t - 1.2) % 0.9; gas = u < 0.33 ? 1 : 0; }
+    else if (t < 11) gas = 1;
+    else if (t < 12.2) { gas = 1; tope = true; }
+    else if (t < 14.2) gas = 0;
+    else if (t < 17.5) freno = 1;
+    st.gas += (gas - st.gas) * Math.min(1, dt * 14); st.freno = freno; st.tCambio += dt;
+    if (libre) {                                                 // en vacío: las vueltas suben y bajan con el gas
+      const quiere = en.idle + st.gas * (en.redline * 0.84 - en.idle);
+      st.rpm += (quiere - st.rpm) * Math.min(1, dt * (quiere > st.rpm ? 7 : 3.2));
+      return { rpm: st.rpm, gas: st.gas, freno: 0, marcha: 1, kmh: 0, v: 0, x: 0 };
+    }
+    const corte = st.tCambio < sp.shiftTime;
+    const tirando = st.gas > 0.1 && !corte ? st.gas * (en.torque * G[st.marcha - 1] * sp.final * 0.9 / radio) / sp.mass : 0;
+    const a = Math.min(tirando, 9.5) - st.freno * 9.5 - (st.gas < 0.1 ? 1.6 : 0.4) - 0.0004 * st.v * st.v;
+    st.v = Math.max(0, st.v + a * dt); st.x += st.v * dt;
+    if (st.tCambio > 0.4 && !tope) {
+      if (rpmDe(st.v, st.marcha) > en.redline * 0.95 && st.marcha < G.length && st.gas > 0.2) { st.marcha++; st.tCambio = 0; }
+      else if (st.marcha > 1 && rpmDe(st.v, st.marcha - 1) < en.redline * 0.52) { st.marcha--; st.tCambio = 0; }
+    }
+    const rueda = rpmDe(st.v, st.marcha), lanza = en.idle + st.gas * (en.launch - en.idle);
+    let quiere = Math.max(en.idle, st.marcha === 1 && rueda < lanza ? lanza : Math.min(rueda, en.redline + 150));
+    if (tope) { quiere = en.redline + 150; st.v = Math.max(st.v, 0.98 * en.redline / (G[st.marcha - 1] * sp.final * 60 / (2 * Math.PI)) * radio); }
+    st.rpm += (quiere - st.rpm) * Math.min(1, dt * (corte ? 9 : 18));
+    return { rpm: st.rpm, gas: st.gas, freno, marcha: st.marcha, kmh: st.v * 3.6, v: st.v, x: st.x };
+  };
+}
+// reparto de la energía de un tramo por bandas (dB respecto al total del tramo) y niveles absolutos
+function reparto(r, a, b) {
+  const S = espectroMedio(r, a, b, 8192), tot = banda(S, 20, 20000), nv = nivel(r, a, b);
+  const rel = (f0, f1) => +(banda(S, f0, f1) - tot).toFixed(1);
+  // respuesta de un altavoz de móvil, a ojo: pasa-altos de 4.º orden en 350 Hz
+  let em = 0, et = 0;
+  for (let i = Math.ceil(20 / S.hz); i < S.P.length; i++) { const f = i * S.hz, w = Math.pow(f / 350, 8); et += S.P[i]; em += S.P[i] * w / (1 + w); }
+  return { rms: nv.rms, pico: nv.pico, graves: rel(20, 150), cuerpo: rel(150, 600), medios: rel(600, 2000), presencia: rel(2000, 6000), aire: rel(6000, 20000),
+    sobre300: +(nv.rms + banda(S, 300, 20000) - tot).toFixed(1), movil: +(nv.rms + 10 * Math.log10(em / et)).toFixed(1), centroide: Math.round(centroide(S)) };
+}
+P.pasada = async (tipo, sufijo = '') => {
+  const paso = guionPasada(tipo);
+  const r = await simula({ dur: 19, cuadro: (au, t, dt) => {
+    const c = paso(t, dt);
+    au.frame(dt, { x: c.x - 6.5, y: 2, z: 0, fx: 1, fz: 0, vx: c.v, vz: 0 }, [coche(0, tipo, { yo: true, x: c.x, z: 0, vx: c.v, vz: 0, rpm: c.rpm, gas: c.gas, freno: c.freno, marcha: c.marcha, kmh: c.kmh })]);
+  } });
+  await wav(`pasada_${tipo}${sufijo}.wav`, r);
+  const fases = {};
+  for (const [n, [a, b]] of Object.entries(FASES)) fases[n] = nivel(r, a, b).rms;
+  // chasquidos: mayor salto entre muestras y cuántas segundas diferencias desmedidas
+  let salto = 0, raros = 0;
+  for (const x of [r.L, r.R]) for (let i = 2; i < x.length; i++) { const d = Math.abs(x[i] - x[i - 1]); if (d > salto) salto = d; if (Math.abs(x[i] - 2 * x[i - 1] + x[i - 2]) > 0.35) raros++; }
+  return { ...nivel(r), fases, acel: reparto(r, 3.1, 11), todo: reparto(r, 0.25, 19), saltoMax: +salto.toFixed(3), raros, comp: r.comp, compMax: r.compMax, lim: r.lim, limMax: r.limMax, ms: Math.round(r.ms) };
+};
+// 16. Textura a régimen fijo y a fondo: cuánta energía cae en los armónicos del ciclo (rpm/120) y cuánta entre ellos.
+//     Un sintetizador da casi todo en los armónicos; un motor de verdad deja entre ellos el ruido de que ninguna
+//     explosión es igual a la anterior. También la variación del nivel de una explosión a otra.
+P.textura = async (tipo, k = 0.6) => {
+  const sp = carById(tipo), en = sp.engine, rpm = Math.round(en.redline * k);
+  const r = await simula({ dur: 3.4, cuadro: (au) => au.frame(1 / 60, OY, [coche(1, tipo, { yo: true, rpm, gas: 1, kmh: 90 })]) });
+  const S = espectro(r, 1.2, 65536), fc = rpm / 120;
+  let dentro = 0, fuera = 0;
+  for (let i = Math.ceil(60 / S.hz); i < 8000 / S.hz; i++) { const f = i * S.hz, m = Math.round(f / fc); if (Math.abs(f - m * fc) < Math.max(2.2, 0.004 * f)) dentro += S.P[i]; else fuera += S.P[i]; }
+  // nivel eficaz ciclo a ciclo (dos vueltas de cigüeñal): su desviación típica relativa
+  const n = Math.round(r.sr / fc), e = [];
+  for (let i = Math.floor(1.2 * r.sr); i + n < 3.2 * r.sr; i += n) { let a = 0; for (let j = 0; j < n; j++) { const v = 0.5 * (r.L[i + j] + r.R[i + j]); a += v * v; } e.push(Math.sqrt(a / n)); }
+  const m = e.reduce((a, b) => a + b, 0) / e.length, sd = Math.sqrt(e.reduce((a, b) => a + (b - m) * (b - m), 0) / e.length);
+  return { rpm, armonicosRuido: +(10 * Math.log10(dentro / Math.max(fuera, 1e-20))).toFixed(1), variacionCiclo: +(100 * sd / m).toFixed(1), ...reparto(r, 1.2, 3.3) };
+};
+// 17. Coste: 30 s con el jugador y 7 rivales, 60 fotogramas por segundo
+P.coste = async () => {
+  const r = await simula({ dur: 30, cuadro: (au, t, dt) => {
+    const cs = [];
+    for (let i = 0; i < 8; i++) {
+      const tipo = TIPOS[i % 4], sp = carById(tipo), f = 0.5 + 0.5 * Math.sin(t * (0.7 + i * 0.13) + i);
+      cs.push(coche(i, tipo, { yo: i === 0, x: i ? 30 * Math.sin(t * 0.3 + i) : 0, z: i ? -5 - 12 * i * (0.5 + 0.5 * Math.cos(t * 0.2 + i)) : -6, vx: 0, vz: -40,
+        rpm: sp.engine.idle + (sp.engine.redline - sp.engine.idle) * f, gas: Math.sin(t * 1.1 + i) > -0.3 ? 0.5 + 0.5 * Math.sin(t * 3 + i) : 0, kmh: 40 + 160 * f, derrape: Math.max(0, Math.sin(t * 0.9 + i * 2)), marcha: 3 }));
+    }
+    au.frame(dt, { ...OY, vz: -40 }, cs);
+  } });
+  return { ...nivel(r), ms: Math.round(r.ms), tiempoReal: +(r.ms / 30000).toFixed(3) };
 };
 
 window.P = P;

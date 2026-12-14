@@ -18,7 +18,7 @@ for (const d of pistas()) {
   for (const spec of CARS) {
     if (coche !== 'todos' && spec.id !== coche) continue;
     const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
-    const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { skill: +hab, free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1) });
+    const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { skill: +hab, free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1), alto: (x, z) => ground.level(x, z) });
     const g0 = track.grid[0];
     veh.place(g0.x, g0.z, g0.h);
     const laps = track.closed ? +nv : 1, G = track.gates, last = track.closed ? G[0] : G[G.length - 1];

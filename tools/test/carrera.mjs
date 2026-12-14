@@ -24,7 +24,7 @@ let mal = 0;
 const fallo = (m) => { mal++; console.log('  FALLA: ' + m); };
 const piloto = (track, sp, skill, seed) => {
   const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
-  return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1) });
+  return new Driver(track, sp, { skill, seed, free, grip: (x, z) => (ground.surface(x, z) === 2 ? sp.tyre.offroad : 1), alto: (x, z) => ground.level(x, z) });
 };
 
 for (const d of pistas()) {

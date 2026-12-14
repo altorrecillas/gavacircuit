@@ -64,7 +64,22 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   centrales y fila de interruptores en el Urbano Uno, dos relojes en sus tubos y consola de cuero en el Rambla GT, jaula
   antivuelco, baquets y cuadro digital en el Garraf RS, y un solo asiento en el centro con volante de competición en el
   Marina Hyper.
-- Nitro, rebufo y derrapes.
+- Nitro, rebufo y **derrapes de verdad**. En Ajustes › Juego › **Conducción** se elige cómo:
+  - **Derrape** (por defecto): un toque de freno con el volante girado cruza el coche, y se aguanta cruzado con el gas
+    y el volante; contravolantea solo lo justo para no trompear y, al soltar el volante, se endereza. Encadena curvas
+    a un lado y a otro, y en el HUD sale el cartel **Derrape** con los metros que se llevan cruzados.
+  - **Agarre**: el freno solo frena; se derrapa únicamente con el freno de mano (el botón «Derrape» en el móvil).
+
+  El coche gira más que antes: los neumáticos agarran más a poca velocidad (hasta un 42 % en las curvas lentas,
+  `GRIP`/`gripK` en `src/game/vehicle.js`) y el volante llega más lejos y más deprisa; los rivales lo saben y frenan
+  y trazan con ese agarre (salvo en los pasos estrechos y en los cambios de rasante, donde van con margen).
+- **Sonido de motor por explosiones**: no hay grabaciones; cada motor se sintetiza en un AudioWorklet
+  (`src/game/audio/motorWorklet.js`) explosión a explosión, con el orden de encendido y los colectores de cada uno:
+  cuatro cilindros turbo con el escape abierto (Urbano Uno), V8 de cigüeñal cruzado con sus dos bancadas (Rambla GT),
+  cinco cilindros 1-2-4-5-3 turbo (Garraf RS) y V10 (Marina Hyper). Ruge al pisar a fondo, petardea al soltar, da un
+  golpe de gas al reducir, corta de verdad en la línea roja y suena áspero, no a pitido. El chirrido de los neumáticos
+  cambia a lo largo de un derrape largo (la goma va a tirones y, cuanto más cruzado, más ruge). Si el navegador no
+  tiene AudioWorklet, el motor de antes (osciladores) suena en su lugar.
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
 - Teclado, mando y controles táctiles.
 - **En el móvil y como aplicación**: se instala desde el navegador (botón «Instalar» del menú), se abre a pantalla
@@ -76,7 +91,7 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 |---|---|
 | Acelerar / frenar | W / S o flechas arriba / abajo |
 | Girar | A / D o flechas izquierda / derecha |
-| Freno de mano | Espacio |
+| Derrape (freno de mano) | Espacio (con «Conducción: Derrape», también un toque de freno con el volante girado) |
 | Nitro | Mayúsculas izquierda o N |
 | Volver a la pista | R |
 | Cambiar de cámara / mirar atrás | C / B |
@@ -96,19 +111,26 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - El primer toque pone el juego a pantalla completa y apaisado (se cambia en Ajustes › Imagen › Pantalla completa) y,
   mientras se corre, la pantalla no se apaga.
 - Mandos táctiles con acelerador automático y giro inclinando el teléfono opcionales (Ajustes › Mandos).
+- **Sin pantallazos negros.** Cambiar el tamaño del lienzo 3D lo borra, y en el móvil pasa a menudo: la resolución
+  dinámica sube o baja un escalón, se gira el teléfono o se esconde la barra del navegador. Antes se cambiaba al
+  momento (después de dibujar) y la pantalla se quedaba en negro hasta el fotograma siguiente, que tardaba porque
+  hay que rehacer los búferes de posproceso; ahora el tamaño se cambia solo al empezar un fotograma, justo antes de
+  dibujarlo. Si el teléfono se queda sin memoria gráfica y el navegador quita el contexto WebGL, la carrera se pone en
+  pausa con el aviso «Recuperando la imagen…» y sigue sola al volver; al ponerlo en vertical, también pausa.
+  En pantallas táctiles de alta densidad el antialiasing usa 2 muestras en vez de 4 (menos memoria y menos trabajo).
 
 **Instalar.** En el menú principal, junto a la versión, sale el botón **Instalar** cuando el navegador lo permite
 (Chrome, Edge, Samsung Internet; en ordenador también). En iPhone y iPad el botón explica el camino de Safari:
 Compartir → «Añadir a pantalla de inicio». Instalado, el juego tiene su icono, se abre sin barras y apaisado.
 
 **Sin conexión y arranque rápido.** `sw.js` (un service worker) guarda al instalarse la página y todo el código
-(121 ficheros, 4 MB) y, sobre la marcha, cada fichero del mapa, de los coches y del sonido que se va pidiendo (unos
+(122 ficheros, 4 MB) y, sobre la marcha, cada fichero del mapa, de los coches y del sonido que se va pidiendo (unos
 60 MB que no se vuelven a bajar) y las teselas de ortofoto vistas (260 como mucho). La segunda vez el juego abre en un
 par de segundos, también sin red; lo único que necesita conexión son las clasificaciones y las salas en línea. Solo
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.9.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.10.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -194,6 +216,14 @@ pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajus
 `tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 41 pantallas de la interfaz con datos de
 muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
 teclado y mando).
+`tools/test/negro.mjs [calidad]` busca fotogramas en negro en un teléfono emulado: en carrera, con la resolución
+dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el contexto WebGL.
+`node --import ./tools/test/three-hook.mjs tools/test/derrape.mjs [coche|todos]` prueba el derrape en llano: curvas de
+90° a 60, 90, 120 y 160 km/h sin derrapar, con freno y volante y con freno de mano (que no trompee, que se enderece,
+que derrapando se gire más cerrado que con agarre) y un derrape sostenido de 4 s.
+`node tools/audio_pruebas/pruebas.mjs --puerto=8140` pasa las pruebas del sonido (nivel, tono, textura, chirrido,
+mezcla con la música, coste y compatibilidad) con el juego servido en ese puerto, y deja WAV para escuchar en
+`tools/audio_pruebas/wav/`.
 `tools/test/pwa.mjs` comprueba la aplicación instalable de verdad: manifiesto e iconos, que el navegador la dé por
 instalable, que el service worker guarde el juego, que abra sin red y que una versión nueva espere y entre con el
 botón «Actualizar».

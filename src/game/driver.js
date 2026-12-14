@@ -2,14 +2,16 @@
 // por cada punto con el agarre del coche y la sigue. Lo usan los rivales de las carreras y las pruebas de circuitos.
 //   const d = new Driver(track, spec, { skill: 0.9 });
 //   const ctl = d.control(vehicle, dt, others);       // { throttle, brake, angle, handbrake }
+import { gripK } from './vehicle.js';
 const G = 9.81, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export class Driver {
   // free(x, z): ¿cabe el coche centrado en ese punto? (opcional: la línea se comprueba contra lo sólido del mapa)
   // grip(x, z): agarre del suelo en ese punto respecto al asfalto (1 = asfalto; opcional)
-  constructor(track, spec, { skill = 1, seed = 1, margin = 0.55, free = null, grip = null } = {}) {
-    this.track = track; this.spec = spec; this.skill = skill; this.free = free; this.grip = grip;
-    this.hint = -1; this.side = 0; this.stuck = 0; this.reverse = 0; this.lost = 0;
+  // alto(x, z): altura del suelo (opcional: en los cambios de rasante se va a la velocidad que no despega)
+  constructor(track, spec, { skill = 1, seed = 1, margin = 0.55, free = null, grip = null, alto = null } = {}) {
+    this.track = track; this.spec = spec; this.skill = skill; this.free = free; this.grip = grip; this.alto = alto;
+    this.hint = -1; this.side = 0; this.stuck = 0; this.reverse = 0; this.lost = 0; this.tries = 0; this.tLast = -9; this.tNow = 0;
     this.ctl = { throttle: 0, brake: 0, angle: 0, steer: 0, handbrake: false };
     this.nOn = false; this.nFrom = 0.6; this.useNitro = true;
     this.rnd = (() => { let s = seed * 2654435761 >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296); })();
@@ -58,8 +60,28 @@ export class Driver {
     }
     for (let i = 0; i < n; i++) {
       const kk = (Math.abs(k[T.idx(i - 1)]) + Math.abs(k[i]) * 2 + Math.abs(k[T.idx(i + 1)])) / 4;
-      const m = this.grip ? mu * this.grip(px[i], pz[i]) : mu, den = kk - m * c;
-      v[i] = den > 1e-5 ? Math.min(vtop, Math.sqrt(m * G / den)) : vtop;
+      // (el agarre depende de la velocidad: vehicle.js, gripK; unas vueltas bastan para dar con la de paso)
+      const m0 = this.grip ? mu * this.grip(px[i], pz[i]) : mu;
+      // en un paso estrecho (menos de un metro y medio de holgura) no se cuenta con el agarre de más: ahí no hay
+      // sitio para corregir un error de trazada y lo que vale es pasar limpio
+      const ext = clamp((T.wl[i] + T.wr[i] - 2 * s.hw - 0.4) / 1.4, 0, 1);
+      let vi = 30;
+      for (let it = 0; it < 8; it++) { const m = m0 * (1 + (gripK(vi) - 1) * ext), den = kk - m * c; vi = 0.5 * (vi + (den > 1e-5 ? Math.min(vtop, Math.sqrt(m * G / den)) : vtop)); }
+      v[i] = vi;
+    }
+    // cambios de rasante: por encima de v² = g / curvatura vertical las ruedas se despegan y ni se frena ni se gira.
+    // La curvatura se mide con puntos a 10 m (los baches de un palmo no cuentan) y se deja un margen del 30 %
+    if (this.alto) {
+      const h = new Float32Array(n);
+      for (let i = 0; i < n; i++) h[i] = this.alto(px[i], pz[i]);
+      for (let i = 0; i < n; i++) {
+        if (!T.closed && (i < 4 || i >= n - 4)) continue;
+        const a = T.idx(i - 4), b = T.idx(i + 4);
+        const la = Math.hypot(px[i] - px[a], pz[i] - pz[a]), lb = Math.hypot(px[b] - px[i], pz[b] - pz[i]);
+        if (la < 1 || lb < 1) continue;
+        const kv = 2 * ((h[b] - h[i]) / lb - (h[i] - h[a]) / la) / (la + lb);      // < 0: cresta
+        if (kv < -0.004) for (let q = -3; q <= 3; q++) { const w = T.idx(i + q); v[w] = Math.min(v[w], Math.sqrt(0.7 * G / -kv)); }
+      }
     }
     if (!T.closed) { const e = Math.min(n - 1, T.gates[T.gates.length - 1].i + 12); for (let i = e; i < n; i++) v[i] = Math.min(v[i], Math.max(6, v[e] * (1 - (i - e) / Math.max(1, n - 1 - e)))); }
     // frenada: hacia atrás, lo que da el agarre menos lo que ya se gasta en girar
@@ -69,8 +91,11 @@ export class Driver {
       if (!T.closed && j === i) continue;
       const ds = Math.hypot(px[j] - px[i], pz[j] - pz[i]);
       const gr = this.grip ? this.grip(px[i], pz[i]) : 1;
-      const lat = Math.min(0.95, v[i] * v[i] * Math.abs(k[i]) / (mu * gr * G));
-      const a = aB * gr * Math.sqrt(1 - lat * lat) + 0.5 * 1.225 * s.aero.cda * v[j] * v[j] / s.mass;
+      // (al frenar, solo parte del agarre de más: los frenos no dan tanto y, con más deceleración, la trasera se
+      // descarga; así se guarda el mismo margen que antes y el coche no llega pasado a la curva)
+      const gk = gripK(v[j]), gkB = 1 + 0.6 * (gk - 1);
+      const lat = Math.min(0.95, v[i] * v[i] * Math.abs(k[i]) / (mu * gr * gk * G));
+      const a = aB * gr * gkB * Math.sqrt(1 - lat * lat) + 0.5 * 1.225 * s.aero.cda * v[j] * v[j] / s.mass;
       v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * a * ds));
     }
   }
@@ -138,8 +163,10 @@ export class Driver {
     c.angle = Math.atan(s.wb * 2 * right / d2);
     c.steer = undefined; c.handbrake = false; c.nitro = false;
     // gas y freno
+    this.tNow += dt;
     if (this.reverse > 0) {                                     // desatascarse: marcha atrás girando al revés
       this.reverse -= dt; c.throttle = 0; c.brake = 0.7; c.angle = -c.angle;
+      if (this.tries > 1) c.angle = clamp(c.angle * 3, -0.6, 0.6);  // si ya ha vuelto a chocar: con todo el volante
       if (this.reverse <= 0) this.stuck = 0;
       return c;
     }
@@ -149,7 +176,7 @@ export class Driver {
     // el gas entra según se deshace el volante: el agarre que se gasta en girar no está para traccionar (con mucha
     // potencia, a fondo y con el volante metido la trasera se cruza a la salida de cada curva lenta)
     if (c.throttle > 0 && v > 5) {
-      const use = Math.min(1, v * v * Math.abs(Math.tan(c.angle)) / (s.wb * s.tyre.mu * G));
+      const use = Math.min(1, v * v * Math.abs(Math.tan(c.angle)) / (s.wb * s.tyre.mu * gripK(v) * G));
       c.throttle *= Math.max(0.3, Math.sqrt(1 - use * use));
     }
     const sa = Math.abs(veh.slipAngle);
@@ -163,7 +190,12 @@ export class Driver {
     else if (!clear || veh.nitro <= 0.02) { this.nOn = false; this.nFrom = 0.5 + 0.45 * this.rnd(); }
     c.nitro = this.nOn && this.useNitro;
     // atascado contra algo
-    if (v < 1.2 && c.throttle > 0.3 && !queue) { this.stuck += dt; if (this.stuck > 1.3) { this.reverse = 1.1; } } else if (v > 3) this.stuck = 0;
+    // (si vuelve a quedarse clavado poco después de la última marcha atrás, la siguiente es más larga: con un
+    // muro de lado, un metro atrás no basta para encarar la pista y volvería a darle una y otra vez)
+    if (v < 1.2 && c.throttle > 0.3 && !queue) {
+      this.stuck += dt;
+      if (this.stuck > 1.3) { this.tries = this.tNow - this.tLast < 8 ? this.tries + 1 : 1; this.tLast = this.tNow; this.reverse = Math.min(3.2, 1.1 + 0.8 * (this.tries - 1)); }
+    } else if (v > 3) this.stuck = 0;
     this.lost = loc.d2 > 30 * 30 ? this.lost + dt : 0;
     return c;
   }

@@ -1,7 +1,7 @@
 // Pruebas de sonido de Gava Circuit: renderiza con OfflineAudioContext en Chromium sin cabeza y mide (nadie escucha).
 //   node tools/audio_pruebas/pruebas.mjs [prueba ...] [--puerto=8143] [--sin-wav] [--navegador=firefox]
 // Pruebas: barrido fundamental brillo chirrido mezcla nodos musica planificador fundidos efectos doppler estados vuelta
-//          vivo nitro compat
+//          vivo nitro pasada textura coste compat      (pasada admite --coche=<id> y --sufijo=_antes para el nombre del WAV)
 // Sin argumentos, todas. Arranca tools/dev_server.mjs en el puerto dado si no hay nada escuchando y lo para al acabar.
 // Con --navegador=firefox solo corren compat y vivo (Firefox no tiene OfflineAudioContext.suspend, que es con lo que
 // las demás pruebas simulan los fotogramas). Para WebKit (el motor de Safari), tools/audio_pruebas/webkit.py.
@@ -73,7 +73,9 @@ try {
       const r = resumen.fundamental[t] = await P('fundamental', t);
       for (const m of r) {
         console.log(`  ${t.padEnd(7)} ${String(m.rpm).padStart(5)} rpm  explosiones ${m.explosiones} Hz → medido ${m.fMedida} Hz (${m.dbExplosiones} dB)  | energía en armónicos de rpm/120: ${m.enArmonicos} (con +6 %: ${m.enArmonicosMal})  | pico mayor: ${m.mayor} Hz, armónico ${m.ordenMayor}`);
-        mira(m.enArmonicos >= 0.85 && m.enArmonicosMal <= 0.35, `${t} a ${m.rpm}: la energía está en los armónicos del ciclo y no en los de otro régimen`);
+        // (el motor por explosiones deja a propósito algo de energía entre armónicos: es su aspereza. Con la tabla de
+        // ondas de antes casi todo caía en el peine, y el umbral era 0,85; lo que importa es que no caiga en el de otro régimen)
+        mira(m.enArmonicos >= 0.75 && m.enArmonicosMal <= 0.35, `${t} a ${m.rpm}: la energía está en los armónicos del ciclo y no en los de otro régimen`);
         mira(m.fMedida !== null && Math.abs(m.fMedida / m.explosiones - 1) < 0.01 && m.dbExplosiones > -22, `${t} a ${m.rpm}: armónico de las explosiones presente (error ${m.fMedida ? ((m.fMedida / m.explosiones - 1) * 100).toFixed(2) : '?'} %)`);
       }
     }
@@ -202,6 +204,33 @@ try {
     mira(r.subeMs !== null && r.subeMs <= 90 && r.bajaMs !== null && r.bajaMs <= 320 && Math.abs(r.despuesDb) < 1.5, 'entra de golpe (≤ 90 ms), sale en un cuarto de segundo (≤ 320 ms) y no deja rastro');
     mira(r.rivalAgudosDb > 4 && r.rivalDerMenosIzq > 3, 'el nitro de un rival se oye, por su lado');
     mira(r.sinCampoIgualQueCero < 1e-6, 'si el campo nitro no viene es como si fuera 0');
+  }
+  if (quiere('pasada')) {
+    const suf = opc.sufijo || '';
+    console.log(`\n== Pasada del jugador, solo el motor (WAV: pasada_<coche>${suf}.wav). Niveles en dBFS; bandas en dB respecto al total`);
+    resumen['pasada' + suf] = {};
+    for (const t of opc.coche ? [opc.coche] : tipos) {
+      const r = resumen['pasada' + suf][t] = await P('pasada', t, suf), f = r.fases, a = r.acel;
+      console.log(`  ${t.padEnd(7)} ralentí ${f.ralenti}  acelerones ${f.acelerones}  aceleración ${f.aceleracion}  corte ${f.corte}  retención ${f.retencion}  reducción ${f.reduccion}  | pico ${r.pico}  salto ${r.saltoMax} (${r.raros} raros)  | compresor ${r.comp} dB (máx. ${r.compMax}), limitador ${r.lim} (máx. ${r.limMax})`);
+      console.log(`  ${''.padEnd(7)} acelerando: <150 Hz ${a.graves}  150–600 ${a.cuerpo}  600–2000 ${a.medios}  2000–6000 ${a.presencia}  >6000 ${a.aire}  | por encima de 300 Hz ${a.sobre300} dBFS  en un móvil ${a.movil} dBFS  centroide ${a.centroide} Hz`);
+      sano(r, `pasada ${t}`);
+      mira(r.raros === 0, `pasada ${t}: sin chasquidos (segundas diferencias desmedidas: ${r.raros})`);
+    }
+  }
+  if (quiere('textura')) {
+    console.log('\n== Textura a régimen fijo (60 % y 90 % de la línea roja, a fondo): armónicos frente a lo que hay entre ellos');
+    resumen.textura = {};
+    for (const t of tipos) for (const k of [0.6, 0.9]) {
+      const r = resumen.textura[t + '@' + k] = await P('textura', t, k);
+      console.log(`  ${t.padEnd(7)} ${String(r.rpm).padStart(5)} rpm  armónicos/ruido ${r.armonicosRuido} dB  variación de un ciclo a otro ${r.variacionCiclo} %  | ${r.rms} dBFS  <150 ${r.graves}  150–600 ${r.cuerpo}  600–2000 ${r.medios}  2000–6000 ${r.presencia}  | en un móvil ${r.movil} dBFS  centroide ${r.centroide} Hz`);
+      mira(r.armonicosRuido >= 4, `${t} a ${r.rpm} rpm: suena a motor, no a ruido (armónicos ${r.armonicosRuido} dB por encima de lo que hay entre ellos)`);
+    }
+  }
+  if (quiere('coste')) {
+    console.log('\n== Coste: 30 s con el jugador y 7 rivales');
+    const r = resumen.coste = await P('coste');
+    console.log(`  render ${r.ms} ms (${r.tiempoReal} × tiempo real)  pico ${r.pico}  ${r.rms} dBFS`);
+    sano(r, 'coste');
   }
   if (quiere('compat')) {
     console.log(`\n== Compatibilidad (${FIREFOX ? 'Firefox' : 'Chromium'}): todo ordenado en el instante 0, sin OfflineAudioContext.suspend`);

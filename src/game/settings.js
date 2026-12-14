@@ -3,8 +3,9 @@ const KEY = 'gavacircuit.ajustes';
 const DEF = {
   nombre: '', coche: 'urbano', color: {}, circuito: '', camara: 0,
   calidad: 'auto', volGeneral: 0.8, volMotor: 0.8, volEfectos: 0.8, volMusica: 0.5,
+  // conduccion: 'derrape' (tocar el freno girando cruza el coche) o 'agarre' (solo derrapa con el freno de mano)
   musicaCarrera: 0.6,          // cuánto suena la música durante la carrera, respecto a la del menú (0 = sin música en carrera)
-  unidades: 'kmh', sensibilidad: 1, fov: 0, vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
+  unidades: 'kmh', conduccion: 'derrape', sensibilidad: 1, fov: 0, vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
   fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: false,
   rivales: 5, dificultad: 1, vueltas: 3, hora: 'tarde', desenfoque: true, resplandor: true,
 };

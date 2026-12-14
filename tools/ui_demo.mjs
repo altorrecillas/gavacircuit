@@ -12,6 +12,7 @@
 //   red=        mock (por defecto) | off (sin conexión) | real (el servidor de verdad, src/net/api.js)
 //   tactil=1    fuerza los mandos táctiles                t=<s> adelanta la simulación del HUD esos segundos
 //   rebufo=0.7  rebufo fijo en el HUD                      letra=DejaVu Sans   otra letra en los títulos
+//   derrape=48  cartel de derrape fijo (metros)
 //   nitro=0     HUD sin dato de nitro                     contramano=1   p=<0..1> progreso fijo de la carga
 //   record=0    resultado sin récord                      depura=1 enseña el último aviso «vista»
 // La consola del navegador tiene window.__demo (ui, sim, ir(pantalla, opciones), avanza(segundos)…).
@@ -286,6 +287,7 @@ class Sim {
     // rebufo: a rueda de otro coche (4–26 m por delante), como hace la sesión de verdad; ?rebufo=0.7 lo deja fijo
     let reb = 0; if (!this.tt && this.t > 0) for (const k of this.coches) { const d = k.s - me.s; if (k !== me && d > 4 && d < 26 && me.v > 12) reb = Math.max(reb, 1 - (d - 4) / 22); }
     h.rebufo = this.o.rebufo != null ? this.o.rebufo : reb;
+    h.derrape = this.o.derrape != null ? this.o.derrape : 0;
     h.vuelta = Math.max(1, me.lap + 1); h.vueltas = this.vueltas;
     h.t = this.t < 0 || me.fin ? 0 : (this.t - me.lapT0) * 1000;
     h.mejor = this.tt ? (this.record ? this.record.ms : null) : me.best; h.ultima = me.last;
@@ -367,7 +369,7 @@ async function jugar(o, { rapido = false } = {}) {
   if (estado !== 'cargando') return;
   const tt = ultimo.modo === 'contrarreloj';
   sim = new Sim({ ...ultimo, circuito: info, pista: pistas.get(info.id), vueltas: tt ? (info.cerrado ? 0 : 1) : (info.cerrado ? ultimo.vueltas || info.vueltas : 1),
-    nitro: Q.get('nitro') === '0' ? false : undefined, rebufo: Q.has('rebufo') ? +Q.get('rebufo') : undefined, contramano: Q.get('contramano') === '1', guardar: Q.get('guardar') === '1' });
+    nitro: Q.get('nitro') === '0' ? false : undefined, rebufo: Q.has('rebufo') ? +Q.get('rebufo') : undefined, derrape: Q.has('derrape') ? +Q.get('derrape') : undefined, contramano: Q.get('contramano') === '1', guardar: Q.get('guardar') === '1' });
   sim.ui = ui;
   estado = 'juego';
   ui.show('hud', hudDatos());

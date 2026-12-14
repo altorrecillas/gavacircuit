@@ -55,6 +55,7 @@ const PANTALLAS = [
   ['hud-carrera', 'pantalla=hud&modo=carrera&t=33'],
   ['hud-nitro', 'pantalla=hud&modo=carrera&t=24', () => { const d = window.__demo; d.sim.yo.nitro = 0.7; d.input.keys.add('ShiftLeft'); }],
   ['hud-rebufo', 'pantalla=hud&modo=carrera&t=18&rebufo=0.7'],
+  ['hud-derrape', 'pantalla=hud&modo=carrera&t=26&derrape=48&tactil=1'],
   ['hud-sin-nitro-contramano', 'pantalla=hud&t=20&nitro=0&contramano=1'],
   ['hud-minimapa-giro', 'pantalla=hud&modo=carrera&t=40', () => { window.__demo.ui.ajuste('minimapaGiro', true); }],
   ['hud-tactil', 'pantalla=hud&modo=carrera&t=28&tactil=1'],
