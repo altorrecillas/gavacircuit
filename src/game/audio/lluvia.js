@@ -1,4 +1,4 @@
-// Sonido de Gava Circuit · la lluvia (game/clima.js): todo sintetizado, como el resto.
+// Sonido de Gava Circuit · la lluvia (game/clima.js): todo sintetizado.
 //   · El fondo: un siseo ancho (ruido rosa entre 500 Hz y 7 kHz) y un repiqueteo de gotas sueltas (granos de ruido en
 //     banda alta). Desde dentro del coche, el repiqueteo baja de tono y se hace golpeteo en el techo y el parabrisas.
 //   · Los neumáticos en mojado: un siseo que sube de tono y de fuerza con la velocidad (el del coche que se conduce

@@ -23,7 +23,7 @@
 export const NOMBRE = 'gc-motor';
 
 // (esta función no se ejecuta aquí: se pasa a texto y corre en el hilo de audio)
-function procesador(NOMBRE) {
+export function procesador(NOMBRE) {
   const MAXC = 12, NB = 4096, M = NB - 1, F_LIM = 13.5;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   class GcMotor extends AudioWorkletProcessor {

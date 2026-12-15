@@ -1,4 +1,4 @@
-// Gavà abierta · las bocinas del tráfico, sintetizadas (como todo el sonido del juego: game/audio.js). Una bocina de
+// Gavà abierta · las bocinas del tráfico, sintetizadas. Una bocina de
 // coche son dos bocinas de membrana a la vez (dos notas a una tercera, unos 400 y 500 Hz) con un timbre áspero: dos
 // ondas cuadradas algo desafinadas, saturadas y por un filtro de banda en la zona del chillido. Cada coche tiene sus dos
 // notas; pita una vez largo o dos cortas, según el caso. Se oye donde está (paneo y distancia, audio/util.js: espacial).

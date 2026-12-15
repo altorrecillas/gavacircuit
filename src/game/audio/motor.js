@@ -1,26 +1,33 @@
 // Sonido de Gava Circuit · motores.
 //
+// Los motores son grabaciones de motores de verdad (assets/audio, las hace tools/audio/construye.py) recorridas por
+// vueltas en un AudioWorklet (audio/granoWorklet.js), en carga y en retención; audio/muestras.js las carga tras el primer
+// gesto. Mientras no están, o si el navegador no puede con ellas, el coche que se conduce (MotorRico) suena sintetizado:
+//
 // Un motor de cuatro tiempos repite su ciclo cada dos vueltas de cigüeñal (rpm/120 veces por segundo): una explosión
-// por cilindro, cada una en su fase y en su bancada. El coche que se conduce (MotorRico) lo hace de verdad, muestra a
-// muestra, en un AudioWorklet (audio/motorWorklet.js): explosiones desiguales, colectores y línea de escape que
-// resuenan, admisión, petardeo dentro del tubo y corte de inyección en la línea roja. Sobre esa fuente:
-//   - resonancias fijas (carrocería, salida del escape) y saturación, más apretada cuanto más gas
+// por cilindro, cada una en su fase y en su bancada. El sintetizador lo hace muestra a muestra en otro AudioWorklet
+// (audio/motorWorklet.js): explosiones desiguales, colectores y línea de escape que resuenan, admisión, petardeo dentro
+// del tubo y corte de inyección en la línea roja; detrás, resonancias fijas (carrocería, salida del escape) y saturación,
+// más apretada cuanto más gas. Sobre una fuente u otra:
 //   - un pasa-bajos que se abre con el gas y con las vueltas (en retención el motor suena tapado y lejos)
 //   - el ladrido al pisar de golpe, el bache y el golpe de cada cambio, el toque de gas al reducir
 //   - turbo y válvula de descarga, estampidos al soltar gas, y el nitro (soplido, silbido y empuje grave)
 // Si el navegador no tiene AudioWorklet (o aún no ha cargado), la misma cadena se alimenta de dos osciladores con el
 // ciclo dibujado en una tabla de ondas, una en carga y otra en retención: suena, pero más a sintetizador.
-// Los demás coches llevan una voz barata (MotorSimple): su tabla ya saturada, aspereza prestada de un ruido común,
-// paneo, distancia y Doppler.
+// Los demás coches llevan una voz barata (MotorSimple): la misma grabación con la lectura sencilla (o, sin ella, su tabla
+// ya saturada y aspereza prestada de un ruido común), paneo, distancia y Doppler.
 import { carById } from '../cars.js';
 import { clamp, lerp, paso, Par, azar, curvaSaturar, paneo, espacial } from './util.js';
 import { motorListo, nodoMotor } from './motorWorklet.js';
+import { bancoListo, correPrisa, nodoGrano } from './muestras.js';
 
 // Cada coche:
 //   cil: [fase en el ciclo 0..1, fuerza] de cada explosión · pulso: [caída, subida] en fracción de ciclo, en carga y
 //   en retención (las dos tablas de respaldo y la de los rivales) · formantes: [Hz, Q, dB] (dos antes y dos después
 //   de la saturación) · tono: corte del pasa-bajos [sin gas al ralentí, sin gas arriba, a fondo al ralentí, a fondo
 //   arriba] · empuje: nivel hacia la saturación [sin gas, a fondo] · ruido: cuánto ruido de admisión y dónde
+//   m: la grabación (audio/granoWorklet.js): nivel · ret: cuánto suena la retención frente a la carga · tono: como el
+//     de arriba, mucho más abierto (los agudos ya vienen en su sitio) · lejos: nivel en los rivales
 //   w: el motor por explosiones (audio/motorWorklet.js)
 //     cil [fase, fuerza, bancada] · pulso [subida en fracción de ciclo, mín. ms, máx. ms, caída ídem ×3]
 //     vacio [fuerza de las explosiones sin gas, variación de una a otra en carga, fallos sin gas, baile del momento
@@ -40,6 +47,7 @@ export const MOTORES = {
     ruido: 2.2, ruidoF: [500, 1800], temblor: 9, gorgoteo: 0.5, nivel: 1.25, cambio: 0.085,
     turbo: { f: [2400, 6800], nivel: 0.022 },
     petardeo: { desde: 0.42, ritmo: 9, dura: 1.0, fuerza: 0.5, f: [500, 2200] },
+    m: { nivel: 0.82, ret: 0.31, tono: [1500, 2400, 6500, 15000], lejos: 1.2 },
     w: {
       cil: [[0, 1, 0], [0.253, 0.9, 0], [0.5, 0.96, 0], [0.752, 0.86, 0]],
       pulso: [0.0062, 0.10, 0.45, 0.034, 0.45, 2.8], vacio: [0.32, 0.07, 0.15, 0.004, 0.014],
@@ -56,6 +64,7 @@ export const MOTORES = {
     tono: [420, 950, 1800, 5000], empuje: [0.18, 0.52], asim: 0.3,
     ruido: 1.6, ruidoF: [350, 1200], temblor: 11, gorgoteo: 0.65, nivel: 0.85, cambio: 0.1,
     petardeo: { desde: 0.45, ritmo: 5, dura: 1.0, fuerza: 0.55, f: [150, 700] },
+    m: { nivel: 1, ret: 0.32, tono: [1500, 3000, 6000, 14000], lejos: 1.7 },
     w: {
       cil: CRUZ.map((b, i) => [i / 8, 1 - 0.06 * (i % 3), b]),
       pulso: [0.0075, 0.12, 0.55, 0.042, 0.6, 3.4], vacio: [0.36, 0.06, 0.12, 0.003, 0.012],
@@ -73,6 +82,7 @@ export const MOTORES = {
     ruido: 2.0, ruidoF: [450, 1500], temblor: 12, gorgoteo: 0.55, nivel: 1, cambio: 0.08,
     turbo: { f: [1700, 5200], nivel: 0.05 },
     petardeo: { desde: 0.4, ritmo: 12, dura: 1.2, fuerza: 0.6, f: [300, 2200] },
+    m: { nivel: 0.9, ret: 0.33, tono: [1400, 2000, 6500, 15000], lejos: 1.35 },
     w: {
       cil: [[0, 1, 0], [0.206, 0.74, 0], [0.396, 0.92, 0], [0.608, 0.68, 0], [0.797, 0.86, 0]],
       pulso: [0.0068, 0.11, 0.5, 0.036, 0.5, 3.0], vacio: [0.3, 0.08, 0.16, 0.005, 0.014],
@@ -89,6 +99,7 @@ export const MOTORES = {
     tono: [620, 1500, 2700, 7600], empuje: [0.13, 0.4], asim: 0.2,
     ruido: 1.6, ruidoF: [700, 2400], temblor: 8, gorgoteo: 0.4, nivel: 1, cambio: 0.065,
     petardeo: { desde: 0.5, ritmo: 6, dura: 0.6, fuerza: 0.4, f: [900, 2800] },
+    m: { nivel: 0.92, ret: 0.26, tono: [1800, 3600, 7000, 16000], lejos: 1.45 },
     w: {
       cil: Array.from({ length: 10 }, (_, i) => [i / 10 + (i % 2 ? 0.004 : 0), i % 2 ? 0.84 : 1, i % 2]),
       pulso: [0.0058, 0.07, 0.3, 0.03, 0.3, 2.2], vacio: [0.26, 0.055, 0.1, 0.003, 0.01],
@@ -190,10 +201,12 @@ export class MotorRico {
     this.lp = filtro(ctx, 'lowpass', 1000, 0.6); this.lp2 = filtro(ctx, 'lowpass', 1000, 0.9);          // 24 dB por octava
     const hp = filtro(ctx, 'highpass', 26, 0.7);
     this.cor = g(1); this.niv = g(0); this.esp = g(0);
+    this.sin = g(1); this.gra = g(0);                          // síntesis y grabación: suena una u otra
     this.pan = paneo(ctx);
     this.oC.connect(this.gC).connect(mez); this.oR.connect(this.gR).connect(mez);
-    mez.connect(this.f[0]).connect(this.f[1]).connect(this.emp).connect(this.sat).connect(this.f[2]).connect(this.f[3]).connect(this.fN).connect(this.lp).connect(this.lp2)
+    mez.connect(this.f[0]).connect(this.f[1]).connect(this.emp).connect(this.sat).connect(this.f[2]).connect(this.f[3]).connect(this.sin).connect(this.fN).connect(this.lp).connect(this.lp2)
       .connect(hp).connect(this.cor).connect(this.niv).connect(this.esp).connect(this.pan.nodo).connect(salida);
+    this.gra.connect(this.fN);
     // ruido de admisión y escape, troceado por las explosiones (entra antes del pasa-bajos de tono)
     this.bpR = filtro(ctx, 'bandpass', 800, 0.7);
     const amR = g(0.3); this.gAM = g(0.9); this.gRu = g(0);
@@ -246,11 +259,14 @@ export class MotorRico {
       jit: P(this.jit.gain, 0), vai: P(this.vai.gain, 0), bur: P(this.bur.gain, 0), cor: P(this.cor.gain, 1), limA: P(this.limA.gain, 0),
       limD: P(this.limD.gain, 0), fT: P(this.oT.frequency, 2000), gT: P(this.gT.gain, 0), bpT: P(this.bpT.frequency, 2000), gTs: P(this.gTs.gain, 0),
       gN: P(this.gN.gain, 0), bpN: P(this.bpN.frequency, 5000), gNs: P(this.gNs.gain, 0), bpNs: P(this.bpNs.frequency, 2800), gNe: P(this.gNe.gain, 0), fN: P(this.fN.gain, 0),
+      sin: P(this.sin.gain, 1), gra: P(this.gra.gain, 0),
     };
     this.rnd = azar(99);
     this.e = { gan: 1, pan: 0, doppler: 1, d: 0, frente: 1 };
     this.coche = null; this.def = null;
-    this.nw = null; this.pw = null; this.bang = null;        // el motor por explosiones, cuando lo hay (ponWorklet)
+    this.nw = null; this.pw = null; this.bangS = null;       // el motor por explosiones, cuando lo hay (ponWorklet)
+    this.ng = null; this.pg = null; this.bangG = null;       // el motor grabado, cuando está cargado (ponGrano)
+    this.grabado = false; this.tSint = 0;                    // cuál de los dos suena; cuándo se duerme el sintetizador
     this.reinicia();
   }
   reinicia() {
@@ -261,6 +277,7 @@ export class MotorRico {
   configura(coche) {
     const d = this.def = defDe(coche), spec = carById(coche);
     this.coche = coche; this.idle = spec.engine.idle; this.redline = spec.engine.redline;
+    correPrisa(this.ctx, coche);
     if (!this.nw) {
       const T = tablasMotor(this.ctx, coche);
       this.oC.setPeriodicWave(T.carga.onda); this.oR.setPeriodicWave(T.ret.onda);
@@ -269,7 +286,32 @@ export class MotorRico {
     d.formantes.forEach(([f, q, db], i) => { const b = this.f[i]; b.frequency.value = f; b.Q.value = q; b.gain.value = db; });
     this.sat.curve = curvaSaturar(3, 2049, d.asim);
     this.ponWorklet();
+    if (this.grabado) { this.grabado = false; this.p.sin.a(1, this.ctx.currentTime, 0.01); this.p.gra.a(0, this.ctx.currentTime, 0.01); }
+    this.ponGrano(0.004);
     this.reinicia();
+  }
+  // Las grabaciones de este coche (audio/muestras.js), si ya están: toman el sitio del sintetizador con un fundido de
+  // `tau` s y este se duerme. El fundido se nota poco: los dos van a las mismas vueltas y al mismo nivel.
+  ponGrano(tau) {
+    const d = this.def, ctx = this.ctx, t = ctx.currentTime;
+    if (!d || !d.m || !bancoListo(ctx, this.coche)) return;
+    const def = { ret: d.m.ret, tubo: d.w.tubo, cola: d.w.cola, pet: d.w.pet };
+    if (this.ng) this.ng.port.postMessage({ coche: this.coche, def, duerme: false });
+    else {
+      const n = nodoGrano(ctx, this.coche, def);
+      if (!n) return;
+      const q = n.parameters;
+      this.ng = n; n.connect(this.gra);
+      this.pg = { f: new Par(q.get('f'), 8), dop: new Par(q.get('dop'), 1), carga: new Par(q.get('carga'), 0), lim: new Par(q.get('lim'), 0), pet: new Par(q.get('pet'), 0) };
+      this.bangG = q.get('bang');
+      // el vaivén del ralentí (en Hz): la grabación ya trae el suyo, y con saltar de un sitio a otro se pierde parte
+      this.vaiG = ctx.createGain(); this.vaiG.gain.value = 0;
+      this.com.lenta.connect(this.vaiG).connect(q.get('f'));
+      this.p.vaiG = new Par(this.vaiG.gain, 0);
+    }
+    this.grabado = true; this.dormido = false; this.tSint = t + tau * 8;
+    this.p.sin.a(0, t, tau); this.p.gra.a(d.m.nivel, t, tau);
+    this.p.ru.a(0, t, 0.01); this.p.cor.a(1, t, 0.01); this.p.limA.a(0, t, 0.01);
   }
   // El motor por explosiones (audio/motorWorklet.js), si el contexto ya lo tiene cargado: toma el sitio de los dos
   // osciladores de tabla, que se paran. Si no se puede crear el nodo, todo sigue como estaba.
@@ -277,13 +319,13 @@ export class MotorRico {
     const d = this.def;
     if (!d || !d.w) return;
     const def = { ...d.w, ref: [this.redline * 0.4 / 120, this.redline * 0.72 / 120] };
-    if (this.nw) { this.nw.port.postMessage({ def }); return; }
+    if (this.nw) { this.nw.port.postMessage({ def, duerme: false }); return; }
     const n = nodoMotor(this.ctx, def);
     if (!n) return;
     const ctx = this.ctx, q = n.parameters, g = (v) => { const x = ctx.createGain(); x.gain.value = v; return x; };
     this.nw = n;
     this.pw = { f: new Par(q.get('f'), 8), carga: new Par(q.get('carga'), 0), gas: new Par(q.get('gas'), 0), lim: new Par(q.get('lim'), 0), pet: new Par(q.get('pet'), 0) };
-    this.bang = q.get('bang');
+    this.bangS = q.get('bang');
     n.connect(this.mez);
     for (const o of [this.oC, this.oR]) { try { o.stop(); } catch (_) {} try { o.disconnect(); } catch (_) {} }
     this.p.gC.a(0, ctx.currentTime, 0.01); this.p.gR.a(0, ctx.currentTime, 0.01); this.p.ru.a(0, ctx.currentTime, 0.01);
@@ -296,12 +338,13 @@ export class MotorRico {
   }
   // c = datos del coche en este fotograma; oy = oyente
   frame(t, dt, c, oy) {
-    if (!this.nw && motorListo(this.ctx)) this.ponWorklet();
-    const d = this.def, p = this.p, W = this.pw, e = espacial(oy, c.x, c.y, c.z, c.vx, c.vz, 160, this.e);
+    if (!this.grabado) { if (bancoListo(this.ctx, this.coche)) this.ponGrano(0.09); else if (!this.nw && motorListo(this.ctx)) this.ponWorklet(); }
+    if (this.tSint && t > this.tSint) { this.tSint = 0; if (this.nw) this.nw.port.postMessage({ duerme: true }); }       // ya no se oye
+    const d = this.def, p = this.p, G = this.grabado, W = this.pw, e = espacial(oy, c.x, c.y, c.z, c.vx, c.vz, 160, this.e);
     const red = c.redline || this.redline, rpm = clamp(c.rpm || this.idle, 300, red * 1.08), rn = rpm / red, gas = clamp(c.gas || 0, 0, 1);
     // con la cámara pegada al coche no hay distancia, paneo ni Doppler; de lejos (repetición), sí
     const k = paso(14, 32, e.d), dop = 1 + (e.doppler - 1) * k;
-    if (this.dormido) { this.dormido = false; this.nw.port.postMessage({ duerme: false }); }
+    if (this.dormido) { this.dormido = false; (G ? this.ng : this.nw).port.postMessage({ duerme: false }); }
     if (this.marcha !== c.marcha) {
       if (this.marcha !== null && c.marcha > 0 && this.marcha > 0 && (c.kmh || 0) > 6) this.cambia(t, c.marcha > this.marcha, rn);
       this.marcha = c.marcha;
@@ -322,7 +365,13 @@ export class MotorRico {
     if (ni.corta) for (let i = 0, n = 2 + (this.rnd() * 2 | 0); i < n; i++) this.petardo(t + 0.03 + i * (0.05 + 0.04 * this.rnd()), 0.5 + 0.4 * this.rnd());
 
     const f = rpm / 120 * dop;
-    if (W) {
+    if (G) {
+      const g = this.pg;
+      g.f.a(f, t, 0.014); g.dop.a(dop, t, 0.014); g.carga.a(L, t, 0.006); g.lim.a(lim ? 1 : 0, t, 0.002);
+      g.pet.a(d.gorgoteo * (1 - L) * (1 - L) * paso(0.3, 0.6, rn), t, 0.06);
+      p.vaiG.a(f * 0.007 * ral, t, 0.1);
+      p.niv.a(d.nivel * (0.72 + 0.28 * L) * (0.56 + 0.44 * Math.pow(rn, 0.7)) * (1 - 0.36 * ral * (1 - gas)) * (1 - 0.08 * E) * (1 + 0.2 * A), t, 0.02);
+    } else if (W) {
       W.f.a(f, t, 0.016); W.carga.a(L, t, 0.008); W.lim.a(lim ? 1 : 0, t, 0.002);
       W.gas.a(this.corte > 0 ? 0 : this.toque > 0 ? 0.7 : gas, t, 0.02);
       // en retención y alto de vueltas, el gorgoteo: estampidos flojos y sueltos dentro del tubo
@@ -344,13 +393,14 @@ export class MotorRico {
     }
     p.emp.a(lerp(d.empuje[0], d.empuje[1], L) * (1 + 0.25 * E) * (1 + 0.3 * A), t, 0.02);
     // (con nitro el motor se abre de agudos y se llena)
-    const fc = lerp(lerp(d.tono[0], d.tono[1], rn), lerp(d.tono[2], d.tono[3], rn), Math.pow(L, 1.4)) * (1 + 0.3 * E) * (1 + 0.45 * A);
+    const T = G ? d.m.tono : d.tono, fc = Math.min(19000, lerp(lerp(T[0], T[1], rn), lerp(T[2], T[3], rn), Math.pow(L, G ? 0.8 : 1.4)) * (1 + 0.3 * E) * (1 + 0.45 * A));
     p.lp.a(fc, t, 0.02); p.lp2.a(fc, t, 0.02);
     p.esp.a(Math.min(1, e.gan / GAN14), t, 0.05);
     this.pan.pan.a(e.pan * k, t, 0.05);
 
     if (E > 0 || p.gN.v !== 0) {
-      p.gN.a(1.15 * E, t, 0.012); p.gNs.a(7 * E, t, 0.012); p.gNe.a(0.9 * E, t, 0.02); p.fN.a(4 * E, t, 0.03);
+      // (el motor grabado ya trae agudos y cuerpo: para que el nitro asome por encima hace falta más)
+      p.gN.a((G ? 2.1 : 1.15) * E, t, 0.012); p.gNs.a((G ? 8.5 : 7) * E, t, 0.012); p.gNe.a((G ? 1.7 : 0.9) * E, t, 0.02); p.fN.a(4 * E, t, 0.03);
       p.bpN.a((5000 + 1600 * ni.calor) * dop, t, 0.05); p.bpNs.a((2700 + 700 * ni.calor) * dop, t, 0.05);
     }
     // turbo: la presión sube con calma y cae deprisa
@@ -387,11 +437,11 @@ export class MotorRico {
   }
   // un estampido: dentro del tubo de escape (el procesador) y su chasquido seco (una ráfaga de ruido)
   petardo(t, fuerza) {
-    const d = this.def.petardeo, v = this.pet[this.iPet ^= 1], gg = v.g.gain, a = fuerza * d.fuerza * 5 * (this.bang ? 0.4 : 1);
+    const d = this.def.petardeo, v = this.pet[this.iPet ^= 1], gg = v.g.gain, bang = this.grabado ? this.bangG : this.bangS, a = fuerza * d.fuerza * 5 * (bang ? 0.4 : 1);
     this.tPet = t;
     v.bp.frequency.setValueAtTime(lerp(d.f[0], d.f[1], this.rnd()), t);
     gg.cancelScheduledValues(t); gg.setValueAtTime(0, t); gg.linearRampToValueAtTime(a, t + 0.0015); gg.setTargetAtTime(0, t + 0.0015, lerp(0.01, 0.028, this.rnd()));
-    if (this.bang) { this.bang.setValueAtTime(clamp(fuerza, 0.15, 1), t); this.bang.setValueAtTime(0, t + 0.012); }
+    if (bang) { bang.setValueAtTime(clamp(fuerza, 0.15, 1), t); bang.setValueAtTime(0, t + 0.012); }
   }
   descarga(t, fuerza) {
     if (t - this.tDescarga < 0.3) return;
@@ -413,10 +463,11 @@ export class MotorRico {
     gg.cancelScheduledValues(t); gg.setValueAtTime(0, t); gg.linearRampToValueAtTime(a * 0.22, t + 0.004); gg.setTargetAtTime(0, t + 0.004, 0.028);
   }
   // (el procesador, además, deja de calcular mientras nadie lo oye)
-  calla(t) { this.p.esp.a(0, t, 0.05); if (this.nw && !this.dormido) { this.dormido = true; this.nw.port.postMessage({ duerme: true }); } }
+  calla(t) { const n = this.grabado ? this.ng : this.nw; this.p.esp.a(0, t, 0.05); if (n && !this.dormido) { this.dormido = true; n.port.postMessage({ duerme: true }); } }
   destruye() {
     for (const n of this.osc) { try { n.stop(); } catch (_) {} try { n.disconnect(); } catch (_) {} }
     if (this.nw) { try { this.nw.port.postMessage({ fin: true }); this.nw.disconnect(); this.vaiW.disconnect(); this.jitW.disconnect(); } catch (_) {} this.nw = null; }
+    if (this.ng) { try { this.ng.port.postMessage({ fin: true }); this.ng.disconnect(); this.vaiG.disconnect(); } catch (_) {} this.ng = null; this.grabado = false; }
     this.pan.nodo.disconnect();
   }
 }
@@ -445,6 +496,7 @@ export class MotorSimple {
     this.nit = envNitro();
     this.e = { gan: 0, pan: 0, doppler: 1, d: 0, frente: 1 };
     this.id = null; this.coche = null; this.visto = 0; this.libre = -9; this.fase = Math.random();
+    this.ng = null; this.pg = null; this.grabado = false; this.gG = null;
   }
   configura(coche) {
     const d = this.def = defDe(coche), T = tablasMotor(this.ctx, coche), spec = carById(coche);
@@ -453,11 +505,31 @@ export class MotorSimple {
     const [f, q, db] = d.formantes[1], [f2, q2, db2] = d.formantes[2];
     this.fm.frequency.value = f; this.fm.Q.value = q; this.fm.gain.value = db;
     this.fm2.frequency.value = f2; this.fm2.Q.value = q2; this.fm2.gain.value = db2;
+    if (this.grabado) { this.grabado = false; this.gG.gain.value = 0; this.fm2.connect(this.lp); if (this.asp) this.asp.connect(this.dep); }
+    this.ponGrano();
     this.reinicia();
+  }
+  // la grabación del coche, si ya está cargada, en lugar del oscilador (que se queda desconectado, sin gastar)
+  ponGrano() {
+    const d = this.def, ctx = this.ctx;
+    if (!d.m || !bancoListo(ctx, this.coche)) return;
+    const def = { ret: d.m.ret * 1.25 };                     // (de lejos, la retención se oye algo más)
+    if (this.ng) this.ng.port.postMessage({ coche: this.coche, def, duerme: false });
+    else {
+      const n = nodoGrano(ctx, this.coche, def, true);
+      if (!n) return;
+      const q = n.parameters;
+      this.ng = n; this.gG = ctx.createGain(); n.connect(this.gG).connect(this.lp);
+      this.pg = { f: new Par(q.get('f'), 10), dop: new Par(q.get('dop'), 1), carga: new Par(q.get('carga'), 0) };
+    }
+    this.gG.gain.value = d.m.lejos; this.grabado = true; this.duerme = false;
+    try { this.fm2.disconnect(this.lp); if (this.asp) this.asp.disconnect(this.dep); } catch (_) {}
   }
   reinicia() { this.marcha = null; this.corte = 0; this.carga = 0; envNitro(this.nit); }
   frame(t, dt, c, oy, lejos) {
     const d = this.def, p = this.p, e = espacial(oy, c.x, c.y, c.z, c.vx, c.vz, lejos, this.e);
+    if (!this.grabado && bancoListo(this.ctx, this.coche)) this.ponGrano();
+    const G = this.grabado;
     const red = c.redline || this.redline, rpm = clamp(c.rpm || this.idle, 300, red * 1.08), rn = rpm / red, gas = clamp(c.gas || 0, 0, 1);
     if (this.marcha !== c.marcha) { if (this.marcha !== null && c.marcha > 0 && this.marcha > 0) this.corte = d.cambio; this.marcha = c.marcha; }
     this.corte = Math.max(0, this.corte - dt);
@@ -466,15 +538,22 @@ export class MotorSimple {
     if (rpm >= red - 50 && gas > 0.35 && (t * F_LIM + this.fase) % 1 < 0.5) obj = 0;       // corte de inyección, a ojo
     this.carga += (obj - this.carga) * Math.min(1, dt * (obj > this.carga ? 28 : 14));
     const L = this.carga, E = sigueNitro(this.nit, c.nitro, dt);
-    p.f.a(rpm / 120 * e.doppler, t, 0.02);
+    if (G) {
+      const g = this.pg;
+      if (this.duerme) { this.duerme = false; this.ng.port.postMessage({ duerme: false }); }
+      g.f.a(rpm / 120 * e.doppler, t, 0.02); g.dop.a(e.doppler, t, 0.02); g.carga.a(L, t, 0.012);
+    } else p.f.a(rpm / 120 * e.doppler, t, 0.02);
     // de lejos llegan menos agudos; con nitro, el motor se abre
-    p.lp.a(lerp(lerp(d.tono[0], d.tono[1], rn), lerp(d.tono[2], d.tono[3], rn), Math.pow(L, 1.4)) * (1 - 0.55 * paso(8, lejos, e.d)) * (1 + 0.35 * E), t, 0.03);
-    p.g.a(d.nivel * this.k * (0.3 + 0.7 * Math.pow(L, 0.8)) * (0.5 + 0.5 * Math.pow(rn, 0.8)) * (1 + 0.15 * E) * e.gan, t, 0.03);
-    p.gN.a(0.45 * E * e.gan, t, 0.015);
+    const T = G ? d.m.tono : d.tono;
+    p.lp.a(lerp(lerp(T[0], T[1], rn), lerp(T[2], T[3], rn), Math.pow(L, 1.4)) * (1 - 0.55 * paso(8, lejos, e.d)) * (1 + 0.35 * E), t, 0.03);
+    p.g.a(d.nivel * (G ? 0.3 * (0.72 + 0.28 * L) : this.k * (0.3 + 0.7 * Math.pow(L, 0.8))) * (0.5 + 0.5 * Math.pow(rn, 0.8)) * (1 + 0.15 * E) * e.gan, t, 0.03);
+    p.gN.a((G ? 0.8 : 0.45) * E * e.gan, t, 0.015);
     this.pan.pan.a(e.pan, t, 0.04);
   }
-  calla(t) { this.p.g.a(0, t, 0.05); this.p.gN.a(0, t, 0.05); }
-  destruye() { try { this.o.stop(); } catch (_) {} this.o.disconnect(); try { this.toma.disconnect(this.bpN); } catch (_) {} try { if (this.asp) this.asp.disconnect(this.dep); } catch (_) {} this.pan.nodo.disconnect(); }
+  calla(t) { this.p.g.a(0, t, 0.05); this.p.gN.a(0, t, 0.05); if (this.grabado && !this.duerme) { this.duerme = true; this.ng.port.postMessage({ duerme: true }); } }
+  destruye() {
+    if (this.ng) { try { this.ng.port.postMessage({ fin: true }); this.ng.disconnect(); } catch (_) {} this.ng = null; this.grabado = false; }
+    try { this.o.stop(); } catch (_) {} this.o.disconnect(); try { this.toma.disconnect(this.bpN); } catch (_) {} try { if (this.asp) this.asp.disconnect(this.dep); } catch (_) {} this.pan.nodo.disconnect(); }
 }
 
 // ---- todos los motores de la carrera ---------------------------------------------------------------------------

@@ -30,3 +30,6 @@ Thumbs.db
 .claude/
 CLAUDE.md
 .mcp.json
+
+# grabaciones originales de sonido (Freesound y demás): solo se sube lo que sale de ellas, en assets/audio
+/sounds/

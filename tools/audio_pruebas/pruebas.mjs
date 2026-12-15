@@ -75,7 +75,8 @@ try {
         console.log(`  ${t.padEnd(7)} ${String(m.rpm).padStart(5)} rpm  explosiones ${m.explosiones} Hz → medido ${m.fMedida} Hz (${m.dbExplosiones} dB)  | energía en armónicos de rpm/120: ${m.enArmonicos} (con +6 %: ${m.enArmonicosMal})  | pico mayor: ${m.mayor} Hz, armónico ${m.ordenMayor}`);
         // (el motor por explosiones deja a propósito algo de energía entre armónicos: es su aspereza. Con la tabla de
         // ondas de antes casi todo caía en el peine, y el umbral era 0,85; lo que importa es que no caiga en el de otro régimen)
-        mira(m.enArmonicos >= 0.75 && m.enArmonicosMal <= 0.35, `${t} a ${m.rpm}: la energía está en los armónicos del ciclo y no en los de otro régimen`);
+        // (un motor grabado lleva más soplido entre armónicos que uno sintetizado: de 0,7 para arriba)
+        mira(m.enArmonicos >= 0.68 && m.enArmonicosMal <= 0.1, `${t} a ${m.rpm}: la energía está en los armónicos del ciclo y no en los de otro régimen`);
         mira(m.fMedida !== null && Math.abs(m.fMedida / m.explosiones - 1) < 0.01 && m.dbExplosiones > -22, `${t} a ${m.rpm}: armónico de las explosiones presente (error ${m.fMedida ? ((m.fMedida / m.explosiones - 1) * 100).toFixed(2) : '?'} %)`);
       }
     }
@@ -200,7 +201,8 @@ try {
     console.log(`  jugador: agudos (5–10 kHz) +${r.agudosDb} dB, graves (35–130 Hz) +${r.gravesDb} dB, nivel total +${r.nivelDb} dB, brillo del motor ${r.brilloMotor[0]} → ${r.brilloMotor[1]} Hz   | entra en ${r.subeMs} ms, sale en ${r.bajaMs} ms, después queda a ${r.despuesDb} dB de como estaba`);
     console.log(`  rival: agudos +${r.rivalAgudosDb} dB, derecha − izquierda ${r.rivalDerMenosIzq} dB, nivel ${r.rivalNivel} dBFS   | sin el campo frente a nitro 0: diferencia ${r.sinCampoIgualQueCero}   | pico ${r.pico}, compresor ${r.comp} dB, limitador ${r.lim} dB`);
     sano(r, 'nitro');
-    mira(r.agudosDb > 8 && r.gravesDb > 3 && r.brilloMotor[1] > r.brilloMotor[0] * 1.08, 'con nitro: soplido agudo, capa grave y motor más abierto');
+    // (el motor grabado ya trae agudos: el soplido asoma menos dB que sobre el sintetizado, con el doble de nivel)
+    mira(r.agudosDb > 6 && r.gravesDb > 3 && r.brilloMotor[1] > r.brilloMotor[0] * 1.08, 'con nitro: soplido agudo, capa grave y motor más abierto');
     mira(r.subeMs !== null && r.subeMs <= 90 && r.bajaMs !== null && r.bajaMs <= 320 && Math.abs(r.despuesDb) < 1.5, 'entra de golpe (≤ 90 ms), sale en un cuarto de segundo (≤ 320 ms) y no deja rastro');
     mira(r.rivalAgudosDb > 4 && r.rivalDerMenosIzq > 3, 'el nitro de un rival se oye, por su lado');
     mira(r.sinCampoIgualQueCero < 1e-6, 'si el campo nitro no viene es como si fuera 0');
@@ -223,7 +225,8 @@ try {
     for (const t of tipos) for (const k of [0.6, 0.9]) {
       const r = resumen.textura[t + '@' + k] = await P('textura', t, k);
       console.log(`  ${t.padEnd(7)} ${String(r.rpm).padStart(5)} rpm  armónicos/ruido ${r.armonicosRuido} dB  variación de un ciclo a otro ${r.variacionCiclo} %  | ${r.rms} dBFS  <150 ${r.graves}  150–600 ${r.cuerpo}  600–2000 ${r.medios}  2000–6000 ${r.presencia}  | en un móvil ${r.movil} dBFS  centroide ${r.centroide} Hz`);
-      mira(r.armonicosRuido >= 4, `${t} a ${r.rpm} rpm: suena a motor, no a ruido (armónicos ${r.armonicosRuido} dB por encima de lo que hay entre ellos)`);
+      // (los sintetizados pasaban de 8; un motor grabado de verdad, con su aire y su mecánica, ronda los 4 o 6)
+      mira(r.armonicosRuido >= 3, `${t} a ${r.rpm} rpm: suena a motor, no a ruido (armónicos ${r.armonicosRuido} dB por encima de lo que hay entre ellos)`);
     }
   }
   if (quiere('coste')) {

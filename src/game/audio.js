@@ -1,4 +1,6 @@
-// Gava Circuit · sonido. Todo se sintetiza con Web Audio: no hay ficheros de audio ni dependencias.
+// Gava Circuit · sonido, con Web Audio y sin dependencias. Los motores, los derrapes y los golpes son grabaciones de coches
+// de verdad (assets/audio, hechas por tools/audio/construye.py; audio/muestras.js las carga después del primer gesto); lo
+// demás —y todo, mientras esas no están o si el navegador no puede con ellas— se sintetiza.
 //
 //   const audio = new Audio(settings);       // no crea el AudioContext todavía (los navegadores lo exigen tras un gesto)
 //   audio.unlock();                          // en el primer gesto del usuario: crea o reanuda el contexto (se puede repetir)
@@ -15,11 +17,12 @@
 //                                                                         └→ calle ──→ │
 //           interfaz, semáforo y avisos ────────────────────────────────────────────→ maestro → compresor → limitador → techo
 //           música ──────────────────────────────────────────────────────────────────→┘
-// Partes: audio/motor.js (motores), audio/entorno.js (neumáticos, viento, golpes), audio/interfaz.js, audio/musica.js,
+// Partes: audio/muestras.js (las grabaciones), audio/motor.js (motores), audio/entorno.js (neumáticos, viento, golpes), audio/interfaz.js, audio/musica.js,
 // audio/lluvia.js (lluvia, neumáticos en mojado y truenos: audio.tiempo(lluvia, mojado), audio.trueno(retardo, fuerza)).
 import { clamp, Par, Comunes, impulsoCalle } from './audio/util.js';
 import { Motores } from './audio/motor.js';
 import { cargaMotor } from './audio/motorWorklet.js';
+import { cargaMuestras } from './audio/muestras.js';
 import { Entorno } from './audio/entorno.js';
 import { Interfaz } from './audio/interfaz.js';
 import { Musica } from './audio/musica.js';
@@ -46,9 +49,10 @@ export class Audio {
     if (opc.contexto) this._monta(opc.contexto);
   }
   get listo() { return !!this.ctx; }
-  // Carga en un contexto el procesador del motor antes de montar nada sobre él (pruebas con OfflineAudioContext).
-  // Resuelve en true si el contexto lo admite; si no, el sonido sale igual, con los osciladores.
-  static prepara(ctx) { return cargaMotor(ctx); }
+  // Carga en un contexto el procesador del motor y las grabaciones antes de montar nada sobre él (pruebas con
+  // OfflineAudioContext). Resuelve en true si el contexto lo admite; si no, el sonido sale igual, con los osciladores.
+  // opc.muestras: false → sin grabaciones: todo sintetizado.
+  static prepara(ctx, opc = {}) { return Promise.all([cargaMotor(ctx), opc.muestras === false ? false : cargaMuestras(ctx)]).then(([a]) => a); }
   _ajuste(k) { const v = this.settings && this.settings.get ? this.settings.get(k) : undefined; return v === undefined || v === null ? DEF[k] : v; }
 
   // En el primer gesto del usuario: crea el contexto (o lo reanuda si estaba parado: por el navegador, o porque se
@@ -56,8 +60,12 @@ export class Audio {
   unlock() {
     if (!this.ctx) return this._crea(true);
     if (!this.fuera && this.ctx.state !== 'running' && this.ctx.resume) this.ctx.resume().catch(() => {});
+    this._grabaciones();
     return true;
   }
+  // Las grabaciones se piden con el primer gesto (no antes: la pantalla de carga tiene bastante con el mapa) y llegan
+  // de una en una; cada voz las toma cuando están.
+  _grabaciones() { if (this.ctx && !this.fuera) cargaMuestras(this.ctx); }
   // Antes del primer gesto, con la pantalla de carga aún delante: crea el contexto y monta toda la mezcla, que es lo
   // que tarda (unos 190 ms con el procesador de un móvil: los ruidos de base y la música, tools/test/fluidez.mjs).
   // El navegador lo deja en pausa hasta que el usuario toque o pulse algo; entonces unlock() o el oyente de gestos de
@@ -72,7 +80,7 @@ export class Audio {
     if (reanuda && ctx.resume) ctx.resume().catch(() => {});          // dentro del gesto, antes de montar nada (iOS)
     this._propio = true;
     // (un navegador viejo al que le falte algo: el juego sigue, sin sonido)
-    try { this._monta(ctx); } catch (e) { console.warn('sin sonido:', e); this.ctx = null; try { ctx.close(); } catch (_) {} return false; }
+    try { this._monta(ctx); if (reanuda) this._grabaciones(); } catch (e) { console.warn('sin sonido:', e); this.ctx = null; try { ctx.close(); } catch (_) {} return false; }
     return true;
   }
 
@@ -126,7 +134,7 @@ export class Audio {
         // tras una interrupción (llamada en el móvil, auriculares…), el siguiente toque lo reanuda
         // (en una pantalla táctil el navegador deja arrancar el sonido al levantar el dedo, en pointerup o touchend,
         // no al tocar: se escucha en la fase de captura para que nada de la interfaz lo retrase)
-        this._gesto = () => { if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); };
+        this._gesto = () => { if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); this._grabaciones(); };
         for (const ev of GESTOS) window.addEventListener(ev, this._gesto, { passive: true, capture: true });
       }
     }

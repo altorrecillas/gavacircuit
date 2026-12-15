@@ -121,13 +121,13 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   El coche gira más que antes: los neumáticos agarran más a poca velocidad (hasta un 42 % en las curvas lentas,
   `GRIP`/`gripK` en `src/game/vehicle.js`) y el volante llega más lejos y más deprisa; los rivales lo saben y frenan
   y trazan con ese agarre (salvo en los pasos estrechos y en los cambios de rasante, donde van con margen).
-- **Sonido de motor por explosiones**: no hay grabaciones; cada motor se sintetiza en un AudioWorklet
-  (`src/game/audio/motorWorklet.js`) explosión a explosión, con el orden de encendido y los colectores de cada uno:
-  cuatro cilindros turbo con el escape abierto (Urbano Uno), V8 de cigüeñal cruzado con sus dos bancadas (Rambla GT),
-  cinco cilindros 1-2-4-5-3 turbo (Garraf RS) y V10 (Marina Hyper). Ruge al pisar a fondo, petardea al soltar, da un
-  golpe de gas al reducir, corta de verdad en la línea roja y suena áspero, no a pitido. El chirrido de los neumáticos
-  cambia a lo largo de un derrape largo (la goma va a tirones y, cuanto más cruzado, más ruge). Si el navegador no
-  tiene AudioWorklet, el motor de antes (osciladores) suena en su lugar.
+- **Motores de verdad**: cada coche suena con grabaciones libres de motores en un banco de potencia, en carga y en
+  retención: cuatro cilindros con el escape abierto (Urbano Uno), V8 de cigüeñal cruzado (Rambla GT), cinco cilindros
+  turbo (Garraf RS) y V10 (Marina Hyper). No son bucles: un AudioWorklet recorre la grabación **por vueltas**, en fase con
+  el ciclo del motor, así que no se oye ni la repetición ni el estirado. Encima van el turbo y su válvula, los
+  petardeos al soltar, el golpe de gas al reducir, el corte en la línea roja y el nitro. También son grabaciones los
+  derrapes (goma que chilla y goma que se arrastra, y otro en tierra), las frenadas al límite, los golpes según su
+  fuerza y contra qué, los cristales y las piezas que saltan. Detalles en «El sonido».
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
 - **Perfil del piloto** (se abre con la ficha del piloto del menú principal): todo se guarda en el dispositivo. Cuenta
   carreras, victorias, podios, kilómetros, tiempo al volante, velocidad máxima, metros derrapando (y el derrape más
@@ -426,7 +426,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.12.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.13.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -541,6 +541,12 @@ dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el 
 `node --import ./tools/test/three-hook.mjs tools/test/derrape.mjs [coche|todos]` prueba el derrape en llano: curvas de
 90° a 60, 90, 120 y 160 km/h sin derrapar, con freno y volante y con freno de mano (que no trompee, que se enderece,
 que derrapando se gire más cerrado que con agarre) y un derrape sostenido de 4 s.
+`node tools/test/audio_motores.mjs [coche …]` renderiza los motores sin altavoces: un recorrido de 18 s por coche
+(ralentí, acelerón, barrido hasta la línea roja, corte, retención, marchas y reducciones), regímenes fijos, un rival que
+pasa, la llegada de las grabaciones a media carrera, el navegador que no sabe decodificarlas, los derrapes y golpes uno a
+uno, y lo que cuesta. Comprueba que no haya chasquidos ni recortes, que las explosiones vayan a rpm × cilindros / 120 y que el
+nivel sea el de antes, y deja `despues_<coche>.wav` y `efectos.wav` en `tools/audio_pruebas/wav/` (con `ANTES=1`, los
+mismos con la síntesis: `antes_<coche>.wav`).
 `node tools/audio_pruebas/pruebas.mjs --puerto=8140` pasa las pruebas del sonido (nivel, tono, textura, chirrido,
 mezcla con la música, coste y compatibilidad) con el juego servido en ese puerto, y deja WAV para escuchar en
 `tools/audio_pruebas/wav/`.
@@ -554,6 +560,31 @@ medalla, logros y su cartel, una contrarreloj, una carrera abandonada y la pági
 copas que se abren, repetir, abandonar, un modo nuevo) y la Copa Can Tintorer entera por los menús con el piloto
 automático: empezar, recargar la página y seguir, repetir una prueba, salir a medias de otra y terminar en el podio.
 Las dos van con el cerrojo de siempre (`flock /tmp/claude-1000/gc-pruebas.lock nice -n 15 …`).
+
+### El sonido
+
+`src/game/audio.js` es la mezcla y lo que usa el resto del juego. Los motores, derrapes y golpes salen de
+`assets/audio/` (31 ficheros, 3,55 MB en total, FLAC mono a 32 kHz, que decodifican todos los navegadores actuales y no
+deja huecos en los bucles). Se piden después del primer gesto, de uno en uno y sin bloquear nada: primero el coche que se
+conduce, luego los efectos y luego los demás coches (`src/game/audio/muestras.js`). Mientras no están, o si no se pueden
+bajar o decodificar, suena la síntesis de antes (motor por explosiones en `motorWorklet.js` y, sin AudioWorklet,
+osciladores), y cuando llegan toman su sitio con un fundido.
+
+- **Cómo se hacen**: `tools/audio/construye.py` genera todo `assets/audio/` a partir de las grabaciones originales, que no
+  están en el repositorio (carpeta `sounds/`, ver «Sonidos»). Sigue las vueltas de cada toma por sus armónicos y fija
+  dónde empieza cada ciclo del motor; quita retumbe, zumbido y ruido que no casa con las vueltas; pasa el motor grabado a
+  los cilindros del coche (a igual frecuencia de explosión); junta varias tomas y micrófonos, en fase, en una subida
+  continua de ralentí a línea roja (a fondo) y una bajada (soltando gas) de 10 a 12 s; ecualiza e iguala. Deja en
+  `sonidos.json` la muestra donde empieza cada ciclo. `--mide` compara las vueltas medidas con las anotadas, `--solo=`
+  rehace una parte y `--wav carpeta` saca las tiras para escucharlas. Necesita numpy y scipy
+  (`PYTHONPATH=/media/alejandro/WDBLACK4T/GavaNite/tools/pylibs`), sox, lame y flac.
+- **Cómo suenan**: `granoWorklet.js` busca en la grabación los ciclos que iban a las vueltas de ahora (± 4,5 %), avanza por
+  ella unas décimas de segundo y salta a otro sitio parecido con un fundido de un ciclo. Funde carga y retención según
+  el gas y corta la inyección en la línea roja. Los rivales llevan la misma grabación con una lectura más barata, y su
+  distancia, paneo y Doppler.
+- **Lo que cuesta** (medido con `audio_motores.mjs`; entre paréntesis, la síntesis de antes): `audio.frame()` 32 µs por
+  fotograma con un coche (32) y 74 con ocho (81). En el hilo del sonido, por cada bloque de 2,67 ms, el coche que se
+  conduce 2,4–3,7 µs (4,2) y cada rival 1,2–1,8. Todo el sonido de 12 s con ocho coches se calcula en 1 497 ms (1 344).
 
 ### La vista interior
 
@@ -619,4 +650,21 @@ ancho libre con cinco cortes por punto del eje, para que la línea de los rivale
 - Ortofoto, relieve y cartografía: **Institut Cartogràfic i Geològic de Catalunya (ICGC)**, CC BY 4.0.
 - Calles y edificios: **© colaboradores de OpenStreetMap**, ODbL.
 - Motor gráfico: [three.js](https://threejs.org), licencia MIT.
-- Coches, sonido y música: hechos para este juego.
+- Coches, interfaz, música y sonidos sintetizados: hechos para este juego.
+
+### Sonidos
+
+Los motores, derrapes, golpes y cristales están hechos con estas grabaciones de [freesound.org](https://freesound.org),
+todas de dominio público (**CC0 1.0**): no obligan a citar, pero gracias. Las originales no se distribuyen aquí; para
+rehacer `assets/audio/` hay que bajarlas a `sounds/`.
+
+| Dónde suena | Grabación | Autor | Licencia |
+| --- | --- | --- | --- |
+| Urbano Uno; Garraf RS al soltar gas | [acceleration-sweep-4062](https://freesound.org/s/162499/), [17 shortsweep distant](https://freesound.org/s/162500/), [17 shortsweep d6](https://freesound.org/s/162501/), [18 medsweep 4062](https://freesound.org/s/162502/), [17 medsweep distant](https://freesound.org/s/162503/), [17 medsweep d6](https://freesound.org/s/162504/), [19 500 distant](https://freesound.org/s/162505/), [19 500 d6](https://freesound.org/s/162506/), [19 500 4062](https://freesound.org/s/162507/), [19 2500 distant](https://freesound.org/s/162508/), [19 2500 d6](https://freesound.org/s/162509/), [19 2500 4062](https://freesound.org/s/162510/), [20 6500 distant](https://freesound.org/s/162511/), [20 6500 d6](https://freesound.org/s/162512/), [20 6500 4062](https://freesound.org/s/162513/), [21 500 distant](https://freesound.org/s/162514/), [21 500 d6](https://freesound.org/s/162515/), [21 500 4062](https://freesound.org/s/162516/), [21 2500 distant](https://freesound.org/s/162517/), [21 2500 d6](https://freesound.org/s/162518/) | chippy569, «The Dyno Sessions: 190E» | CC0 |
+| Rambla GT | [Dr015 dyno run, GM Holden V8 supercharged 951hp](https://freesound.org/s/177184/), [Dynomometer pulls 1700hp](https://freesound.org/s/213665/) | Ears68 | CC0 |
+| Rambla GT, a bajas vueltas | [Mustang 9](https://freesound.org/s/205511/) | vacekh | CC0 |
+| Garraf RS | [Import car revs on chassis dyno with turbo](https://freesound.org/s/496171/) | editboy23 | CC0 |
+| Marina Hyper; ralentí del Rambla GT | [Ferrari 360 Spider engine sound](https://freesound.org/s/241083/) | pritzproductions | CC0 |
+| Marina Hyper, arriba | [F-1 racecar, idle and race start demo](https://freesound.org/s/181187/) | Ears68 | CC0 |
+| Derrapes | [S07 02 3 cars in skid sequentially](https://freesound.org/s/675270/), [S07 01 big optical car skids](https://freesound.org/s/675271/), [S36 12 car in and skids several connected pieces](https://freesound.org/s/675276/), [S36 17 car skid on dirt no engine](https://freesound.org/s/675277/), [S36 15 car skids dirt](https://freesound.org/s/675282/) | craigsmith, «SSE Vintage Vehicles: Cars 2» | CC0 |
+| Golpes, cristales y piezas | [S10 21 pottery fall and breaks several takes](https://freesound.org/s/675897/), [S38 24 big heavy car crash](https://freesound.org/s/675902/), [S37 31 cadillac in skids rear ends car bright](https://freesound.org/s/675903/), [S37 03 car hits two phone booths metal glass](https://freesound.org/s/675911/), [S37 09 car in and around corner with skids hits metal](https://freesound.org/s/675912/), [S37 08 car in breaks hits trash can](https://freesound.org/s/675913/), [S37 10 car in long skid pause crashes](https://freesound.org/s/675915/) | craigsmith, «SSE Vintage Destruction 1» | CC0 |

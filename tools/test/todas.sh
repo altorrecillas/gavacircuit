@@ -3,7 +3,7 @@
 # (para no pisarse con otras pruebas que estén en marcha). Cada una deja su registro en tools/test/registros/ y al
 # final sale un resumen: «bien» si la prueba acabó sin error, «FALLA» si no (con las últimas líneas de su registro).
 #   bash tools/test/todas.sh            todas (unas dos horas con la gráfica por software)
-#   bash tools/test/todas.sh rapidas    solo las de lógica (sin navegador) y las de siempre: flujo, móvil, negro, pwa
+#   bash tools/test/todas.sh rapidas    solo las de lógica (sin navegador) y las de siempre: flujo, móvil, negro, pwa, sonido
 #   SOLO="danos clima" bash tools/test/todas.sh      solo esas
 # Necesita el servidor de desarrollo del juego en el puerto 8140 (y el de Gavá City en el 8151 para la del tráfico).
 cd "$(dirname "$0")/../.." || exit 1
@@ -17,7 +17,7 @@ declare -a NOMBRES=() ESTADOS=() TIEMPOS=()
 prueba() {
   local nombre=$1 tipo=$2; shift 2
   if [ -n "$SOLO" ] && [[ " $SOLO " != *" $nombre "* ]]; then return; fi
-  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil negro pwa " != *" $nombre "* ]]; then return; fi
+  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil negro pwa audio_motores " != *" $nombre "* ]]; then return; fi
   local t0=$SECONDS
   printf '%-22s ' "$nombre"
   if [ "$tipo" = navegador ]; then
@@ -49,6 +49,7 @@ prueba flujo         navegador node tools/test/flujo.mjs
 prueba movil         navegador PANTALLAS=1 node tools/test/movil.mjs movil
 prueba negro         navegador node tools/test/negro.mjs medium
 prueba pwa           navegador node tools/test/pwa.mjs
+prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte
 prueba minimapa      navegador CIRCUITO=cantintorer node tools/test/minimapa.mjs
 prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs

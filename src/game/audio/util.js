@@ -1,5 +1,5 @@
 // Sonido de Gava Circuit · utilidades comunes: números, ruido, curvas y un envoltorio de AudioParam que no repite
-// órdenes. Todo el sonido del juego se sintetiza con Web Audio; aquí no hay nada que cargar de la red.
+// órdenes. Aquí no hay nada que cargar de la red (las grabaciones, en muestras.js).
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;

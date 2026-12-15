@@ -32,9 +32,11 @@ function coche(id, tipo, o = {}) {
 // ---- renderizar una escena: cuadro(audio, t, dt, k, ajustes) se llama `fps` veces por segundo de audio ---------------
 // (con ?tabla en la dirección de la página, o tabla: true, no se carga el motor por explosiones: suenan los osciladores)
 const SOLO_TABLA = new URLSearchParams(location.search).has('tabla');
-async function simula({ dur, sr = 48000, fps = 60, vol, antes, cuadro, tabla = SOLO_TABLA }) {
+// (con ?sintesis o sinMuestras: true, no se cargan las grabaciones: suena la síntesis de respaldo)
+const SIN_MUESTRAS = new URLSearchParams(location.search).has('sintesis');
+async function simula({ dur, sr = 48000, fps = 60, vol, antes, cuadro, tabla = SOLO_TABLA, sinMuestras = SIN_MUESTRAS }) {
   const ctx = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
-  if (!tabla && Audio.prepara) await Audio.prepara(ctx);
+  if (!tabla && Audio.prepara) await Audio.prepara(ctx, { muestras: !sinMuestras });
   const st = ajustes(vol), audio = new Audio(st, { contexto: ctx });
   const dt = 1 / fps, n = Math.floor(dur * fps);
   let gr = 0, grMax = 0, grL = 0, grLMax = 0, nGr = 0;                // cuánto aprietan el compresor y el limitador (dB), cuadro a cuadro
@@ -57,6 +59,19 @@ function nivel(r, a = 0, b = r.dur) {                        // pico, eficaz (dB
   let p = 0, e = 0, nan = 0, alto = 0;
   for (const x of [r.L, r.R]) for (let i = i0; i < i1; i++) { const v = x[i]; if (!(v === v) || !isFinite(v)) { nan++; continue; } const m = Math.abs(v); if (m > p) p = m; if (m > 0.9) alto++; e += v * v; }
   return { pico: +p.toFixed(4), rms: +dB(Math.sqrt(e / (2 * Math.max(1, i1 - i0)))).toFixed(1), nan, alto: alto / (2 * Math.max(1, i1 - i0)) };
+}
+// Chasquidos: un pico suelto en la segunda diferencia, muy por encima de lo que hay alrededor (± 9 ms, sin contar los 4 ms
+// de en medio). En un motor grabado los agudos van a ráfagas, una por explosión: hasta 13 o 14 veces es lo normal.
+function chasquidos(r, veces = 18, minimo = 0.06) {
+  const B = 64, x = r.L, n = Math.floor((x.length - 2) / B), e = new Float64Array(n), p = new Float64Array(n);
+  let salto = 0, raros = 0, tRaro = 0, peor = 0;
+  for (let b = 0; b < n; b++) for (let i = b * B; i < (b + 1) * B; i++) { const d = Math.abs(x[i] - 2 * x[i + 1] + x[i + 2]), s = Math.abs(x[i + 1] - x[i]); e[b] += d * d / B; if (d > p[b]) p[b] = d; if (s > salto) salto = s; }
+  for (let b = 7; b < n - 7; b++) {
+    let l = 0; for (let k = 2; k <= 7; k++) l += e[b - k] + e[b + k];
+    const q = p[b] / (Math.sqrt(l / 12) + 1e-5);
+    if (p[b] > minimo) { if (q > peor) peor = q; if (q > veces) { raros++; tRaro = b * B / r.sr; } }
+  }
+  return { salto, raros, tRaro, peor: +peor.toFixed(1) };
 }
 function fft(re, im) {
   const n = re.length;
@@ -520,8 +535,7 @@ P.pasada = async (tipo, sufijo = '') => {
   const fases = {};
   for (const [n, [a, b]] of Object.entries(FASES)) fases[n] = nivel(r, a, b).rms;
   // chasquidos: mayor salto entre muestras y cuántas segundas diferencias desmedidas
-  let salto = 0, raros = 0;
-  for (const x of [r.L, r.R]) for (let i = 2; i < x.length; i++) { const d = Math.abs(x[i] - x[i - 1]); if (d > salto) salto = d; if (Math.abs(x[i] - 2 * x[i - 1] + x[i - 2]) > 0.35) raros++; }
+  const { salto, raros } = chasquidos(r);
   return { ...nivel(r), fases, acel: reparto(r, 3.1, 11), todo: reparto(r, 0.25, 19), saltoMax: +salto.toFixed(3), raros, comp: r.comp, compMax: r.compMax, lim: r.lim, limMax: r.limMax, ms: Math.round(r.ms) };
 };
 // 16. Textura a régimen fijo y a fondo: cuánta energía cae en los armónicos del ciclo (rpm/120) y cuánta entre ellos.
@@ -554,5 +568,5 @@ P.coste = async () => {
 };
 
 window.P = P;
-window.T = { simula, nivel, espectro, espectroMedio, centroide, banda, picos, coche, ajustes, wav, OY, cuenta, Audio, carById };      // para trastear desde fuera
+window.T = { simula, nivel, chasquidos, espectro, espectroMedio, centroide, banda, picos, coche, ajustes, wav, OY, cuenta, Audio, carById };      // para trastear desde fuera
 window.listo = true;
