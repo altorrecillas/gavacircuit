@@ -118,9 +118,24 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
     a un lado y a otro, y en el HUD sale el cartel **Derrape** con los metros que se llevan cruzados.
   - **Agarre**: el freno solo frena; se derrapa únicamente con el freno de mano (el botón «Derrape» en el móvil).
 
-  El coche gira más que antes: los neumáticos agarran más a poca velocidad (hasta un 42 % en las curvas lentas,
-  `GRIP`/`gripK` en `src/game/vehicle.js`) y el volante llega más lejos y más deprisa; los rivales lo saben y frenan
-  y trazan con ese agarre (salvo en los pasos estrechos y en los cambios de rasante, donde van con margen).
+  Los neumáticos agarran más a poca velocidad (hasta un 42 % en las curvas lentas, `GRIP`/`gripK` en
+  `src/game/vehicle.js`); los rivales lo saben y frenan y trazan con ese agarre (salvo en los pasos estrechos y en los
+  cambios de rasante, donde van con margen). **El coche que se conduce gira todavía más y antes** (`GIRO`), porque los
+  circuitos son calles con esquinas de noventa grados: hasta un 55 % más de agarre lateral en ciudad (un 25 % a más de
+  220 km/h), el gas ya no abre la trazada y el morro va enseguida hacia donde apunta el volante. Una esquina de 90° ocupa
+  entre un 30 y un 50 % menos de calle que antes (a 50 km/h con gas, de 16–23 m a 8–10 m). Con teclas o botones, el
+  volante empieza suave y acelera (`src/game/volante.js`): un toque corrige y mantener pulsado lo lleva a fondo en unas dos
+  décimas. Pruebas: `tools/test/giro.mjs` (cuánto tarda y cuánta calle ocupa girar, por coche y velocidad),
+  `toque.mjs` (lo que se mueve con un toque corto en recta) y `derrape.mjs`.
+- **Modo fácil** (Ajustes › Juego, y en la pantalla de salida): las farolas, los semáforos y los árboles no paran el
+  coche, pasa a través (`veh.facil`, con `omit` en las colisiones del mapa). Edificios, muros, vallas y coches siguen
+  siendo sólidos. Los récords y fantasmas del modo fácil se guardan aparte y no van a la clasificación mundial; en las
+  salas en línea no se aplica. Si se pone o se quita en la pausa, vale al momento. Pruebas: `tools/test/facil.mjs` y
+  `tools/test/ayudas.mjs`.
+- **Ayuda de trazada**, puesta de serie (se quita en Ajustes › Juego o en la salida): la línea ideal en el asfalto, los
+  próximos 150 m. El color depende de la velocidad a la que se va: **verde**, se pasa; **ámbar**, muy justo; **rojo**, hay
+  que frenar (donde empieza el rojo es el punto de frenada). Cuenta con lo que gira el coche del jugador
+  (`Driver.velJugador`) y con el agarre en mojado.
 - **Motores de verdad**: cada coche suena con grabaciones libres de motores en un banco de potencia, en carga y en
   retención: cuatro cilindros con el escape abierto (Urbano Uno), V8 de cigüeñal cruzado (Rambla GT), cinco cilindros
   turbo (Garraf RS) y V10 (Marina Hyper). No son bucles: un AudioWorklet recorre la grabación **por vueltas**, en fase con
@@ -128,7 +143,10 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   petardeos al soltar, el golpe de gas al reducir, el corte en la línea roja y el nitro. También son grabaciones los
   derrapes (goma que chilla y goma que se arrastra, y otro en tierra), las frenadas al límite, los golpes según su
   fuerza y contra qué, los cristales y las piezas que saltan. Detalles en «El sonido».
-- **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
+- **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**. Cuentan las
+  vueltas de contrarreloj que mejoran el récord propio; el reto del día tiene además su propia tabla. Si no hay conexión
+  al acabar la vuelta, queda guardada y se envía sola más tarde, aunque se cierre el juego (`src/game/envios.js`).
+  Prueba de punta a punta con varios pilotos contra el servidor local: `tools/test/clasif.mjs`.
 - **Perfil del piloto** (se abre con la ficha del piloto del menú principal): todo se guarda en el dispositivo. Cuenta
   carreras, victorias, podios, kilómetros, tiempo al volante, velocidad máxima, metros derrapando (y el derrape más
   largo), adelantamientos, vueltas rápidas, récords batidos, nitro y golpes, mientras se corre y sin tocar la carrera
@@ -426,7 +444,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.13.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.14.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.

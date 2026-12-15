@@ -131,4 +131,11 @@ export const ghostStore = {
       db.close(); return v;
     } catch (_) { return null; }
   },
+  async del(circuito, coche) {
+    try {
+      const db = await open();
+      await new Promise((res, rej) => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(this.key(circuito, coche)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      db.close(); return true;
+    } catch (_) { return false; }
+  },
 };

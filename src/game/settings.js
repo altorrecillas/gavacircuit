@@ -6,7 +6,8 @@ const DEF = {
   // conduccion: 'derrape' (tocar el freno girando cruza el coche) o 'agarre' (solo derrapa con el freno de mano)
   musicaCarrera: 0.6,          // cuánto suena la música durante la carrera, respecto a la del menú (0 = sin música en carrera)
   unidades: 'kmh', conduccion: 'derrape', sensibilidad: 1, fov: 0, vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
-  fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: false, flechasCurva: true,
+  fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: true, flechasCurva: true,
+  facil: false,             // modo fácil: farolas y árboles no paran el coche (game/vehicle.js); sus tiempos van aparte
   rivales: 5, dificultad: 1, vueltas: 3, hora: 'tarde', desenfoque: true, resplandor: true,
   clima: 'despejado',       // el tiempo de las carreras (game/clima.js): 'despejado' | 'lluvia' | 'azar'
   danos: 'visual',          // daños de los coches (game/danos.js): 'visual' | 'efecto' (también se notan al conducir) | 'off'
@@ -14,7 +15,13 @@ const DEF = {
 export class Settings {
   constructor() {
     this.v = { ...DEF };
-    try { Object.assign(this.v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+    // valores de serie que han cambiado: quien ya jugaba los tiene guardados como estaban y se los pone esta vez (luego
+    // manda lo que elija). 2: la ayuda de trazada viene puesta
+    if (g) { if (!(g.v >= 2)) g.ayudaTrazada = true; Object.assign(this.v, g); }
+    this.v.v = 2;
+    if (g) this.save();
     this.subs = [];
   }
   get(k) { return this.v[k]; }
@@ -25,8 +32,9 @@ export class Settings {
 // récords locales por circuito y coche: { ms, sectores, fecha }, y el fantasma propio en IndexedDB (game/ghost.js)
 const RKEY = 'gavacircuit.records';
 export const records = {
-  all() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (_) { return {}; } },
-  get(circuito, coche) { const a = this.all(); return a[circuito + '|' + coche] || null; },
-  best(circuito) { const a = this.all(); let b = null; for (const k in a) if (k.startsWith(circuito + '|') && (!b || a[k].ms < b.ms)) b = { ...a[k], coche: k.split('|')[1] }; return b; },
-  set(circuito, coche, rec) { const a = this.all(); a[circuito + '|' + coche] = rec; try { localStorage.setItem(RKEY, JSON.stringify(a)); } catch (_) {} },
+  // (los del modo fácil van aparte: no se comparan con los demás ni salen a la clasificación mundial)
+  all(facil) { try { return JSON.parse(localStorage.getItem(facil ? RKEY + '.facil' : RKEY) || '{}'); } catch (_) { return {}; } },
+  get(circuito, coche, facil) { const a = this.all(facil); return a[circuito + '|' + coche] || null; },
+  best(circuito, facil) { const a = this.all(facil); let b = null; for (const k in a) if (k.startsWith(circuito + '|') && (!b || a[k].ms < b.ms)) b = { ...a[k], coche: k.split('|')[1] }; return b; },
+  set(circuito, coche, rec, facil) { const a = this.all(facil); a[circuito + '|' + coche] = rec; try { localStorage.setItem(facil ? RKEY + '.facil' : RKEY, JSON.stringify(a)); } catch (_) {} },
 };

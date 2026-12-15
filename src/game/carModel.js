@@ -145,6 +145,22 @@ export function tuneMaterial(m, uv) {
 // la sombra de contacto: plano de l × w metros para una huella de medio largo hl y medio ancho hw (esquinas de radio r)
 const BLOB = { hl: 2.2, hw: 0.96, r: 0.45, l: 6.3, w: 3.82, dark: 0.84, in: -0.08, out: 0.8 };
 
+// los modelos traen la matrícula sin coordenadas de textura (todos sus vértices en el mismo punto: salía una placa gris,
+// sin letras). Se ponen aquí: cada placa, de lado a lado y de abajo arriba, al derecho vista desde fuera
+function uvMatricula(g) {
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2);
+  for (const s of [-1, 1]) {
+    let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) { z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); }
+    if (!(z1 > z0 && y1 > y0)) continue;
+    for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) {
+      const k = (p.getZ(i) - z0) / (z1 - z0);
+      uv[i * 2] = s < 0 ? k : 1 - k; uv[i * 2 + 1] = (p.getY(i) - y0) / (y1 - y0);
+    }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
 export async function loadCarLibrary(url = 'assets/models/racecars.glb') {
   // la sombra de contacto bajo el coche: la huella del coche (rectángulo de esquinas redondas) oscura por dentro y que se
   // deshace unos 80 cm hacia fuera. Se calcula en metros sobre un plano de BLOB.l × BLOB.w (ver CarModel) y vale para todos.
@@ -176,6 +192,7 @@ export async function loadCarLibrary(url = 'assets/models/racecars.glb') {
     const seen = new Map();
     for (const o of found) o.traverse((q) => {
       if (!q.isMesh) return;
+      if ((q.material.name || '') === 'plate') uvMatricula(q.geometry);
       const fix = (mat) => { if (!seen.has(mat)) seen.set(mat, tuneMaterial(mat, lib.uv && !!q.geometry.attributes.uv)); return seen.get(mat); };
       q.material = Array.isArray(q.material) ? q.material.map(fix) : fix(q.material);
     });

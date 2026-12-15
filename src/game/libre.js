@@ -63,6 +63,7 @@ export class Libre {
     // el coche
     const veh = this.veh = new Vehicle(spec, ground, st);
     veh.assist = { brake: settings.get('conduccion') !== 'agarre' };
+    veh.facil = !!settings.get('facil');          // (modo fácil: farolas y árboles no paran el coche)
     const me = this.me = { id: 0, veh, name: settings.get('nombre') || 'Piloto', player: true, color: o.color ?? spec.colores[0], coche: spec.id, slot: 0,
       finished: false, laps: [], lap: 1, place: 1, gone: false, best: null, last: null, dist: 0 };
     me.model = new CarModel(spec, me.color, { world }); scene.add(me.model.group);

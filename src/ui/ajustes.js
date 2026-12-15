@@ -22,6 +22,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       filaNombre,
       selector({ etiqueta: 'Unidades', opciones: [{ v: 'kmh', t: 'km/h' }, { v: 'mph', t: 'mph' }], valor: g('unidades'), ciclo: true, alCambiar: pon('unidades') }),
       selector({ etiqueta: 'Cámara', nota: 'También se cambia en carrera con la tecla C', opciones: ui.camaras.map((t, i) => ({ v: i, t })), valor: g('camara') || 0, ciclo: true, alCambiar: pon('camara') }),
+      interruptor({ etiqueta: 'Modo fácil', nota: 'Farolas, semáforos y árboles no te paran: pasas a través. Los tiempos se guardan aparte y no entran en la clasificación mundial. En las salas en línea no se aplica', valor: g('facil'), alCambiar: pon('facil') }),
       selector({ etiqueta: 'Conducción', nota: 'Derrape: toca el freno mientras giras y el coche se cruza. Agarre: solo derrapa con el freno de mano', opciones: [{ v: 'derrape', t: 'Derrape' }, { v: 'agarre', t: 'Agarre' }], valor: g('conduccion') || 'derrape', ciclo: true, alCambiar: pon('conduccion') }),
       selector({ etiqueta: 'Cambio de marchas', opciones: [{ v: 'auto', t: 'Automático' }, { v: 'manual', t: 'Manual' }], valor: g('cambio'), ciclo: true, alCambiar: pon('cambio') }),
       selector({ etiqueta: 'Daños', nota: 'Con efecto, un coche muy golpeado tira hacia un lado y corre un poco menos. Todo se repara al reiniciar', opciones: [{ v: 'visual', t: 'Visuales' }, { v: 'efecto', t: 'Con efecto' }, { v: 'off', t: 'Desactivados' }], valor: g('danos') || 'visual', ciclo: true, alCambiar: pon('danos') }),

@@ -167,6 +167,7 @@ export function pModoSalida(ui, { modo = 'derrape', circuito, coche } = {}) {
   }
   filas.push(selector({ etiqueta: 'Hora del día', opciones: ui.horas, valor: st ? st.get('hora') : ui.horas[0].v, ciclo: true, alCambiar: (v) => { ui.ajuste('hora', v); ui._son('mover'); } }));
   filas.push(selector({ etiqueta: 'Clima', nota: 'Con lluvia los neumáticos agarran menos', opciones: ui.climas, valor: (st && st.get('clima')) || 'despejado', ciclo: true, alCambiar: (v) => { ui.ajuste('clima', v); ui._son('mover'); } }));
+  filas.push(interruptor({ etiqueta: 'Modo fácil', nota: 'Farolas y árboles no te paran: pasas a través', valor: st && st.get('facil'), alCambiar: (v) => { ui.ajuste('facil', v); ui._son('mover'); } }));
   filas.push(interruptor({ etiqueta: 'Ayuda de trazada', nota: 'Pinta en el asfalto la línea ideal y dónde frenar', valor: st && st.get('ayudaTrazada'), alCambiar: (v) => { ui.ajuste('ayudaTrazada', v); ui._son('mover'); } }));
   const jugar = () => {
     ui.emit('jugar', { modo, circuito: c.id, coche: k.id, color, vueltas: vueltasDe(modo, c, rivales + 1), rivales: M.rivales ? rivales : 0, dificultad: dif });

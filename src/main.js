@@ -24,6 +24,7 @@ import { SOLOS } from './game/modos/index.js';   // eliminación, derrape, radar
 import { Backdrop } from './game/backdrop.js';
 import { Clima, HORAS_SOL, resuelveClima } from './game/clima.js';
 import { Post } from './game/post.js';
+import { Envios } from './game/envios.js';
 import { CarEnv } from './game/reflejos.js';
 import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
 import { Sala, SALA_PUBLICA } from './net/sala.js';
@@ -66,11 +67,13 @@ const pistas = new Map();
 const pista = async (id) => pistas.get(id) || (await (await fetch(`src/game/data/pistas/${id}.json`)).json());
 const indice = await (await fetch('src/game/data/circuitos.json')).json();
 const circuitos = indice.circuitos;
+const envios = new Envios({ api, settings, records });        // las vueltas que van a la clasificación mundial
 let ui, audio;
 try {
   if (params.has('sinui')) throw new Error('pedido por ?sinui');
   const { UI } = await import('./ui/ui.js');
   ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION, pwa });
+  ui.envios = envios;
 } catch (e) {
   console.warn('sin interfaz:', e);
   ui = { on: nada, show: nada, loading: (p, m) => { dbg.style.display = ''; dbg.textContent = `${(p * 100) | 0}% ${m || ''}`; }, navegar: nada, resultadoOnline: nada, hud: { frame: nada, cuenta: nada, parcial: nada, aviso: (t) => console.log('[aviso]', t) }, pantalla: '' };
@@ -112,7 +115,7 @@ world.post = post;
 const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin });
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
-const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, circuitos, pistas };
+const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas };
 // el tiempo (game/clima.js): la hora y el clima de los ajustes en los menús, los de cada prueba en carrera
 const clima = g.clima = new Clima(g);
 const climaMenu = (instantaneo) => { const c = settings.get('clima') || 'despejado'; clima.pon({ hora: settings.get('hora'), clima: c === 'azar' ? clima.clima : c }, instantaneo); };
@@ -205,6 +208,7 @@ ui.on('ajuste', ({ clave, valor }) => {
   else if (clave === 'hora') clima.pon({ hora: valor });
   else if (clave === 'clima') { if (state !== 'juego' && state !== 'resultado' && state !== 'repeticion') clima.pon({ clima: valor }); }   // (en carrera, para la siguiente)
   else if (clave === 'ayudaTrazada' && session && session.view) session.view.setLine(valor ? session.auto : null);
+  else if (clave === 'facil' && session && session.veh) { if (session.ponFacil) session.ponFacil(!!valor); else session.veh.facil = !!valor; }
   else if (clave === 'flechasCurva' && session && session.flechas) session.flechas.visible = !!valor;
   else if (clave === 'inclinar') input.enableTilt(!!valor);
   else if (clave === 'conduccion') { if (session) session.veh.assist = { brake: valor !== 'agarre' }; }
@@ -227,7 +231,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'repeticion' && replay && !replay.pausa) replay.accion('pausa');
 });
 
+// lo que quedó sin enviar a la clasificación (sin conexión, o el juego cerrado a medias): sale en los menús
+const mandaPendientes = () => envios.repasa(circuitos).then(() => { if (envios.pendientes) return envios.vacia().then((n) => { if (n) ui.resumen?.(true); }); }).catch((e) => console.warn('[clasificación]', e));
 function toMenu(datos) {
+  if (envios.pendientes) mandaPendientes();
   paraRepeticion();
   if (session) { session.dispose(); session = null; }
   fx.clear();
@@ -483,3 +490,4 @@ function frame(now) {
 // antes del primer fotograma, con la pantalla de carga delante: los sombreadores de la escena (world.compila)
 await world.compila();
 requestAnimationFrame(frame);
+setTimeout(mandaPendientes, 4000);

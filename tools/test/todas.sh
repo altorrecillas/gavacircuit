@@ -21,9 +21,9 @@ prueba() {
   local t0=$SECONDS
   printf '%-22s ' "$nombre"
   if [ "$tipo" = navegador ]; then
-    timeout 3600 flock "$CERROJO" nice -n 15 env "$@" > "$LOG/$nombre.log" 2>&1
+    timeout 3600 flock "$CERROJO" nice -n 15 env -u SOLO "$@" > "$LOG/$nombre.log" 2>&1
   else
-    timeout 3600 nice -n 15 env "$@" > "$LOG/$nombre.log" 2>&1
+    timeout 3600 nice -n 15 env -u SOLO "$@" > "$LOG/$nombre.log" 2>&1
   fi
   local r=$? s=bien
   # (algunas pruebas no cambian el código de salida: también cuenta un «FALLA» o «N fallos» en su registro, o errores
@@ -37,6 +37,9 @@ MODO=$1
 echo "Gava Circuit · pruebas ($(date '+%d/%m/%Y %H:%M'))"
 # sin navegador
 prueba fisica        logica    node $HOOK tools/test/fisica.mjs
+prueba derrape       logica    node $HOOK tools/test/derrape.mjs
+prueba giro          logica    CHIVATO=1 node $HOOK tools/test/giro.mjs
+prueba facil         logica    node $HOOK tools/test/facil.mjs
 prueba vuelta        logica    node $HOOK tools/test/vuelta.mjs cantintorer todos
 prueba atascos       logica    node $HOOK tools/test/atascos.mjs todos
 prueba modos_logica  logica    node $HOOK tools/test/modos_logica.mjs
@@ -51,6 +54,8 @@ prueba negro         navegador node tools/test/negro.mjs medium
 prueba pwa           navegador node tools/test/pwa.mjs
 prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte
+prueba ayudas        navegador node tools/test/ayudas.mjs
+prueba luna          navegador node tools/test/luna.mjs
 prueba minimapa      navegador CIRCUITO=cantintorer node tools/test/minimapa.mjs
 prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs
 prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
@@ -63,6 +68,8 @@ prueba modos         navegador node tools/test/modos.mjs
 prueba libre         navegador node tools/test/libre.mjs
 prueba libre_movil   navegador MOVIL=1 node tools/test/libre.mjs
 prueba capturas      navegador node tools/ui_capturas.mjs --base=http://127.0.0.1:8140
+# (clasif necesita además el servidor LOCAL de clasificaciones en el 8788: npm --prefix server run dev)
+if curl -s -o /dev/null http://127.0.0.1:8788/api/salud; then prueba clasif navegador node tools/test/clasif.mjs; fi
 prueba trafico_mapa  navegador node "$GAVANITE/tools/review/trafico/trafico.mjs" "$GAVANITE/tools/review/trafico/capturas"
 
 echo

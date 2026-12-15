@@ -5,6 +5,8 @@
 //   volver a la pista  R / Y      cámara  C / X      mirar atrás  B / botón B      pausa  Esc o P / Start
 //   girar la cabeza (vista interior)  Q E / palanca derecha
 // Las teclas se pueden cambiar en Ajustes (se guardan en el navegador).
+import { rampaVolante } from './volante.js';
+
 const DEF_KEYS = {
   gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   hand: ['Space'], nitro: ['ShiftLeft', 'KeyN'], reset: ['KeyR'], camera: ['KeyC'], back: ['KeyB'], pause: ['Escape', 'KeyP'], horn: ['KeyH'],
@@ -103,9 +105,7 @@ export class Input {
     const l = this._down('left') || this.touch.left, r = this._down('right') || this.touch.right;
     const tgt = (r ? 1 : 0) - (l ? 1 : 0);
     const sens = this.settings.get('sensibilidad');
-    const fast = clamp(Math.abs(speed) / 60, 0, 1);
-    const rate = (tgt === 0 ? 6.5 : Math.sign(tgt) !== Math.sign(this.steer) && this.steer !== 0 ? 9 : 4.6 - 1.6 * fast) * sens;
-    this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
+    this.steer = rampaVolante(this.steer, tgt, speed, sens, dt);
     out.steer = this.steer;
     out.throttle = this._down('gas') || this.touch.gas ? 1 : 0;
     out.brake = this._down('brake') || this.touch.brake ? 1 : 0;

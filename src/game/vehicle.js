@@ -9,7 +9,7 @@
 // Marco del coche: +X delante, +Y arriba, +Z derecha (como los modelos .glb). En el mapa, un rumbo h mira a
 // (cos h, sin h) en (x, z): es un giro de −h alrededor de Y.
 import * as THREE from 'three';
-import { contacts, boxBox } from '../world/collision.js';
+import { contacts, boxBox, CIR } from '../world/collision.js';
 import { SURF } from '../world/ground.js';
 
 export const STEP = 1 / 120;
@@ -31,7 +31,20 @@ export function gripK(v) { const t = clamp((v - GRIP.v0) / (GRIP.v1 - GRIP.v0), 
 //   que tira el coche hacia ese ángulo · kick: empujón de guiñada al entrar (rad/s², durante kickT s) · cent: ayuda
 //   centrípeta sin volante y con él a fondo (g) · keep: empuje que compensa lo que frena deslizar (m/s² con gas) ·
 //   rMin: radio más cerrado que deja trazar la ayuda (m) · armT: lo que hay que sostener freno y volante para que entre (s)
-export const DRIFT = { vMin: 9, vBrake: 13, rear: 0.64, front: 1.08, ang: [0.27, 0.27], kp: 11, kd: 4.2, kick: 4.2, kickT: 0.24, cent: [0.4, 0.9], keep: 0.5, rMin: 9, armT: 0.09 };
+export const DRIFT = { vMin: 9, vBrake: 13, rear: 0.64, front: 1.08, ang: [0.27, 0.27], kp: 11, kd: 4.2, kick: 4.2, kickT: 0.24, cent: [0.3, 1.5], keep: 0.5, rMin: 7, armT: 0.09 };
+// Giro del coche del jugador (veh.assist): los circuitos son calles, con esquinas de noventa grados, y casi siempre se
+// conduce con teclas o con el dedo, a todo o nada y con el gas pisado. Las ruedas agarran de lado bastante más que las de
+// los rivales (a velocidad de calle, algo menos según se va más rápido), el gas apenas abre la trazada y el morro va
+// enseguida hacia donde apunta el volante. Derrapando (DRIFT) no hay agarre de más: lo que cierra la curva es la ayuda del
+// derrape. Se mide con tools/test/giro.mjs, toque.mjs y derrape.mjs (y lo que puntúa derrapar, con modos_logica.mjs).
+//   lado: agarre lateral de más, por debajo de v0 y por encima de v1 (m/s) · gas: lo que se come el gas (o el freno) del
+//   agarre lateral, respecto a lo normal · morro: lo deprisa que el coche coge el giro que piden las ruedas (1/s) ·
+//   dir: lo deprisa que giran las ruedas delanteras, respecto a lo normal
+export const GIRO = { lado: [0.55, 0.25], v0: 22, v1: 62, gas: 0.35, morro: 7, dir: 2 };
+export const giroK = (v) => { const t = clamp((v - GIRO.v0) / (GIRO.v1 - GIRO.v0), 0, 1); return 1 + lerp(GIRO.lado[0], GIRO.lado[1], t * t * (3 - 2 * t)); };
+// Modo fácil (veh.facil): los árboles y los postes (farolas, semáforos) no paran el coche, pasa a través. Lo demás
+// (edificios, muros, vallas, coches) sigue siendo sólido.
+export const SIN_POSTES = 1 << CIR.TREE | 1 << CIR.POLE;
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const V = () => new THREE.Vector3();
 const _f = V(), _r = V(), _u = V(), _d = V(), _n = V(), _hp = V(), _c = V(), _vc = V(), _fw = V(), _sw = V(), _F = V(), _T = V(), _a = V(), _b = V(), _arm = V(), _pn = V();
@@ -190,7 +203,8 @@ export class Vehicle {
 
     // ---- dirección: cuanto más rápido, menos giro (lo justo para pasar algo del pico de agarre), más el contravolante.
     // El jugador llega hasta el pico de agarre de las ruedas delanteras; los rivales se quedan un poco antes.
-    const amax = s.tyre.mu * gk * G * 1.1;
+    const gi = as ? 1 + (giroK(vAbs) - 1) * (1 - D) : 1;      // (el giro de más del jugador)
+    const amax = s.tyre.mu * gk * gi * G * 1.1;
     let lim = Math.atan(s.wb * amax / Math.max(vAbs, 5) ** 2) * (as ? 1.5 : 1.35) + (as ? 0.135 : 0.085);
     lim = Math.min(s.steer.lock, lim + Math.abs(this.slipAngle) * 0.9);
     // (un piloto automático manda el ángulo: ctl.angle, en radianes, positivo a la derecha)
@@ -204,7 +218,7 @@ export class Vehicle {
       const u = clamp((driftGoal - cross) * 1.15, -0.22, 0.26);
       target += (clamp(-cross + u, -s.steer.lock, s.steer.lock) - target) * D;
     }
-    const rate = s.steer.rate * (as ? 1.3 + 1.5 * D : 1) * dt;
+    const rate = s.steer.rate * (as ? Math.max(GIRO.dir, 1.3 + 1.5 * D) : 1) * dt;
     this.steerAngle += clamp(target - this.steerAngle, -rate, rate);
     this.steer = this.steerAngle / s.steer.lock;
 
@@ -314,7 +328,7 @@ export class Vehicle {
       let mu = s.tyre.mu * gk * this.gripMul * (surf === SURF.OFFROAD ? s.tyre.offroad : surf === SURF.SIDEWALK ? 0.94 : surf === SURF.PLATFORM ? 0.97 : 1) * (w.front ? 1 : s.tyre.rear);
       mu *= clamp(1 - s.tyre.loadSens * (w.load / w.load0 - 1), 0.7, 1.15);
       const Fmax = mu * w.load;
-      const FmaxLat = D > 0 ? Fmax * (1 + ((w.front ? DRIFT.front : DRIFT.rear) - 1) * D) : Fmax;      // derrapando, la trasera suelta
+      const FmaxLat = Fmax * gi * (D > 0 ? 1 + ((w.front ? DRIFT.front : DRIFT.rear) - 1) * D : 1);      // derrapando, la trasera suelta
       const mw = w.load / G;                                        // masa que carga la rueda (para no pasarse)
       // ---- longitudinal
       let Fx = driveTotal * share / w.r;
@@ -338,7 +352,7 @@ export class Vehicle {
       // ---- elipse de adherencia: lo que se gasta en traccionar o frenar se quita del lateral
       if (Math.abs(Fx) > Fmax) Fx = Math.sign(Fx) * Fmax;
       const used = Math.min(1, Math.abs(Fx) / (Fmax + 1e-6));
-      let lat = Math.sqrt(Math.max(0, 1 - used * used * s.tyre.couple));
+      let lat = Math.sqrt(Math.max(0, 1 - used * used * s.tyre.couple * (as ? lerp(GIRO.gas, 1, D) : 1)));
       if (locked) lat = Math.min(lat, s.tyre.lockLat);
       Fy *= lat;
       w.fx = Fx; w.fy = Fy;
@@ -394,8 +408,13 @@ export class Vehicle {
         _F.x += this.vel.x / vAbs * m * keep; _F.z += this.vel.z / vAbs * m * keep;
       }
     }
+    if (as && ground >= 2 && vF > 3 && !handLock && D < 1) {
+      // el morro va a por el giro que piden las ruedas, hasta donde da el agarre (y al soltar el volante, se endereza)
+      const pide = clamp(vF * Math.tan(this.steerAngle) / s.wb, -amax * this.gripMul / vAbs, amax * this.gripMul / vAbs);
+      _T.addScaledVector(_u, -this.I.y * clamp(GIRO.morro * (pide + this.ang.dot(_u)), -9, 9) * (1 - D) * Math.min(1, (vF - 3) / 3));
+    }
     if (s.esc && ground >= 2 && vAbs > 8 && !this.handbrake && D < 0.05) {
-      const yaw = this.ang.dot(_u), lim = 1.2 * s.tyre.mu * gk * G / vAbs, ex = Math.abs(yaw) - lim;
+      const yaw = this.ang.dot(_u), lim = 1.2 * s.tyre.mu * gk * gi * G / vAbs, ex = Math.abs(yaw) - lim;
       if (ex > 0) _T.addScaledVector(_u, -Math.sign(yaw) * ex * this.I.y * 9 * s.esc);
     }
     // ---- en el aire o muy inclinado: una mano que lo endereza (nadie quiere acabar la carrera boca abajo)
@@ -445,7 +464,7 @@ export class Vehicle {
     const ox = -s.cgX;
     // lo que queda a la altura de la carrocería: un murete de 25 cm se pisa, un voladizo se pasa por debajo
     const y0 = this.pos.y - s.cgH;
-    const C = contacts(this.statics, this.pos.x + fx * ox, this.pos.z + fz * ox, fx, fz, s.hl, s.hw, y0 + 0.3, y0 + 1.25);
+    const C = contacts(this.statics, this.pos.x + fx * ox, this.pos.z + fz * ox, fx, fz, s.hl, s.hw, y0 + 0.3, y0 + 1.25, false, this.facil ? SIN_POSTES : 0);
     if (!C.n) return;
     const m = s.mass, Iy = this.I.y;
     for (let i = 0; i < C.n; i++) {

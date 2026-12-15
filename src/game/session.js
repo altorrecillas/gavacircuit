@@ -15,7 +15,6 @@ import { Q } from '../core/quality.js';
 import { carById } from './cars.js';
 import { Recorder, GhostPlay, sampleOf, ghostStore } from './ghost.js';
 import { Grabadora, HZ } from './repeticion.js';
-import { VERSION, FISICA } from './config.js';
 import { montarExtras, llamar } from './extras.js';
 
 const HOLD = { throttle: 0, brake: 1, steer: 0, hold: true };
@@ -31,6 +30,7 @@ export class Session {
     this.g = g; this.o = o;
     this.mode = o.modo === 'contrarreloj' ? 'contrarreloj' : 'carrera';
     this.online = o.modo === 'online';
+    this.facil = !this.online && !!g.settings.get('facil');     // modo fácil (en línea no: todos con los mismos obstáculos)
     this.track = new Track(o.pista);
     this.spec = carById(o.coche);
     this.state = 'montando';       // montando → previa → cuenta → carrera → fin
@@ -97,6 +97,7 @@ export class Session {
     const veh = this.veh = new Vehicle(spec, ground, st);
     // el coche que se conduce lleva el derrape asistido (game/vehicle.js); con conducción «Agarre», solo con el freno de mano
     veh.assist = { brake: settings.get('conduccion') !== 'agarre' };
+    veh.facil = this.facil;                       // (modo fácil: farolas y árboles no paran el coche)
     this.derrapeM = 0; this.derrapeT = 0;
     const me = this.me = race.add(veh, { name: settings.get('nombre') || 'Piloto', player: true, color: o.color, coche: spec.id, slot: this.online ? (o.slot || 0) : nRiv });
     me.model = new CarModel(spec, o.color, { world }); scene.add(me.model.group);
@@ -113,7 +114,7 @@ export class Session {
     this.flechas.visible = settings.get('flechasCurva') !== false;
     this.view.group.add(this.flechas.group);
     // referencias: el récord propio guardado y sus parciales
-    const rec = g.records.get(track.id, spec.id);
+    const rec = g.records.get(track.id, spec.id, this.facil);
     this.record = rec ? { ...rec } : null;
     this.recordAtStart = rec ? rec.ms : null;
     this.pace = new Float32Array(Math.ceil(track.length / 10) + 8); this.paceK = 0; this.lapDist0 = 0;
@@ -131,6 +132,20 @@ export class Session {
     return this;
   }
 
+  // el interruptor «Modo fácil» cambiado desde la pausa. Al ponerlo, la vuelta en curso y las siguientes ya son del modo
+  // fácil (van con sus récords, aparte); al quitarlo, el coche vuelve a chocar enseguida, pero los tiempos siguen aparte
+  // hasta reiniciar, porque en esta salida ya se ha corrido con ventaja
+  ponFacil(v) {
+    if (this.online) return;
+    this.veh.facil = v;
+    if (v && !this.facil) {
+      this.facil = true;
+      const r = this.g.records.get(this.track.id, this.spec.id, true);
+      this.record = r ? { ...r } : null; this.recordAtStart = r ? r.ms : null;
+      this.refSectors = r && r.sectores ? r.sectores.slice() : null;
+    } else if (!v && this.facil && this.mode === 'contrarreloj') this.g.ui.hud.aviso('Reinicia para que tus tiempos cuenten en la clasificación', 'info');
+  }
+
   async _loadGhosts() {
     const { g, track, spec } = this, { settings, scene, api } = g;
     const add = (bytes, info, tint) => {
@@ -144,7 +159,7 @@ export class Session {
       this.ghosts.push(gh);
       return gh;
     };
-    const own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id) : null;
+    const own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id + (this.facil ? '|facil' : '')) : null;
     if (own && own.bytes) {
       const gh = add(own.bytes, { coche: spec.id, nombre: 'Tu mejor vuelta', propio: true });
       if (gh) this.bestPace = { table: gh.play.pace(track), ms: gh.play.ms };
@@ -255,7 +270,7 @@ export class Session {
         if (old === null || ev.ms < old) {
           this.record = { ms: ev.ms, sectores: ev.sectors, fecha: Date.now() };
           this.refSectors = ev.sectors.slice();
-          if (this.mode === 'contrarreloj') g.records.set(this.track.id, this.spec.id, this.record);
+          if (this.mode === 'contrarreloj') g.records.set(this.track.id, this.spec.id, this.record, this.facil);
           this.newRecord = true;
           ui.hud.aviso(old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
         } else {
@@ -277,10 +292,9 @@ export class Session {
   // la vuelta grabada ya tiene todas sus muestras: se guarda como fantasma propio y se manda al servidor
   async _ghostDone(rec) {
     const { g, track, spec } = this, ev = rec.lap;
-    const isRecord = this.record && this.record.ms === ev.ms;
-    if (!isRecord) return;
-    const bytes = rec.bytes();
-    ghostStore.put(track.id, spec.id, bytes, { ms: ev.ms, fecha: Date.now() });
+    const isRecord = this.record && this.record.ms === ev.ms, bytes = rec.bytes();
+    if (!isRecord) { if (this.o.reto) this._envia(ev, bytes, false); return; }
+    ghostStore.put(track.id, spec.id + (this.facil ? '|facil' : ''), bytes, { ms: ev.ms, fecha: Date.now() });
     // el fantasma propio pasa a ser esta vuelta
     const own = this.ghosts.find((x) => x.info.propio);
     if (own) own.play = new GhostPlay(bytes, own.info);
@@ -288,17 +302,43 @@ export class Session {
       const model = new CarModel(spec, 0xffffff, { ghost: true }); model.group.visible = false; g.scene.add(model.group);
       this.ghosts.push({ play: new GhostPlay(bytes, { coche: spec.id, propio: true }), model, info: { coche: spec.id, propio: true }, alpha: 1 });
     }
-    if (!g.api || this.online) return;
-    this.onlineState = { estado: 'enviando' };
-    g.ui.resultadoOnline(this.onlineState);
-    const r = await g.api.enviarTiempo({ circuito: track.id, coche: spec.id, nombre: g.settings.get('nombre') || 'Piloto', ms: ev.ms, sectores: ev.sectors, version: VERSION + '-' + FISICA, fantasma: bytes });
-    if (this.disposed) return;
-    if (!r) this.onlineState = { estado: 'sin_conexion' };
-    else if (r.aceptado) {
-      this.onlineState = { estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora };
-      if (r.puesto && this.state !== 'fin') g.ui.hud.aviso(r.puesto === 1 ? '¡Récord del mundo!' : `Clasificación mundial: ${r.puesto}.º de ${r.total}`, r.puesto <= 3 ? 'record' : 'info');
-    } else this.onlineState = { estado: 'rechazado', error: r.error, detalle: r.detalle };
-    g.ui.resultadoOnline(this.onlineState);
+    this._envia(ev, bytes, true);
+  }
+
+  // una vuelta a las clasificaciones del servidor (game/envios.js): la del circuito, si es récord propio, y la del reto
+  // de hoy, si se está corriendo y es la mejor de este piloto en él
+  async _envia(ev, bytes, isRecord) {
+    const { g, track, spec } = this, { envios, ui } = g, reto = this.o.reto;
+    if (!envios || this.online || this.facil) return;
+    const a = [];
+    if (isRecord) a.push(track.id);
+    if (reto && reto.id && envios.mejoraReto(reto.id, ev.ms)) a.push(reto.id);
+    for (const destino of a) {
+      const esReto = destino !== track.id, pon = (o) => { this.onlineState = { ...o, reto: esReto }; if (!this.disposed) ui.resultadoOnline(this.onlineState); };
+      pon({ estado: 'enviando' });
+      const r = await envios.manda({ destino, circuito: track.id, coche: spec.id, ms: ev.ms, sectores: ev.sectors }, bytes);
+      if (!r) pon({ estado: 'pendiente' });
+      else if (r.aceptado) {
+        pon({ estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora });
+        if (r.puesto && !this.disposed && this.state !== 'fin') ui.hud.aviso(r.puesto === 1 ? (esReto ? '¡Mejor tiempo del reto de hoy!' : '¡Récord del mundo!') : `${esReto ? 'Reto de hoy' : 'Clasificación mundial'}: ${r.puesto}.º de ${r.total}`, r.puesto <= 3 ? 'record' : 'info');
+      } else pon({ estado: 'rechazado', error: r.error, detalle: r.detalle });
+    }
+  }
+
+  // en los resultados, cuando en esta sesión no se ha enviado nada: por qué, y el puesto que ya se tenía
+  _puestoActual() {
+    const { g, track } = this, reto = this.o.reto;
+    if (this.facil) return { estado: 'facil' };
+    if (!this.me.best) return { estado: 'sin_vuelta' };
+    if (g.api && !this._consulta) {
+      this._consulta = true;
+      g.api.cerca(reto && reto.id ? reto.id : track.id).then((r) => {
+        if (this.disposed || (this.onlineState && this.onlineState.estado !== 'consultando')) return;
+        this.onlineState = !r ? { estado: 'sin_conexion' } : r.puesto ? { estado: 'aceptado', puesto: r.puesto, total: r.total, mejora: false, reto: !!reto } : { estado: 'sin_mejora' };
+        g.ui.resultadoOnline(this.onlineState);
+      });
+    }
+    return { estado: 'consultando' };
   }
 
   // el jugador pide volver a la pista
@@ -358,6 +398,8 @@ export class Session {
       }
     }
     if (this.flechas) this.flechas.update(this.t, me.s);
+    this.view.lineVel.value = Math.abs(me.veh.speed) / Math.sqrt(me.veh.gripMul || 1);     // (los colores de la trazada: si a esta velocidad se pasa; en mojado, menos)
+    this.view.lineS.value = me.s;
     // golpes del jugador: chispas, ruido, cámara y vibración
     let scrape = 0;
     for (const im of veh.impacts) {
@@ -480,7 +522,7 @@ export class Session {
       modo: o.modo, circuito: o.circuito, coche: o.coche, total: me.finished ? me.total : me.laps.reduce((a, b) => a + b, 0),
       mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
       record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
-      puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: tt ? (this.onlineState || { estado: me.best ? 'sin_conexion' : 'sin_conexion' }) : null,
+      puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: tt ? (this.onlineState || this._puestoActual()) : null,
     };
     llamar(this.extras, 'resultados', r);
     return r;

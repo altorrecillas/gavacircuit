@@ -1,6 +1,6 @@
 // Cliente del servidor de clasificaciones y vueltas fantasma de Gavá Circuit (carpeta server/).
 // Módulo ES sin dependencias. Ninguna llamada lanza errores: si el servidor no responde en
-// 6 segundos (o no hay red) devuelven null, y el juego sigue funcionando sin conexión.
+// 6 segundos, 24 al enviar una vuelta (o no hay red) devuelven null, y el juego sigue funcionando sin conexión.
 //
 //   import * as api from './net/api.js';
 //   const yo = api.identidad();                              // { jugador, clave }, se crea una vez
@@ -37,9 +37,9 @@ export function configurar({ base: nueva, espera: ms } = {}) {
 
 // Hace la petición y lee la respuesta con `leer(respuesta)`, todo dentro del plazo.
 // Devuelve null si no hay red, se pasa el plazo o la respuesta no se entiende.
-async function pedir(ruta, opciones, leer) {
+async function pedir(ruta, opciones, leer, plazo = espera) {
   const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), espera);
+  const reloj = setTimeout(() => control.abort(), plazo);
   try {
     const respuesta = await fetch(base + ruta, { ...opciones, signal: control.signal });
     return await leer(respuesta);
@@ -120,7 +120,7 @@ export function enviarTiempo(tiempo) {
   return pedir('/api/tiempo', { method: 'POST', body: cuerpo }, async (r) => {
     const datos = await r.json();
     return r.ok ? datos : { ...datos, aceptado: false, error: datos.error || 'error', detalle: datos.detalle || '', estado: r.status };
-  });
+  }, espera * 4);          // (la vuelta grabada ocupa hasta 60 kB: con mala cobertura tarda más que una consulta)
 }
 
 // ---------------------------------------------------------------- identidad

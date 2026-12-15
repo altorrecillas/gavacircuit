@@ -14,7 +14,8 @@ const CONSEJOS = [
   'El freno de mano ayuda a girar en las horquillas… y a perder la vuelta si te pasas.',
   'Mira el minimapa: las curvas que vienen se ven antes ahí que en el parabrisas.',
   'En las rotondas, entra por fuera, toca el interior y deja correr el coche a la salida.',
-  'Las clasificaciones mundiales guardan tu mejor vuelta en cada circuito.',
+  'Las clasificaciones mundiales guardan tu mejor vuelta de contrarreloj en cada circuito.',
+  '¿Te chocas mucho? En Ajustes, el modo fácil quita de en medio farolas y árboles.',
 ];
 
 export function pCarga(ui, datos) {

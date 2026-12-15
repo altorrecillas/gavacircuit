@@ -236,7 +236,9 @@ function cabinado(m, U, reflejo = 1) {
     sh.fragmentShader = `varying vec2 vCabCielo;\nvarying vec3 vCabS;\nuniform vec4 uCabTex;\nuniform vec4 uCabAmb;\nuniform vec4 uCabEnv;\nuniform sampler2D uCabMap;
 // cuánta luz ambiente llega a este punto: lo horneado (cuánto cielo ve, con sus rebotes), levantado en lo oscuro y con
 // techo en lo claro, como lo ve un ojo hecho a la penumbra del coche
-float cabAmb() { return uCabAmb.x + uCabAmb.w * ( 1.0 - exp( -3.7 * pow( vCabCielo.x, 0.4 ) ) ); }
+// (en el borde de una pieza el suavizado MSAA evalúa el punto un poco por fuera del triángulo y lo horneado sale algo
+// negativo: pow() de un negativo no es un número, y se veía un punto negro con un halo blanco a través de la luna)
+float cabAmb() { return uCabAmb.x + uCabAmb.w * ( 1.0 - exp( -3.7 * pow( clamp( vCabCielo.x, 1e-5, 1.0 ), 0.4 ) ) ); }
 float cabSombra( float nl ) {
 	if ( uCabTex.z < 0.5 ) return smoothstep( 0.1, 0.6, vCabCielo.y );
 	vec2 uv = vCabS.xy * 0.5 + 0.5;
@@ -266,7 +268,7 @@ float cabSombra( float nl ) {
 	// sin el reflejo de la calle (calidad media y baja) el mapa de entorno es el cielo solo, varias veces más claro y
 	// con el sol dentro: ahí la luz ambiente de la cabina es un nivel fijo, a juego con el día
 	iblIrradiance = ( uCabEnv.w > 0.5 ? uCabEnv.rgb : iblIrradiance ) * cabAmb() * uCabAmb.y;
-	float cabR = mix( uCabAmb.z, 1.0, vCabCielo.y ) * uCabAmb.y * ${reflejo.toFixed(3)} * ( uCabEnv.w > 0.5 ? 0.3 : 1.0 );
+	float cabR = mix( uCabAmb.z, 1.0, clamp( vCabCielo.y, 0.0, 1.0 ) ) * uCabAmb.y * ${reflejo.toFixed(3)} * ( uCabEnv.w > 0.5 ? 0.3 : 1.0 );
 	radiance *= cabR; clearcoatRadiance *= cabR;
 }
 #include <lights_fragment_end>`);

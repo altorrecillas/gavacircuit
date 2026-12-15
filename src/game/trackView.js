@@ -41,6 +41,7 @@ function canvasTex(w, h, draw, repeat = false) {
 
 export class TrackView {
   constructor(track, { ground, statics, world }) {
+    this.lineVel = { value: 0 }; this.lineS = { value: 0 };       // la velocidad y el sitio del jugador (setLine)
     this.track = track; this.ground = ground; this.statics = statics; this.world = world;
     this.group = new THREE.Group(); this.group.name = 'pista_' + track.id;
     this.disposables = [];
@@ -261,31 +262,42 @@ export class TrackView {
     this.group.add(mesh);
   }
 
-  // trazada ideal pintada: verde donde se acelera, ámbar donde se levanta, roja donde se frena (de game/driver.js)
+  // trazada ideal pintada (de game/driver.js). El color dice si a la velocidad que se lleva se pasa por cada punto:
+  // verde, sí; ámbar, muy justo; roja, hay que frenar ya (donde empieza el rojo es el punto de frenada). Cambia con la
+  // velocidad del coche: lineVel (m/s), que pone la sesión en cada fotograma, con lineS (por dónde va, metros de pista):
+  // solo se ven los próximos 150 m, no lo que ya ha quedado detrás ni otra parte del circuito que pase cerca
   setLine(driver) {
     if (this.line) { this.line.removeFromParent(); this.line.geometry.dispose(); this.line = null; }
     if (!driver) return;
-    const T = this.track, n = T.n, pos = new Float32Array(n * 6), col = new Float32Array(n * 8), idx = [];
-    for (let i = 0; i < n; i++) {
+    const T = this.track, n = T.n, N = n + (T.closed ? 1 : 0), DS = T.length / (T.closed ? n : n - 1);
+    const pos = new Float32Array(N * 6), vel = new Float32Array(N * 4), idx = [], vj = driver.velJugador();
+    for (let q = 0; q < N; q++) {             // (en un circuito, el primer punto se repite al final, con sus metros)
+      const i = q % n;
       const a = T.idx(i - 1), b = T.idx(i + 1);
       let tx = driver.px[b] - driver.px[a], tz = driver.pz[b] - driver.pz[a]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
       const x = driver.px[i], z = driver.pz[i], w = 0.22;
       for (let s = 0; s < 2; s++) {
         const sx = x + tz * w * (s ? -1 : 1), sz = z - tx * w * (s ? -1 : 1);
-        pos[i * 6 + s * 3] = sx; pos[i * 6 + s * 3 + 1] = this._y(sx, sz) + 0.035; pos[i * 6 + s * 3 + 2] = sz;
+        pos[q * 6 + s * 3] = sx; pos[q * 6 + s * 3 + 1] = this._y(sx, sz) + 0.035; pos[q * 6 + s * 3 + 2] = sz;
+        vel[q * 4 + s * 2] = vj[i]; vel[q * 4 + s * 2 + 1] = q * DS;
       }
-      // ¿se frena en los próximos metros?
-      const v0 = driver.v[i], v1 = driver.v[T.idx(i + 6)], dv = (v1 - v0) / 15;
-      const k = dv < -0.45 ? 2 : dv < -0.12 ? 1 : 0;
-      const c = k === 2 ? [1, 0.12, 0.08] : k === 1 ? [1, 0.7, 0.1] : [0.15, 0.95, 0.35];
-      for (let s = 0; s < 2; s++) { col[i * 8 + s * 4] = c[0]; col[i * 8 + s * 4 + 1] = c[1]; col[i * 8 + s * 4 + 2] = c[2]; col[i * 8 + s * 4 + 3] = 0.55; }
-      if (i < n - 1 || T.closed) { const a2 = i * 2, b2 = ((i + 1) % n) * 2; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
+      if (q < N - 1) { const a2 = q * 2, b2 = a2 + 2; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    geo.setAttribute('aVel', new THREE.BufferAttribute(vel, 2));
     geo.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uVel = this.lineVel; sh.uniforms.uS = this.lineS; sh.uniforms.uLargo = { value: T.closed ? T.length : 1e6 };
+      sh.vertexShader = 'attribute vec2 aVel;\nvarying vec2 vVel;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vVel = aVel;');
+      sh.fragmentShader = 'uniform float uVel, uS, uLargo;\nvarying vec2 vVel;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float pasa = uVel - vVel.x;              // m/s de más
+  diffuseColor.rgb = mix( mix( vec3( 0.03, 0.5, 0.12 ), vec3( 0.85, 0.4, 0.01 ), smoothstep( -1.5, 0.0, pasa ) ), vec3( 0.85, 0.02, 0.01 ), smoothstep( 1.0, 3.0, pasa ) );
+  float del = mod( vVel.y - uS, uLargo );  // metros por delante del coche
+  diffuseColor.a *= smoothstep( 1.0, 5.0, del ) * ( 1.0 - smoothstep( 110.0, 150.0, del ) );`);
+    };
+    mat.customProgramCacheKey = () => 'trazada';
     this.lineMat = mat;
     this.line = new THREE.Mesh(geo, mat); this.line.renderOrder = 2; this.line.frustumCulled = false;
     this.group.add(this.line);

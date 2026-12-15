@@ -119,11 +119,17 @@ export function pResultado(ui, d) {
   const pintaRed = (o) => {
     const e = o && o.estado;
     red.dataset.estado = e || '';
-    cambiar(red, h('h3', icono('red'), 'Clasificación mundial'),
+    const nota = (t, ic = 'info') => h('div.re-red-c.sin', icono(ic), h('span', t));
+    cambiar(red, h('h3', icono('red'), o && o.reto ? 'Reto de hoy' : 'Clasificación mundial'),
       e === 'enviando' ? h('div.re-red-c', espera(), h('span', 'Enviando tu vuelta…'))
-        : e === 'aceptado' ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) + (o.total === 1 ? ' piloto' : ' pilotos') : ''), h('em', o.mejora === false ? 'No mejora tu marca enviada' : 'Vuelta guardada en el servidor'))
+        : e === 'consultando' ? h('div.re-red-c', espera(), h('span', 'Consultando tu puesto…'))
+        : e === 'aceptado' ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) + (o.total === 1 ? ' piloto' : ' pilotos') : ''), h('em', o.mejora === false ? 'No mejora tu marca enviada' : 'Vuelta enviada: ya la ven los demás'))
           : e === 'rechazado' ? h('div.re-red-c.mal', icono('x'), h('span', o.mensaje || 'El servidor no ha dado la vuelta por buena.'))
-            : h('div.re-red-c.sin', icono('sinred'), h('span', 'Sin conexión. Tu tiempo queda guardado en este dispositivo.')));
+            : e === 'pendiente' ? nota('Sin conexión. Tu vuelta queda guardada y se enviará sola en cuanto vuelva.', 'sinred')
+              : e === 'facil' ? nota('En modo fácil los tiempos no entran en la clasificación mundial. Se guardan aparte, en este dispositivo.')
+                : e === 'sin_vuelta' ? nota('Completa una vuelta sin saltarte ningún control para entrar en la clasificación.')
+                  : e === 'sin_mejora' ? nota('Esta vez no has mejorado tu marca.')
+                    : nota('Sin conexión con la clasificación mundial. Tus tiempos están guardados en este dispositivo.', 'sinred'));
   };
   pintaRed(d.online);
   const der = h('div.re-der', pTabla, d.online ? red : null);

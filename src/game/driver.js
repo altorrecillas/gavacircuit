@@ -2,7 +2,7 @@
 // por cada punto con el agarre del coche y la sigue. Lo usan los rivales de las carreras y las pruebas de circuitos.
 //   const d = new Driver(track, spec, { skill: 0.9 });
 //   const ctl = d.control(vehicle, dt, others);       // { throttle, brake, angle, handbrake }
-import { gripK } from './vehicle.js';
+import { gripK, giroK } from './vehicle.js';
 const G = 9.81, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export class Driver {
@@ -69,6 +69,7 @@ export class Driver {
       for (let it = 0; it < 8; it++) { const m = m0 * (1 + (gripK(vi) - 1) * ext), den = kk - m * c; vi = 0.5 * (vi + (den > 1e-5 ? Math.min(vtop, Math.sqrt(m * G / den)) : vtop)); }
       v[i] = vi;
     }
+    const vg = this._vg = v.slice();            // (velocidad de paso por el agarre; velJugador, más abajo)
     // cambios de rasante: por encima de v² = g / curvatura vertical las ruedas se despegan y ni se frena ni se gira.
     // La curvatura se mide con puntos a 10 m (los baches de un palmo no cuentan) y se deja un margen del 30 %
     if (this.alto) {
@@ -84,7 +85,22 @@ export class Driver {
       }
     }
     if (!T.closed) { const e = Math.min(n - 1, T.gates[T.gates.length - 1].i + 12); for (let i = e; i < n; i++) v[i] = Math.min(v[i], Math.max(6, v[e] * (1 - (i - e) / Math.max(1, n - 1 - e)))); }
-    // frenada: hacia atrás, lo que da el agarre menos lo que ya se gasta en girar
+    this._vc = v.map((x, i) => (x < vg[i] ? x : Infinity));       // lo que no depende del agarre lateral: rasantes y final
+    this._mu = mu;
+    this._frena(v);
+  }
+
+  // a qué velocidad puede ir el jugador por cada punto de la trazada, con lo que gira de más su coche (vehicle.js, GIRO)
+  // y un poco de margen: es lo que dicen los colores de la ayuda de trazada (trackView.js, setLine)
+  velJugador() {
+    const v = this._vg.map((x, i) => Math.min(this._vc[i], x * Math.sqrt(giroK(x)) * 0.94));
+    this._frena(v, giroK);
+    return v;
+  }
+
+  // frenada: hacia atrás, lo que da el agarre menos lo que ya se gasta en girar
+  _frena(v, giro = null) {
+    const T = this.track, n = T.n, s = this.spec, { px, pz, k } = this, mu = this._mu;
     const aB = s.tyre.mu * G * 0.8 * (0.75 + 0.25 * this.skill);
     for (let pass = 0; pass < (T.closed ? 2 : 1); pass++) for (let q = n - 2; q >= (T.closed ? -1 : 0); q--) {
       const i = T.idx(q), j = T.idx(q + 1);
@@ -94,7 +110,7 @@ export class Driver {
       // (al frenar, solo parte del agarre de más: los frenos no dan tanto y, con más deceleración, la trasera se
       // descarga; así se guarda el mismo margen que antes y el coche no llega pasado a la curva)
       const gk = gripK(v[j]), gkB = 1 + 0.6 * (gk - 1);
-      const lat = Math.min(0.95, v[i] * v[i] * Math.abs(k[i]) / (mu * gr * gk * G));
+      const lat = Math.min(0.95, v[i] * v[i] * Math.abs(k[i]) / (mu * gr * gk * (giro ? giro(v[i]) : 1) * G));
       const a = aB * gr * gkB * Math.sqrt(1 - lat * lat) + 0.5 * 1.225 * s.aero.cda * v[j] * v[j] / s.mass;
       v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * a * ds));
     }

@@ -3,6 +3,7 @@
 // La de persecución va detrás de hacia donde se MUEVE el coche (así un derrape se ve de lado), se abre con la
 // velocidad, tiembla con los golpes y no atraviesa edificios.
 import * as THREE from 'three';
+import { SIN_POSTES } from './vehicle.js';
 
 const _f = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -98,9 +99,10 @@ export class CameraRig {
       const st = this.world.statics;
       const dx = -Math.cos(yaw), dz = -Math.sin(yaw);
       const yLo = cy + 0.9, yHi = cy + 3;                        // lo que tapa la vista entre el coche y la cámara
-      if (st.blocked(cx, cz, cx + dx * (d + 0.5), cz + dz * (d + 0.5), yLo, yHi)) {
+      const omite = v.facil ? SIN_POSTES : 0;                    // (modo fácil: lo que se atraviesa tampoco acerca la cámara)
+      if (st.blocked(cx, cz, cx + dx * (d + 0.5), cz + dz * (d + 0.5), yLo, yHi, omite)) {
         let lo = 1.2, hi = d;
-        for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (st.blocked(cx, cz, cx + dx * (mid + 0.5), cz + dz * (mid + 0.5), yLo, yHi)) hi = mid; else lo = mid; }
+        for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (st.blocked(cx, cz, cx + dx * (mid + 0.5), cz + dz * (mid + 0.5), yLo, yHi, omite)) hi = mid; else lo = mid; }
         d = lo;
       }
       this._d = this.snap ? d : d < (this._d || d) ? d : damp(this._d, d, 3, dt);

@@ -212,9 +212,10 @@ export class Perfil {
   }
   referencia(circuito, coche) { return referencia(circuito, coche, this.d.estimadas); }
   // una vuelta válida: ¿mejora la marca o la medalla? { medalla, antes, nueva, mejora }
-  vuelta(circuito, coche, ms) {
+  // (en modo fácil la medalla cuenta, pero el tiempo no entra entre las mejores vueltas)
+  vuelta(circuito, coche, ms, facil = false) {
     const d = this.d, k = circuito + '|' + coche;
-    const mejora = !d.mejores[k] || ms < d.mejores[k];
+    const mejora = !facil && (!d.mejores[k] || ms < d.mejores[k]);
     if (mejora) d.mejores[k] = ms;
     const m = medallaDe(ms, this.referencia(circuito, coche)), antes = d.medallas[circuito] || 0;
     if (m > antes) d.medallas[circuito] = m;
@@ -320,7 +321,7 @@ class Recolector {
     const c = s.track.id, coche = s.spec.id;
     // un circuito que no está en la tabla de referencias: se estima con la trazada ideal (y se guarda)
     if (!perfil.referencia(c, coche)) { const e = estimarReferencia(s.auto, s.track); if (e) perfil.d.estimadas[c + '|' + coche] = e; }
-    const m = perfil.vuelta(c, coche, ev.ms);
+    const m = perfil.vuelta(c, coche, ev.ms, !!s.facil);
     if (m.nueva) {
       const xp = MEDALLAS.slice(m.antes + 1, m.medalla + 1).reduce((t, x) => t + x.xp, 0);
       this.medallas.push({ circuito: c, n: m.medalla, antes: m.antes, ms: ev.ms, coche });

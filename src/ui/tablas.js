@@ -7,6 +7,12 @@ import { miniTrazado } from './menus.js';
 export function pClasificaciones(ui, { circuito } = {}) {
   const st = ui.settings;
   const entradas = ui.circuitos.map((c) => ({ id: c.id, nombre: c.nombre, pista: c.id, c }));
+  // el reto de hoy, el primero de la lista (cuando el servidor ha dicho cuál es)
+  const ponReto = () => {
+    const d = ui.red.resumen && ui.red.resumen.diario, c = d && ui.circuitos.find((x) => x.id === d.circuito);
+    if (!c || entradas[0].reto) return;
+    entradas.unshift({ id: d.id, nombre: 'Reto de hoy', pista: c.id, c, reto: d }); sel++;
+  };
   let sel = Math.max(0, entradas.findIndex((e) => e.id === (circuito || (st && st.get('circuito')))));
   let coche = 'todos', turno = 0, reloj = 0;
   const cuerpo = h('div.cl-filas', { 'data-f': true, 'data-son': 'no',
@@ -19,12 +25,13 @@ export function pClasificaciones(ui, { circuito } = {}) {
   const marcaChips = () => chips.forEach((c) => c.classList.toggle('sel', c.dataset.id === coche));
 
   const pintaLista = () => {
+    ponReto();
     const r = ui.red.resumen;
     const ant = ui._foco && lista.contains(ui._foco) ? ui._foco.dataset.id : null;
     cambiar(lista, entradas.map((e, i) => {
-      const f = r && r.circuitos ? r.circuitos.find((x) => x.circuito === e.id) : null;
-      const mio = ui.records ? ui.records.best(e.id) : null;
-      return h('div.cl-c' + (i === sel ? '.sel' : ''), { role: 'button', 'data-f': true, 'data-son': 'no', dataset: { id: e.id },
+      const f = e.reto ? r && r.diario : r && r.circuitos ? r.circuitos.find((x) => x.circuito === e.id) : null;
+      const mio = ui.records && !e.reto ? ui.records.best(e.id) : null;
+      return h('div.cl-c' + (i === sel ? '.sel' : '') + (e.reto ? '.reto' : ''), { role: 'button', 'data-f': true, 'data-son': 'no', dataset: { id: e.id },
         _alFoco: (raton) => { if (!raton) elige(i); }, onclick: () => elige(i) },
         miniTrazado(ui, e.pista),
         h('div', h('b', e.nombre), h('span', f && f.record ? tiempo(f.record.ms) : mio ? tiempo(mio.ms) : '-:--.---'), f && f.tuyo ? h('em', f.tuyo.puesto + '.º') : null));
@@ -46,18 +53,22 @@ export function pClasificaciones(ui, { circuito } = {}) {
     h('span.cl-d', t.puesto === 1 || lider == null ? '' : delta(t.ms - lider)), h('span.cl-fe', fecha(t.fecha)));
   const cabTabla = () => h('div.cl-f.cl-cabf', h('span.cl-p', 'Pos.'), h('span.cl-n', 'Piloto'), h('span.cl-k', 'Coche'), h('span.cl-t', 'Tiempo'), h('span.cl-d', 'Dif.'), h('span.cl-fe', 'Fecha'));
 
+  // los récords guardados en este dispositivo; los del modo fácil, en su lista
   const locales = (e) => {
-    const filas = ui.cars.map((k) => ({ k, r: ui.records ? ui.records.get(e.c.id, k.id) : null })).filter((x) => x.r).sort((a, b) => a.r.ms - b.r.ms);
-    if (!filas.length) return h('p.cl-vacio', 'Todavía no has marcado ningún tiempo en este circuito.');
-    return h('div.cl-loc', h('h3', 'Tus récords en este circuito'),
-      filas.map((x, i) => h('div.cl-f.yo', h('span.cl-p', i + 1), h('span.cl-n', ui.nombre()), h('span.cl-k', x.k.nombre), h('span.cl-t', tiempo(x.r.ms)),
-        h('span.cl-d', i ? delta(x.r.ms - filas[0].r.ms) : ''), h('span.cl-fe', fecha(x.r.fecha)))));
+    const grupo = (facil, t) => {
+      const filas = ui.cars.map((k) => ({ k, r: ui.records ? ui.records.get(e.c.id, k.id, facil) : null })).filter((x) => x.r).sort((a, b) => a.r.ms - b.r.ms);
+      return filas.length ? h('div.cl-loc', h('h3', t),
+        filas.map((x, i) => h('div.cl-f.yo', h('span.cl-p', i + 1), h('span.cl-n', ui.nombre()), h('span.cl-k', x.k.nombre), h('span.cl-t', tiempo(x.r.ms)),
+          h('span.cl-d', i ? delta(x.r.ms - filas[0].r.ms) : ''), h('span.cl-fe', fecha(x.r.fecha))))) : null;
+    };
+    const a = grupo(false, 'Tus récords en este circuito'), b = grupo(true, 'En modo fácil');
+    return a || b ? h('div', a, b) : h('p.cl-vacio', 'Todavía no has marcado ningún tiempo en este circuito.');
   };
 
   async function carga() {
     const e = entradas[sel], mi = ++turno;
     titulo.textContent = e.nombre;
-    sub.textContent = e.c.lugar;
+    sub.textContent = e.reto ? e.c.nombre + ' · ' + ui.coche(e.reto.coche).nombre + ' · solo hoy' : e.c.lugar;
     cambiar(cuerpo, espera('Consultando la clasificación…'));
     cambiar(pie);
     cuerpo.scrollTop = 0;
@@ -71,12 +82,12 @@ export function pClasificaciones(ui, { circuito } = {}) {
     }
     if (mi !== turno || !el.isConnected) return;
     if (!tabla) {
-      cambiar(cuerpo, h('div.cl-sinred', icono('sinred'), h('b', 'Sin conexión'), h('span', 'No se ha podido consultar la clasificación mundial. Tus tiempos se guardan en este dispositivo.')), locales(e));
+      cambiar(cuerpo, h('div.cl-sinred', icono('sinred'), h('b', 'Sin conexión'), h('span', 'No se ha podido consultar la clasificación mundial. Tus tiempos se guardan en este dispositivo y se enviarán solos cuando vuelva la conexión.')), locales(e));
       return;
     }
     const tiempos = tabla.tiempos || [];
     if (!tiempos.length) {
-      cambiar(cuerpo, h('p.cl-vacio', coche === 'todos' ? 'Nadie ha marcado tiempo todavía. La primera vuelta puede ser la tuya.' : 'Nadie ha marcado tiempo con este coche todavía.'));
+      cambiar(cuerpo, h('p.cl-vacio', coche === 'todos' ? 'Nadie ha marcado tiempo todavía. Corre aquí una contrarreloj y la primera vuelta será la tuya.' : 'Nadie ha marcado tiempo con este coche todavía.'));
     } else {
       const mio = cerca && cerca.tuyo, lider = tiempos[0].ms;
       const filas = tiempos.map((t) => fila(t, lider, mio && t.id === mio));
@@ -116,6 +127,8 @@ export function pClasificaciones(ui, { circuito } = {}) {
       ui.vista({ tipo: 'circuito', circuito: entradas[sel].c.id });
       pintaLista(); carga();
       ui.resumen().then(() => { if (el.isConnected) pintaLista(); });
+      // si quedaba alguna vuelta por enviar, sale ahora y se vuelve a pedir la tabla
+      if (ui.envios && ui.envios.pendientes) ui.envios.vacia().then((n) => { if (n && el.isConnected) { carga(); ui.resumen(true).then(() => { if (el.isConnected) pintaLista(); }); } });
     },
     salir() { clearTimeout(reloj); turno++; },
     foco: () => lista.children[sel],

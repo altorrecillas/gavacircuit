@@ -291,13 +291,20 @@ export function pSalida(ui, { modo = 'contrarreloj', circuito, coche } = {}) {
   }
   filas.push(selector({ etiqueta: 'Hora del día', opciones: ui.horas, valor: st ? st.get('hora') : ui.horas[0].v, ciclo: true, alCambiar: (v) => { ui.ajuste('hora', v); ui._son('mover'); } }));
   filas.push(selector({ etiqueta: 'Clima', nota: 'Con lluvia los neumáticos agarran menos', opciones: ui.climas, valor: (st && st.get('clima')) || 'despejado', ciclo: true, alCambiar: (v) => { ui.ajuste('clima', v); ui._son('mover'); } }));
+  filas.push(interruptor({ etiqueta: 'Modo fácil', nota: carrera ? 'Farolas y árboles no te paran: pasas a través' : 'Farolas y árboles no te paran. Los tiempos van aparte, sin clasificación mundial', valor: st && st.get('facil'), alCambiar: (v) => { ui.ajuste('facil', v); ui._son('mover'); pintaRec(); } }));
   filas.push(interruptor({ etiqueta: 'Ayuda de trazada', nota: 'Pinta en el asfalto la línea ideal y dónde frenar', valor: st && st.get('ayudaTrazada'), alCambiar: (v) => { ui.ajuste('ayudaTrazada', v); ui._son('mover'); } }));
 
   const jugar = () => {
     if (st && c.cerrado && carrera) st.set('vueltas', vueltas);
     ui.emit('jugar', { modo, circuito: c.id, coche: k.id, color, vueltas, rivales: carrera ? rivales : 0, dificultad: dif });
   };
-  const rec = ui.records ? ui.records.get(c.id, k.id) : null;
+  // el récord que cuenta: el del modo fácil va aparte
+  const recT = h('small'), recV = h('b');
+  const pintaRec = () => {
+    const f = !!(st && st.get('facil')), rec = ui.records ? ui.records.get(c.id, k.id, f) : null;
+    recT.textContent = f ? 'Tu récord con este coche, en modo fácil' : 'Tu récord con este coche'; recV.textContent = rec ? tiempo(rec.ms) : '-:--.---';
+  };
+  pintaRec();
   const bt = boton(carrera ? 'A la parrilla' : 'A la pista', { ico: 'play', clase: 'bt-pral bt-salida', alPulsar: jugar });
   const el = h('section.p-sel.p-salida',
     cabecera(ui, { titulo: TITULO[modo] || 'Salida', sub: 'Prepara la salida', pasos: PASOS, paso: 2 }),
@@ -308,7 +315,7 @@ export function pSalida(ui, { modo = 'contrarreloj', circuito, coche } = {}) {
           h('div', h('small', c.lugar), h('b', c.nombre), h('span', km(c.longitud) + ' · ' + c.desnivel + ' m de desnivel'), dificultad(c.dificultad))),
         h('div.res-coche', silueta(k.id, hex(color)),
           h('div', h('small', k.clase), h('b', k.nombre), h('span', k.ficha.cv + ' CV · tracción ' + k.traccion.toLowerCase()))),
-        h('div.res-marca', h('small', 'Tu récord con este coche'), h('b', rec ? tiempo(rec.ms) : '-:--.---')),
+        h('div.res-marca', recT, recV),
         bt)));
   return {
     id: 'salida', el, velo: 'izq abajo arriba', ayuda: [['mover', 'Mover'], ['lados', 'Cambiar'], ['ok', 'Empezar'], ['atras', 'Atrás']],
