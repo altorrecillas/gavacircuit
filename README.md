@@ -144,7 +144,9 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   derrapes (goma que chilla y goma que se arrastra, y otro en tierra), las frenadas al límite, los golpes según su
   fuerza y contra qué, los cristales y las piezas que saltan. Detalles en «El sonido».
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**. Cuentan las
-  vueltas de contrarreloj que mejoran el récord propio; el reto del día tiene además su propia tabla. Si no hay conexión
+  vueltas que mejoran el récord propio en cualquier modo: contrarreloj, carrera, campeonato, modos y salas (en una carrera
+  de varias vueltas la primera no, porque lleva dentro la salida; en modo fácil no se envía ninguna). Al elegir circuito
+  salen los mejores tiempos de todos y, al acabar, el puesto mundial; el reto del día tiene además su propia tabla. Si no hay conexión
   al acabar la vuelta, queda guardada y se envía sola más tarde, aunque se cierre el juego (`src/game/envios.js`).
   Prueba de punta a punta con varios pilotos contra el servidor local: `tools/test/clasif.mjs`.
 - **Perfil del piloto** (se abre con la ficha del piloto del menú principal): todo se guarda en el dispositivo. Cuenta
@@ -444,7 +446,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.14.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.15.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.

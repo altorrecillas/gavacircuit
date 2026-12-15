@@ -30,7 +30,9 @@ export const LIMITES = {
   LONGITUD_MIN: 0.85, // el recorrido mide al menos el 85 % del circuito
   // Tolerancias geométricas: la trayectoria real es curva y las muestras, una poligonal
   // redondeada a milímetros.
-  MARGEN_LATERAL: 1, // m que puede pasar por fuera del extremo de una puerta
+  // m que puede pasar por fuera del extremo de una puerta. El juego da 6 (src/game/track.js, half); aquí, a partir de 3,5
+  // se colaría alguna vuelta al revés donde hay calles paralelas (tools/test/vale.mjs y test/servidor.test.js)
+  MARGEN_LATERAL: 3,
   MARGEN_CRUCE: 0.05, // m que puede quedarse corta la muestra que cruza una puerta
 };
 

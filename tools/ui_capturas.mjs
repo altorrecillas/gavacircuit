@@ -32,7 +32,7 @@ const PANTALLAS = [
   ['menu-actualizar', 'pantalla=menu&pwa=actualizacion'],
   ['menu-instalar-ios', 'pantalla=menu&pwa=manual', () => { document.querySelector('.menu-app').click(); }],
   ['circuito', 'pantalla=circuito'],
-  ['circuito-largo', 'pantalla=circuito&circuito=riera'],
+  ['circuito-largo', 'pantalla=circuito&circuito=barceloneta-bobiles'],
   ['coche', 'pantalla=coche'],
   ['salida-contrarreloj', 'pantalla=salida'],
   ['salida-carrera', 'pantalla=salida&modo=carrera'],

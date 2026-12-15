@@ -360,7 +360,7 @@ class Sim {
     const tabla = this.coches.map((c) => ({ nombre: c.nombre, coche: c.spec.id, total: est(c), mejor: c.best, yo: c === me, abandono: false })).sort((a, b) => a.total - b.total);
     const sectores = this.record && this.nuevo ? this.record.sectores : this.mejorSec.slice();
     return { modo: this.o.modo, circuito: this.o.circuito, coche: this.o.coche, color: this.o.color, total: est(me), mejor: me.best, vueltas: me.laps.slice(), sectores,
-      record: { anterior: this.recordIni, nuevo: this.nuevo && tt }, puesto: tabla.findIndex((f) => f.yo) + 1, de: tabla.length, tabla, repeticion: true, online: tt ? { estado: 'enviando' } : null };
+      record: { anterior: this.recordIni, nuevo: this.nuevo && tt }, puesto: tabla.findIndex((f) => f.yo) + 1, de: tabla.length, tabla, repeticion: true, online: { estado: 'enviando' } };
   }
 }
 

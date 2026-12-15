@@ -16,6 +16,7 @@ import { carById } from './cars.js';
 import { Recorder, GhostPlay, sampleOf, ghostStore } from './ghost.js';
 import { Grabadora, HZ } from './repeticion.js';
 import { montarExtras, llamar } from './extras.js';
+import { LOCAL } from './config.js';
 
 const HOLD = { throttle: 0, brake: 1, steer: 0, hold: true };
 const NAMES = ['Marc Vidal', 'Laia Puig', 'Pol Roca', 'Núria Soler', 'Jordi Mas', 'Aina Costa', 'Oriol Tous', 'Carla Bosch', 'Biel Font', 'Júlia Grau', 'Arnau Pons', 'Mar Ribas'];
@@ -143,7 +144,7 @@ export class Session {
       const r = this.g.records.get(this.track.id, this.spec.id, true);
       this.record = r ? { ...r } : null; this.recordAtStart = r ? r.ms : null;
       this.refSectors = r && r.sectores ? r.sectores.slice() : null;
-    } else if (!v && this.facil && this.mode === 'contrarreloj') this.g.ui.hud.aviso('Reinicia para que tus tiempos cuenten en la clasificación', 'info');
+    } else if (!v && this.facil) this.g.ui.hud.aviso('Reinicia para que tus tiempos cuenten en la clasificación', 'info');
   }
 
   async _loadGhosts() {
@@ -237,7 +238,7 @@ export class Session {
     if (ev.e !== me) { if (ev.type === 'meta' && this.mode === 'carrera') ui.hud.aviso(`${ev.e.name} cruza la meta`, 'info'); return; }
     if (ev.type === 'linea') {
       this.lapDist0 = me.dist; this.paceK = 0;
-      if (this.mode === 'contrarreloj') this.rec = new Recorder(ev.t, this.prev);
+      this.rec = new Recorder(ev.t, this.prev);          // (en todos los modos: las vueltas de carrera también cuentan)
       this.ghostT0 = ev.t;
     } else if (ev.type === 'corte') {
       ui.hud.aviso('Control saltado · vuelta anulada', 'mal'); audio.aviso('mal');
@@ -255,10 +256,14 @@ export class Session {
       if (this.grab) this.grab.marca({ t: ev.t, tipo: 'vuelta', ms: ev.ms, valida: !!ev.valid });
       const rec = this.rec;
       this.rec = null;
-      if (this.mode === 'contrarreloj' && rec) {
-        rec.close(ev.ms); rec.lap = ev;
-        if (ev.valid) this.recs.push(rec);
-        if (race.laps !== 1) this.rec = new Recorder(ev.t, this.prev);
+      // la vuelta como se compara con las demás: desde la línea. En una carrera de varias vueltas la primera no cuenta:
+      // su tiempo lleva dentro la salida desde la parrilla
+      const tt = this.mode === 'contrarreloj', L = rec ? Recorder.desdeLinea(ev, rec.t0) : { ms: ev.ms, sectors: ev.sectors };
+      const cuenta = !!rec && ev.valid && L.ms > 0 && L.sectors.every((s) => s > 0) && (tt || race.laps === 1 || ev.lap > 1);
+      if (rec) {
+        rec.close(L.ms); rec.lap = { ...ev, ms: L.ms, sectors: L.sectors };
+        if (cuenta) this.recs.push(rec);
+        if (!me.finished) this.rec = new Recorder(ev.t, this.prev);
       }
       this.ghostT0 = ev.t;
       // referencia de ritmo: la mejor vuelta
@@ -267,10 +272,10 @@ export class Session {
       if (!ev.valid) { ui.hud.aviso('Vuelta anulada', 'mal'); audio.aviso('mal'); }
       else {
         const old = this.record ? this.record.ms : null;
-        if (old === null || ev.ms < old) {
-          this.record = { ms: ev.ms, sectores: ev.sectors, fecha: Date.now() };
-          this.refSectors = ev.sectors.slice();
-          if (this.mode === 'contrarreloj') g.records.set(this.track.id, this.spec.id, this.record, this.facil);
+        if (cuenta && (old === null || L.ms < old)) {
+          this.record = { ms: L.ms, sectores: L.sectors, fecha: Date.now() };
+          this.refSectors = L.sectors.slice();
+          g.records.set(this.track.id, this.spec.id, this.record, this.facil);
           this.newRecord = true;
           ui.hud.aviso(old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
         } else {
@@ -297,7 +302,7 @@ export class Session {
     ghostStore.put(track.id, spec.id + (this.facil ? '|facil' : ''), bytes, { ms: ev.ms, fecha: Date.now() });
     // el fantasma propio pasa a ser esta vuelta
     const own = this.ghosts.find((x) => x.info.propio);
-    if (own) own.play = new GhostPlay(bytes, own.info);
+    if (this.mode !== 'contrarreloj' || this.online) { /* en carrera no hay fantasmas en la pista */ } else if (own) own.play = new GhostPlay(bytes, own.info);
     else if (g.settings.get('fantasmaPropio')) {
       const model = new CarModel(spec, 0xffffff, { ghost: true }); model.group.visible = false; g.scene.add(model.group);
       this.ghosts.push({ play: new GhostPlay(bytes, { coche: spec.id, propio: true }), model, info: { coche: spec.id, propio: true }, alpha: 1 });
@@ -309,7 +314,7 @@ export class Session {
   // de hoy, si se está corriendo y es la mejor de este piloto en él
   async _envia(ev, bytes, isRecord) {
     const { g, track, spec } = this, { envios, ui } = g, reto = this.o.reto;
-    if (!envios || this.online || this.facil) return;
+    if (!envios || this.facil || (g.piloto && !LOCAL)) return;          // (lo que conduce el piloto automático no compite)
     const a = [];
     if (isRecord) a.push(track.id);
     if (reto && reto.id && envios.mejoraReto(reto.id, ev.ms)) a.push(reto.id);
@@ -319,7 +324,7 @@ export class Session {
       const r = await envios.manda({ destino, circuito: track.id, coche: spec.id, ms: ev.ms, sectores: ev.sectors }, bytes);
       if (!r) pon({ estado: 'pendiente' });
       else if (r.aceptado) {
-        pon({ estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora });
+        pon({ estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora, ms: ev.ms });
         if (r.puesto && !this.disposed && this.state !== 'fin') ui.hud.aviso(r.puesto === 1 ? (esReto ? '¡Mejor tiempo del reto de hoy!' : '¡Récord del mundo!') : `${esReto ? 'Reto de hoy' : 'Clasificación mundial'}: ${r.puesto}.º de ${r.total}`, r.puesto <= 3 ? 'record' : 'info');
       } else pon({ estado: 'rechazado', error: r.error, detalle: r.detalle });
     }
@@ -522,7 +527,7 @@ export class Session {
       modo: o.modo, circuito: o.circuito, coche: o.coche, total: me.finished ? me.total : me.laps.reduce((a, b) => a + b, 0),
       mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
       record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
-      puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: tt ? (this.onlineState || this._puestoActual()) : null,
+      puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: this.onlineState || this._puestoActual(),
     };
     llamar(this.extras, 'resultados', r);
     return r;

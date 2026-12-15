@@ -5,6 +5,8 @@
 //   3) Carla se queda sin conexión antes de acabar la vuelta: queda pendiente, se cierra el juego y al abrirlo otra vez
 //      sale sola; los demás la ven;
 //   4) el reto de hoy tiene su propia tabla;   5) en modo fácil no se envía nada.
+//   6) una vuelta de CARRERA también cuenta, y se ve al elegir circuito sin entrar en Clasificaciones;
+//   7) una vuelta en la que se ha pedido volver a la pista (la R) también entra.
 //   node tools/test/clasif.mjs        (necesita el juego en el 8140 y el servidor en el 8788)
 import path from 'node:path';
 import fs from 'node:fs';
@@ -107,6 +109,40 @@ let mia = null;
 for (let i = 0; i < 300; i++) { await espera(0.5); mia = await E.ve((c) => ({ facil: window.__g.records.best(c, true), normal: window.__g.records.best(c), pend: window.__g.envios.pendientes }), C); if (mia.facil) break; }
 await espera(3);
 ok(mia.facil && !mia.normal && !mia.pend && !(await tabla(C)).some((x) => x.nombre === 'Eva ' + sello), `5) en modo fácil la marca se guarda aparte (${mia.facil && mia.facil.ms} ms) y no va a la clasificación`);
+
+// 6) Fede corre una carrera de dos vueltas
+const nF = 'Fede ' + sello, F = await piloto(nF);
+await F.abre(`&directo=carrera&circuito=${C}&coche=marina&vueltas=2&rivales=2&auto=1`);
+e = await F.hasta(['aceptado', 'rechazado', 'pendiente'], 300);
+t = (await tabla(C)).find((x) => x.nombre === nF);
+ok(e && e.estado === 'aceptado' && !!t, `6) Fede corre una CARRERA y su mejor vuelta entra en la tabla: ${t ? `${t.puesto}.º, ${t.ms} ms` : JSON.stringify(e)}`);
+for (let i = 0; i < 40; i++) { await espera(0.5); if (await F.ve(() => window.__g.ui.pantalla === 'resultado')) break; }
+await espera(2.5);
+const mini = await F.ve(() => { const x = document.querySelector('.re-mini'); return x && x.innerText.replace(/\s+/g, ' ').trim(); });
+ok(!!mini && /de \d+/.test(mini), `   y en los resultados de la carrera ve su puesto mundial: ${mini}`);
+await F.page.screenshot({ path: path.join(OUT, 'clasif_6_carrera.jpg'), type: 'jpeg', quality: 88 });
+await B.abre();
+await B.ve(() => { const g = window.__g; if (g.state === 'portada') g.ui._empezar ? g.ui._empezar() : g.ui.emit('empezar'); });
+await espera(1);
+await B.ve((c) => window.__g.ui.ir('circuito', { modo: 'carrera', circuito: c }), C);
+await espera(3);
+f = await B.ve(() => Array.from(document.querySelectorAll('.sel-tiempos .mt-f')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+const top = (await tabla(C)).slice(0, 4).map((x) => x.nombre);
+ok(f.length >= 4 && top.every((n) => f.some((x) => x.includes(n))), `   Bruno, al elegir circuito, ve los mejores tiempos de todos: ${f.join(' | ')}`);
+await B.page.screenshot({ path: path.join(OUT, 'clasif_6_circuito.jpg'), type: 'jpeg', quality: 88 });
+await B.ve(() => document.querySelector('.mt-ver').click());
+await espera(2.5);
+f = await B.ve((c) => ({ sub: window.__g.ui.subpantalla, filas: Array.from(document.querySelectorAll('.cl-filas .cl-f:not(.cl-cabf)')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()) }), C);
+ok(f.sub === 'clasificaciones' && f.filas.some((x) => x.includes(nF)), `   y «Ver clasificación» le abre la tabla entera, con Fede: ${f.filas.length} filas`);
+
+// 7) Gema pide volver a la pista a media vuelta, dos veces
+const nG = 'Gema ' + sello, G = await piloto(nG);
+await G.abre(`&directo=contrarreloj&circuito=${C}&coche=rambla&auto=1`);
+let erres = 0;
+for (let i = 0; i < 400 && erres < 2; i++) { await espera(0.25); erres += await G.ve((n) => { const s = window.__g.session; if (!s || !s.rec || s.rec.samples.length < 120 * (n + 1)) return 0; s.resetPlayer(); return 1; }, erres); }
+e = await G.hasta(['aceptado', 'rechazado', 'pendiente'], 200);
+t = (await tabla(C)).find((x) => x.nombre === nG);
+ok(erres === 2 && e && e.estado === 'aceptado' && !!t, `7) Gema vuelve a la pista ${erres} veces con la R y su vuelta entra igual: ${t ? `${t.puesto}.º, ${t.ms} ms` : JSON.stringify(e)}`);
 
 await browser.close();
 console.log(`errores: ${errs.length}`); for (const x of errs.slice(0, 10)) console.log('  ' + x);

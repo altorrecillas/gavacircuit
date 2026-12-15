@@ -5,6 +5,7 @@ import { trazadoSVG } from './trazado.js';
 import { boton, cabecera, dificultad, dato, barra, muestra, selector, interruptor } from './piezas.js';
 import { ico, insignia, barraNivel } from './perfil.js';
 import { perfil } from '../game/perfil.js';
+import { mejoresTiempos } from './tablas.js';
 
 const TITULO = { contrarreloj: 'Contrarreloj', carrera: 'Carrera', online: 'En línea', sala: 'En línea' };
 const PASOS = ['Circuito', 'Coche', 'Salida'];
@@ -124,7 +125,7 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
   const lista = soloEstos && soloEstos.length ? soloEstos : ui.circuitos;
   let sel = Math.max(0, lista.findIndex((c) => c.id === (circuito || (ui.settings && ui.settings.get('circuito')))));
   let reloj = 0;
-  const info = h('div.sel-info'), mapa = h('div.sel-mapa');
+  const info = h('div.sel-info'), mapa = h('div.sel-mapa'), mejores = marcasDe ? null : mejoresTiempos(ui);
   const tarjetas = lista.map((c, i) => h('div.tarjeta.tarjeta-circ.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
     _alFoco: (raton) => { if (!raton) elige(i); },
     onclick: () => { if (sel === i) seguir(); else { ui._son('mover'); elige(i); } } },
@@ -166,6 +167,7 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
       boton(textoBoton || (alElegir ? 'Elegir este circuito' : 'Elegir coche'), { ico: 'der', clase: 'bt-pral', alPulsar: seguir, son: 'no' }));
     ui.pistas.get(c.id).then((p) => { if (lista[sel] === c && p && p.linea) cambiar(mapa, trazadoSVG(p, { clase: 'dibuja' })); });
     tarjetas.forEach((t, i) => t.classList.toggle('sel', i === sel));
+    if (mejores) mejores.pon(c.id);
   }
   function elige(i) {
     if (i === sel) return;
@@ -175,7 +177,7 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
   }
   const el = h('section.p-sel.p-circuito',
     cabecera(ui, { titulo: titulo || TITULO[modo] || 'Circuito', sub: 'Elige circuito', pasos: pasosDe !== undefined ? pasosDe : alElegir ? null : PASOS, paso: 0 }),
-    h('div.sel-cuerpo', info, mapa),
+    h('div.sel-cuerpo' + (mejores ? '.con-tiempos' : ''), info, mapa, mejores ? mejores.el : null),
     h('div.tira', tarjetas));
   pinta();
   return {
@@ -184,7 +186,7 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
       ui.vista({ tipo: 'circuito', circuito: lista[sel].id });
       ui.resumen().then(() => { if (el.isConnected) { const f = ui._foco, enInfo = f && info.contains(f); pinta(); if (enInfo) ui.foco(info.querySelector('[data-f]'), { silencio: true }); } });
     },
-    salir() { clearTimeout(reloj); },
+    salir() { clearTimeout(reloj); if (mejores) mejores.quita(); },
     foco: () => tarjetas[sel],
   };
 }

@@ -23,6 +23,30 @@ export function sampleOf(v, out = {}) {
   return out;
 }
 
+// Los saltos de una vuelta: al pedir volver a la pista (la R) el coche cambia de sitio de golpe, y el servidor no admite
+// más de 10,8 m entre dos muestras (lo toma por trampa), así que rechazaba vueltas buenas. El salto se reparte entre las
+// décimas de antes: en la grabación, el coche vuelve a la pista deslizándose. El tiempo de la vuelta no cambia.
+const SALTO = 10.2, PASO = 9;
+export function alisa(L) {
+  let hay = 0;
+  for (let i = 1; i < L.length; i++) {
+    const b = L[i];
+    if (Math.hypot(b.x - L[i - 1].x, b.z - L[i - 1].z) <= SALTO) continue;
+    let k = 1; while (k < i && Math.hypot(b.x - L[i - k].x, b.z - L[i - k].z) / k > PASO) k++;
+    const a = L[i - k]; hay++;
+    for (let q = 1; q < k; q++) {
+      const f = q / k, m = L[i - k + q];
+      L[i - k + q] = { ...m, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, yaw: a.yaw + wrap(b.yaw - a.yaw) * f, pitch: 0, roll: 0 };
+    }
+  }
+  return hay;
+}
+// lo mismo con una vuelta ya guardada (bytes GCF1): la misma si no tiene saltos
+export function alisaBytes(bytes) {
+  const d = decodificarFantasma(bytes);
+  return d && alisa(d.muestras) ? codificarFantasma(d.muestras, d.ms) : bytes;
+}
+
 // Graba una vuelta. El reloj `t` es el de la carrera, en segundos; `t0`, el instante en que se cruzó la línea.
 export class Recorder {
   constructor(t0, prev = null) { this.t0 = t0; this.samples = []; this.prev = prev ? { ...prev } : null; this.need = Infinity; this.done = false; this.ms = 0; }
@@ -50,7 +74,14 @@ export class Recorder {
   }
   // la vuelta ha acabado con `ms` milisegundos: faltan las muestras hasta pasar la meta
   close(ms) { this.ms = ms; this.need = Math.ceil(ms / PERIODO_FANTASMA) + 1; if (this.samples.length >= this.need) { this.samples.length = this.need; this.done = true; } }
-  bytes() { return codificarFantasma(this.samples, this.ms); }
+  bytes() { alisa(this.samples); return codificarFantasma(this.samples, this.ms); }
+  // la vuelta tal como va a la clasificación: desde que se cruzó la línea. (En carrera, el tiempo de la primera vuelta
+  // cuenta desde el semáforo, con lo que se tarda en llegar a la línea desde la parrilla.)
+  static desdeLinea(ev, t0) {
+    const ms = Math.round((ev.t - t0) * 1000), sectors = ev.sectors.slice();
+    if (sectors.length) sectors[0] -= ev.ms - ms;
+    return { ms, sectors };
+  }
 }
 
 // Reproduce un fantasma: at(ms desde la salida) da la pose para CarModel.syncSample.

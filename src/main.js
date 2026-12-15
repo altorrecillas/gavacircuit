@@ -115,7 +115,7 @@ world.post = post;
 const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin });
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
-const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas };
+const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas, piloto: params.has('auto') };
 // el tiempo (game/clima.js): la hora y el clima de los ajustes en los menús, los de cada prueba en carrera
 const clima = g.clima = new Clima(g);
 const climaMenu = (instantaneo) => { const c = settings.get('clima') || 'despejado'; clima.pon({ hora: settings.get('hora'), clima: c === 'azar' ? clima.clima : c }, instantaneo); };

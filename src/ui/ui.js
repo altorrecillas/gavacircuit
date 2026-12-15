@@ -129,10 +129,12 @@ export class UI {
   coche(id) { return this.cars.find((c) => c.id === id) || this.cars[0]; }
   circuito(id) { return this.circuitos.find((c) => c.id === id) || this.circuitos[0]; }
   nombre() { return (this.settings && this.settings.get('nombre')) || 'Piloto'; }
-  // resumen del servidor (récords mundiales, tu puesto, reto diario); se pide una vez y se refresca al volver al menú
+  // resumen del servidor (récords mundiales, tu puesto, reto diario); se refresca al volver al menú y, si hace más de 20 s
+  // que se pidió (o no contestó), al entrar en otra pantalla que lo use: los tiempos de los demás van llegando
   resumen(forzar) {
     if (!this.api || !this.api.resumen) return Promise.resolve(null);
-    if (!this._resumen || forzar) {
+    if (!this._resumen || forzar || this.red.resumen === null || Date.now() - this._resumenT > 20000) {
+      this._resumenT = Date.now();
       this._resumen = Promise.resolve().then(() => this.api.resumen()).catch(() => null).then((r) => { this.red.resumen = r || null; return this.red.resumen; });
     }
     return this._resumen;

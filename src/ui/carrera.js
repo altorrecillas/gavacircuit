@@ -59,6 +59,9 @@ export function pPausa(ui) {
   };
 }
 
+// por qué no ha entrado una vuelta en la clasificación mundial
+const MOTIVO = (o) => (o && o.error === 'fantasma_control' ? 'Pasaste muy abierto por un control: no cuenta aquí.' : 'El servidor no ha dado la vuelta por buena.');
+
 export function pResultado(ui, d) {
   const circ = d.circuito && typeof d.circuito === 'object' ? d.circuito : ui.circuito(d.circuito);
   const coche = d.coche && typeof d.coche === 'object' ? d.coche : ui.coche(d.coche);
@@ -124,15 +127,26 @@ export function pResultado(ui, d) {
       e === 'enviando' ? h('div.re-red-c', espera(), h('span', 'Enviando tu vuelta…'))
         : e === 'consultando' ? h('div.re-red-c', espera(), h('span', 'Consultando tu puesto…'))
         : e === 'aceptado' ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) + (o.total === 1 ? ' piloto' : ' pilotos') : ''), h('em', o.mejora === false ? 'No mejora tu marca enviada' : 'Vuelta enviada: ya la ven los demás'))
-          : e === 'rechazado' ? h('div.re-red-c.mal', icono('x'), h('span', o.mensaje || 'El servidor no ha dado la vuelta por buena.'))
+          : e === 'rechazado' ? h('div.re-red-c.mal', icono('x'), h('span', MOTIVO(o)))
             : e === 'pendiente' ? nota('Sin conexión. Tu vuelta queda guardada y se enviará sola en cuanto vuelva.', 'sinred')
               : e === 'facil' ? nota('En modo fácil los tiempos no entran en la clasificación mundial. Se guardan aparte, en este dispositivo.')
                 : e === 'sin_vuelta' ? nota('Completa una vuelta sin saltarte ningún control para entrar en la clasificación.')
                   : e === 'sin_mejora' ? nota('Esta vez no has mejorado tu marca.')
                     : nota('Sin conexión con la clasificación mundial. Tus tiempos están guardados en este dispositivo.', 'sinred'));
   };
-  pintaRed(d.online);
-  const der = h('div.re-der', pTabla, d.online ? red : null);
+  // en las carreras, lo mismo en pequeño, debajo de las vueltas (la tabla de la carrera ya ocupa su columna)
+  const mini = carrera && !(md && md.panel), redM = h('div.panel.re-red.re-mini.an', { style: { '--i': 5 } });
+  const pintaMini = (o) => {
+    const e = o && o.estado, cerca = e === 'aceptado';
+    redM.dataset.estado = e || '';
+    cambiar(redM, h('h3', icono('red'), o && o.reto ? 'Reto de hoy' : 'Clasificación mundial'),
+      cerca ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) : ''), o.mejora && o.ms ? h('em', tiempo(o.ms)) : null)
+        : h('p', { enviando: 'Enviando tu mejor vuelta…', consultando: 'Consultando tu puesto…', rechazado: MOTIVO(o), pendiente: 'Sin conexión: se enviará sola.', facil: 'En modo fácil no se envían tiempos.',
+          sin_vuelta: 'Sin vuelta válida.', sin_mejora: 'No has mejorado tu marca.' }[e] || 'Sin conexión.'));
+  };
+  if (mini) pintaMini(d.online); else pintaRed(d.online);
+  const med = mini && d.online ? h('div.re-med', pVueltas, redM) : pVueltas;
+  const der = h('div.re-der', pTabla, d.online && !carrera ? red : null);
 
   const sig = (accion) => () => { if (accion === 'otro') ui._tras = 'otro'; ui.emit('siguiente', { accion }); };
   const bRep = boton(modo === 'online' ? 'Volver a la sala' : 'Repetir', { ico: 'reiniciar', clase: 'bt-pral', alPulsar: sig('repetir') });
@@ -144,14 +158,14 @@ export function pResultado(ui, d) {
       h('div.cab-tit', h('small', copa ? copa.etiqueta : MODO[modo] || 'Carrera'), h('h1', circ.nombre)),
       d.piloto ? bloquePiloto(ui, d.piloto) : null,
       h('div.cab-res-tz', miniTrazado(ui, circ.id))),
-    h('div.re-cuerpo', { dataset: { cols: (pVueltas ? 1 : 0) + (pTabla ? 1 : 0) } }, izq, pVueltas, der),
+    h('div.re-cuerpo' + (med && !pVueltas ? '.sin-vueltas' : ''), { dataset: { cols: (med ? 1 : 0) + (pTabla ? 1 : 0) } }, izq, med, der),
     copa ? h('div.re-acc', copa.bSig, copa.bRep, bVer, boton('Menú principal', { ico: 'casa', clase: 'bt-sec', alPulsar: sig('menu') }))
       : h('div.re-acc', bRep, bVer,
         modo !== 'online' ? boton('Otro circuito', { ico: 'vueltas', clase: 'bt-sec', alPulsar: sig('otro') }) : null,
         boton('Menú principal', { ico: 'casa', clase: 'bt-sec', alPulsar: sig('menu') })));
   return {
     id: 'resultado', el, velo: 'lleno', ayuda: [['mover', 'Mover'], ['ok', 'Elegir']],
-    online(o) { pintaRed(o); if (!red.isConnected) der.appendChild(red); },
+    online(o) { if (mini) pintaMini(o); else if (!carrera) { pintaRed(o); if (!red.isConnected) der.appendChild(red); } },
     foco: () => (d.foco === 'repeticion' && bVer ? bVer : copa ? copa.bSig : bRep),
   };
 }

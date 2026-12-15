@@ -328,6 +328,20 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .marca span { display: block; font-size: .8rem; color: var(--gris); white-space: nowrap; }
 .marca.mundial b { color: var(--morado); }
 .sel-mapa { justify-self: end; align-self: center; width: min(42rem, 100%); height: min(33rem, 100%); filter: drop-shadow(0 .4rem 1.2rem rgba(0, 0, 0, .6)); }
+/* los mejores tiempos del mundo en el circuito elegido (ui/tablas.js, mejoresTiempos) */
+.sel-cuerpo.con-tiempos { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr) 21rem; }
+.con-tiempos .sel-mapa { justify-self: center; }
+.sel-tiempos { align-self: center; min-width: 0; display: flex; flex-direction: column; }
+.sel-tiempos h3 i { margin-left: auto; font: 400 .78rem var(--f-txt, inherit); letter-spacing: 0; text-transform: none; color: var(--gris); }
+.mt-l { min-height: 11.5rem; }
+.mt-f { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; height: 2.3rem; padding: 0 .6rem; border-bottom: 1px solid rgba(241, 237, 228, .07); font-variant-numeric: tabular-nums; }
+.mt-p { font: italic 700 condensed 1.2rem var(--f-tit); color: var(--gris); } .mt-f.p1 .mt-p { color: var(--ambar); }
+.mt-n { font: 700 condensed 1.05rem var(--f-tit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-n i { margin-left: .5rem; padding: .05rem .4rem; background: var(--ambar); color: #14100a; font: italic 700 condensed .7rem var(--f-tit); text-transform: uppercase; }
+.mt-f b { font: italic 700 condensed 1.15rem var(--f-tit); } .mt-f.p1 b { color: var(--morado); }
+.mt-f.yo { background: linear-gradient(90deg, rgba(242, 179, 61, .26), rgba(242, 179, 61, .06)); box-shadow: inset 3px 0 0 var(--ambar); }
+.mt-v { padding: .6rem; color: rgba(241, 237, 228, .8); font-size: .9rem; }
+.mt-ver { margin-top: .7rem; align-self: stretch; justify-content: center; }
 .tira { display: flex; gap: .7rem; overflow-x: auto; scrollbar-width: none; padding: .6rem .3rem .3rem; margin: 0 -.3rem; scroll-snap-type: x proximity; }
 .tira::-webkit-scrollbar { display: none; }
 .tarjeta { --b: .9rem; --filo: var(--linea); position: relative; isolation: isolate; flex: 1 0 9.8rem; min-width: 0; max-width: 16rem; height: 10rem; cursor: pointer; scroll-snap-align: center; background: var(--filo);
@@ -609,6 +623,11 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .re-red-c em { margin-left: auto; color: var(--verde); font-size: .86rem; }
 .re-red-c .ico { width: 1.8rem; height: 1.8rem; color: var(--gris); }
 .re-red-c.mal .ico { color: var(--rojo); }
+.re-med { display: flex; flex-direction: column; justify-content: center; gap: .8rem; min-width: 0; min-height: 0; }
+.re-med .re-vueltas { align-self: stretch; flex: 0 1 auto; }
+.re-mini { flex: none; }
+.re-mini .re-red-c { min-height: 0; gap: .6rem; align-items: baseline; } .re-mini .re-red-c b { font-size: 1.9rem; } .re-mini .re-red-c em { font-variant-numeric: tabular-nums; }
+.re-mini p { font-size: .86rem; color: rgba(241, 237, 228, .8); }
 .re-acc { display: flex; gap: .8rem; align-items: center; padding-bottom: .2rem; }
 
 /* ---------------------------------------------------------------- HUD */
@@ -860,6 +879,8 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .marcas { padding: .45rem 0 .5rem; margin-bottom: .7rem; gap: 1.6rem; } .marca b { font-size: 1.55rem; }
   .sel-info .bt { height: 3rem; }
   .sel-mapa { width: min(17rem, 100%); height: min(17rem, 100%); }
+  .sel-cuerpo.con-tiempos { grid-template-columns: minmax(0, 31rem) minmax(0, 1fr) 18rem; column-gap: 1.2rem; }
+  .sel-tiempos { padding: .7rem .8rem; } .mt-l { min-height: 0; } .mt-f { height: 1.75rem; } .sel-tiempos .mt-ver { height: 2.6rem; margin-top: .45rem; }
   .tira { gap: .5rem; padding-top: .45rem; }
   .tarjeta { height: 6.6rem; flex-basis: 8.6rem; }
   .tarjeta-circ { flex-basis: 9.8rem; } .tarjeta-circ .tarjeta-pie b { font-size: .96rem; }
@@ -899,8 +920,10 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .pausa-panel h1 { font-size: 3.6rem; margin-bottom: .8rem; }
   .re-tiempo { font-size: 4.8rem; } .re-puesto b { font-size: 5.8rem; } .re-izq { gap: .7rem; } .re-sello { margin-bottom: .5rem; }
   .re-coche { display: none; } .re-v, .re-f { height: 2.2rem; }
+  .sin-vueltas .re-izq { gap: .4rem; } .sin-vueltas .re-puesto { margin: .3rem 0 .4rem; }
   .re-f { grid-template-columns: 2rem minmax(0, 1fr) 6.4rem 5.6rem; } .re-k { display: none; }
   .re-acc .bt { height: 3rem; }
+  .en-copa .re-acc { gap: .5rem; } .en-copa .re-acc .bt { padding: 0 1.15rem; }
   .capa-caja { padding: 1.4rem 1.6rem 1.3rem; }
   .carga-logo { width: min(26rem, 44vw); margin-top: -12vh; } .carga-num { font-size: 3.6rem; }
   .carga-circ { margin-top: -16vh; gap: 2rem; } .carga-ct b { font-size: 3.4rem; }

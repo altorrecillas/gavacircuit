@@ -261,8 +261,8 @@ test("una puerta solo cuenta si se cruza entre sus extremos y en el sentido de l
 
   assert.equal(prueba(linea(0, 102, 0)).ok, true); // por el centro
   assert.equal(prueba(linea(0, 102, 4.9)).ok, true); // pegado al extremo
-  assert.equal(prueba(linea(0, 102, 5.9)).ok, true); // dentro del metro de margen
-  assert.equal(prueba(linea(0, 102, 6.5)).error, "fantasma_control"); // por fuera
+  assert.equal(prueba(linea(0, 102, 7.9)).ok, true); // por fuera, dentro de los 3 m de margen
+  assert.equal(prueba(linea(0, 102, 8.5)).error, "fantasma_control"); // más allá
   assert.equal(prueba(linea(0, 100, 0)).ok, true); // acaba justo en la línea
   assert.equal(prueba(linea(0, 99.5, 0)).error, "fantasma_control"); // se queda a medio metro
   assert.equal(prueba(linea(102, 0, 0)).error, "fantasma_salida"); // al revés: empieza en la meta

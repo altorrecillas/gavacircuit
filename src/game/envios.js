@@ -1,4 +1,4 @@
-// Las vueltas de contrarreloj que van a la clasificación mundial (net/api.js) y a la del reto de hoy. Cada una se apunta
+// Las vueltas (de contrarreloj, de carrera, de campeonato y de las salas) que van a la clasificación mundial (net/api.js) y a la del reto de hoy. Cada una se apunta
 // primero aquí, con su grabación, y no se borra de la lista hasta que el servidor contesta: si no hay conexión (o se
 // cierra el juego a medias) sale sola más tarde, al volver a abrirlo o al recuperar la red.
 //   envios.manda({ destino, circuito, coche, ms, sectores }, bytes) → la respuesta del servidor, o null si queda pendiente
@@ -7,9 +7,9 @@
 // La lista va en localStorage y las grabaciones, en el almacén de los fantasmas (IndexedDB, game/ghost.js). Por cada
 // destino solo hace falta la más rápida: el servidor guarda una por piloto.
 import { VERSION, FISICA } from './config.js';
-import { ghostStore } from './ghost.js';
+import { ghostStore, alisaBytes } from './ghost.js';
 
-const CLAVE = 'gavacircuit.envios';
+const CLAVE = 'gavacircuit.envios', REPASO = 2;
 const llave = (destino) => 'envio:' + destino;
 
 export class Envios {
@@ -31,17 +31,18 @@ export class Envios {
 
   mejoraReto(id, ms) { return !(this.d.retos[id] <= ms); }
 
-  // las marcas de antes de que existiera esta lista (puede que alguna no llegara a salir): una vez, la mejor de cada
-  // circuito. Si el servidor ya la tenía, no pasa nada
+  // las marcas que ya estaban guardadas y puede que no llegaran a salir: una vez, la mejor de cada circuito. Si el
+  // servidor ya la tenía, no pasa nada. (REPASO 2: hasta la 0.14.0 rechazaba las vueltas en las que se había pedido volver
+  // a la pista; alisaBytes las arregla)
   async repasa(circuitos) {
-    if (this.d.repaso) return;
+    if (this.d.repaso >= REPASO) return;
     for (const c of circuitos) {
       const r = this.records.best(c.id);
       if (!r || !Array.isArray(r.sectores) || this.d.cola[c.id]) continue;
       const g = await ghostStore.get(c.id, r.coche);
-      if (g && g.bytes && g.ms === r.ms) await this._apunta({ destino: c.id, circuito: c.id, coche: r.coche, ms: r.ms, sectores: r.sectores, version: VERSION + '-previa' }, g.bytes);
+      if (g && g.bytes && g.ms === r.ms) await this._apunta({ destino: c.id, circuito: c.id, coche: r.coche, ms: r.ms, sectores: r.sectores, version: VERSION + '-previa' }, alisaBytes(g.bytes));
     }
-    this.d.repaso = 1; this._guarda();
+    this.d.repaso = REPASO; this._guarda();
   }
 
   async _apunta(v, bytes) {

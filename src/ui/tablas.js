@@ -1,8 +1,43 @@
 // Clasificaciones mundiales por circuito, con filtro por coche y tu puesto. Sin conexión enseña tus récords locales.
 import { h, cambiar, tiempo, delta, fecha, miles } from './dom.js';
 import { icono } from './iconos.js';
-import { cabecera, espera } from './piezas.js';
+import { boton, cabecera, espera } from './piezas.js';
 import { miniTrazado } from './menus.js';
+
+// Los mejores tiempos del mundo en un circuito, al elegirlo (menus.js): los cinco primeros, tu fila si vas más abajo y la
+// puerta a la tabla entera. pon(id) cambia de circuito; se espera un momento por si se pasan deprisa.
+export function mejoresTiempos(ui) {
+  const filas = h('div.mt-l'), total = h('i');
+  const ver = boton('Ver clasificación', { ico: 'red', clase: 'bt-sec mt-ver', alPulsar: () => ui.ir('clasificaciones', { circuito: id }) });
+  const el = h('div.panel.sel-tiempos', h('h3', 'Mejores tiempos', total), filas, ver);
+  const guardado = new Map();
+  let id = null, reloj = 0, turno = 0;
+  const fila = (t, yo) => h('div.mt-f' + (yo ? '.yo' : '') + (t.puesto <= 3 ? '.p' + t.puesto : ''), h('span.mt-p', t.puesto), h('span.mt-n', t.nombre || 'Piloto', yo ? h('i', 'Tú') : null), h('b', tiempo(t.ms)));
+  const pinta = (d) => {
+    total.textContent = d && d.tabla.total ? miles(d.tabla.total) + (d.tabla.total === 1 ? ' piloto' : ' pilotos') : '';
+    if (!d) { cambiar(filas, h('p.mt-v', 'Sin conexión con la clasificación mundial.')); return; }
+    const T = d.tabla.tiempos || [], mio = d.cerca && d.cerca.tuyo, yo = mio && !T.some((t) => t.id === mio) ? (d.cerca.tiempos || []).find((t) => t.id === mio) : null;
+    if (!T.length) { cambiar(filas, h('p.mt-v', 'Nadie ha marcado tiempo todavía. La primera vuelta buena será la tuya.')); return; }
+    cambiar(filas, (yo ? T.slice(0, 4) : T).map((t) => fila(t, t.id === mio)), yo ? fila(yo, true) : null);
+  };
+  async function pide(c, mi) {
+    const api = ui.api;
+    const [tabla, cerca] = api && api.clasificacion ? await Promise.all([api.clasificacion(c, { limite: 5 }), api.cerca ? api.cerca(c) : null].map((p) => Promise.resolve(p).catch(() => null))) : [null, null];
+    const d = tabla ? { tabla, cerca, t: Date.now() } : null;
+    if (d) guardado.set(c, d);
+    if (mi === turno) pinta(d);
+  }
+  return {
+    el,
+    pon(c) {
+      const mi = ++turno, g = guardado.get(c);
+      id = c; clearTimeout(reloj);
+      if (g) { pinta(g); if (Date.now() - g.t < 20000) return; } else { total.textContent = ''; cambiar(filas, espera('Consultando…')); }
+      reloj = setTimeout(() => pide(c, mi), 180);
+    },
+    quita() { clearTimeout(reloj); turno++; },
+  };
+}
 
 export function pClasificaciones(ui, { circuito } = {}) {
   const st = ui.settings;
@@ -34,7 +69,7 @@ export function pClasificaciones(ui, { circuito } = {}) {
       return h('div.cl-c' + (i === sel ? '.sel' : '') + (e.reto ? '.reto' : ''), { role: 'button', 'data-f': true, 'data-son': 'no', dataset: { id: e.id },
         _alFoco: (raton) => { if (!raton) elige(i); }, onclick: () => elige(i) },
         miniTrazado(ui, e.pista),
-        h('div', h('b', e.nombre), h('span', f && f.record ? tiempo(f.record.ms) : mio ? tiempo(mio.ms) : '-:--.---'), f && f.tuyo ? h('em', f.tuyo.puesto + '.º') : null));
+        h('div', h('b', e.nombre), h('span', f && f.record ? tiempo(f.record.ms) : mio && !r ? tiempo(mio.ms) : '-:--.---'), f && f.tuyo ? h('em', f.tuyo.puesto + '.º') : null));
     }));
     if (ant) { const el = lista.querySelector('[data-id="' + ant + '"]'); if (el) { ui._foco = null; ui.foco(el, { silencio: true, raton: true }); } }
   };
@@ -87,7 +122,7 @@ export function pClasificaciones(ui, { circuito } = {}) {
     }
     const tiempos = tabla.tiempos || [];
     if (!tiempos.length) {
-      cambiar(cuerpo, h('p.cl-vacio', coche === 'todos' ? 'Nadie ha marcado tiempo todavía. Corre aquí una contrarreloj y la primera vuelta será la tuya.' : 'Nadie ha marcado tiempo con este coche todavía.'));
+      cambiar(cuerpo, h('p.cl-vacio', coche === 'todos' ? 'Nadie ha marcado tiempo todavía. Corre aquí, en contrarreloj o en carrera, y la primera vuelta será la tuya.' : 'Nadie ha marcado tiempo con este coche todavía.'));
     } else {
       const mio = cerca && cerca.tuyo, lider = tiempos[0].ms;
       const filas = tiempos.map((t) => fila(t, lider, mio && t.id === mio));

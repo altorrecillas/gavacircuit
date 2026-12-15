@@ -172,7 +172,7 @@ Todas las comprobaciones están en `src/validar.js`, que no toca la base de dato
 | `fantasma_meta` | La última muestra está a menos de 40 m de la meta. |
 | `fantasma_corto` | El recorrido mide al menos el 85 % de la `longitud` del circuito. |
 
-Dos tolerancias que conviene conocer (están en `LIMITES`, en `src/validar.js`): una puerta se da por cruzada aunque la línea pase hasta 1 m por fuera de su extremo (la trayectoria real es curva y las muestras, una poligonal cada décima de segundo), y la última muestra puede quedarse 5 cm antes de la línea de meta (el redondeo a milímetros).
+Dos tolerancias que conviene conocer (están en `LIMITES`, en `src/validar.js`): una puerta se da por cruzada aunque la línea pase hasta 3 m por fuera de su extremo (el juego da 6, pero a partir de 3,5 se colarían vueltas al revés donde hay calles paralelas), y la última muestra puede quedarse 5 cm antes de la línea de meta (el redondeo a milímetros).
 
 Esto frena los tiempos inventados y los atajos, pero **no impide todas las trampas**: quien fabrique un fantasma completo y creíble lo colará. Para eso está «Mantenimiento».
 

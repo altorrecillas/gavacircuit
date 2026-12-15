@@ -40,6 +40,7 @@ prueba fisica        logica    node $HOOK tools/test/fisica.mjs
 prueba derrape       logica    node $HOOK tools/test/derrape.mjs
 prueba giro          logica    CHIVATO=1 node $HOOK tools/test/giro.mjs
 prueba facil         logica    node $HOOK tools/test/facil.mjs
+prueba vale          logica    node $HOOK tools/test/vale.mjs todos 8
 prueba vuelta        logica    node $HOOK tools/test/vuelta.mjs cantintorer todos
 prueba atascos       logica    node $HOOK tools/test/atascos.mjs todos
 prueba modos_logica  logica    node $HOOK tools/test/modos_logica.mjs
