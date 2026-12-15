@@ -206,7 +206,20 @@ Ojo: si cambia la lista de circuitos, cambia también qué circuito toca cada d�
 
 ## Publicar
 
-Hace falta una cuenta gratuita en [Cloudflare](https://dash.cloudflare.com/sign-up) (la misma del servidor `multijugador`). Desde esta carpeta (`server/`):
+Hace falta una cuenta gratuita en [Cloudflare](https://dash.cloudflare.com/sign-up) (la misma del servidor `multijugador`). No hay que poner nada a mano en el panel de Cloudflare ni ninguna clave secreta: el Worker solo usa la base de datos D1 y las dos variables de `wrangler.jsonc` (`ORIGENES` y `DIAS_DIARIO`).
+
+### Con un solo comando
+
+```bash
+bash server/publicar_servidor.sh             # desde la carpeta del juego
+bash server/publicar_servidor.sh --prueba    # solo lo local (instalar, pruebas y tablas locales): no toca la cuenta
+```
+
+Pasa las pruebas, comprueba tu sesión de Cloudflare (si no la hay, abre el navegador), **pregunta antes de tocar la cuenta**, busca o crea la base de datos `gavacircuit` (Europa occidental), pone su id en `wrangler.jsonc`, crea las tablas, publica el Worker, comprueba que responde y que el juego apunta a su dirección (si no, se ofrece a cambiarla). Se puede repetir para publicar cambios: reutiliza la base de datos. Después, sube el juego con `bash subir_a_github.sh` para que el id quede guardado.
+
+### Paso a paso
+
+Lo mismo a mano, desde esta carpeta (`server/`):
 
 ```bash
 npm install --no-bin-links
@@ -275,6 +288,7 @@ src/circuitos.js         Catálogo de circuitos y reto diario (módulo puro)
 migrations/              Tablas de D1: tiempos, jugadores, totales, limites
 test/                    Pruebas (npm test)
 wrangler.jsonc           Configuración de Cloudflare: nombre, base de datos, ORIGENES
+publicar_servidor.sh     Publica el servidor en Cloudflare paso a paso (--prueba: solo en local)
 ../src/net/api.js        Librería del juego: llamadas a la API, identidad y formato GCF1
 ../src/game/data/circuitos.json   Circuitos (los genera el juego; aquí solo se leen)
 ```

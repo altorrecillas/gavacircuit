@@ -551,7 +551,10 @@ export class Cabina {
     // captado en una calle abierta a mediodía: 0,09 con el sol a 3,4)
     const env = this.model.env, e = this.uEnv.value;
     e.w = env && env.texture ? 0 : 1;
-    if (e.w && atmo && atmo.sun) { const k = atmo.sun.intensity * 0.083, c = atmo.sun.color; e.x = k * (0.6 + 0.4 * c.r); e.y = k * (0.6 + 0.4 * c.g) * 1.04; e.z = k * (0.6 + 0.4 * c.b) * 1.12; }
+    // (con el tiempo del mapa, game/clima.js: nublado, la luz es la del cielo, no la del sol tapado; de noche, la de las farolas)
+    const wx = atmo && atmo.wx && atmo.wx.on && atmo._day ? atmo.wx : null;
+    const sol = atmo && atmo.sun ? (wx ? Math.max(atmo.sun.intensity, atmo._day.sunI * 0.32 * wx.overcast * (1 - wx.night)) + 0.12 * wx.night : atmo.sun.intensity) : 0;
+    if (e.w && atmo && atmo.sun) { const k = sol * 0.083, c = atmo.sun.color; e.x = k * (0.6 + 0.4 * c.r); e.y = k * (0.6 + 0.4 * c.g) * 1.04; e.z = k * (0.6 + 0.4 * c.b) * 1.12; }
     if (this.rt && !this.world.ctxLost) this._sombraDibuja(atmo && atmo.sunDir ? atmo.sunDir : _v.set(0.3, 0.8, 0.2));
     // el retrovisor, solo mirando desde dentro, un fotograma sí y otro no
     if (this.eRT) {

@@ -3,7 +3,7 @@
 //   const audio = new Audio(settings);       // no crea el AudioContext todavía (los navegadores lo exigen tras un gesto)
 //   audio.unlock();                          // en el primer gesto del usuario: crea o reanuda el contexto (se puede repetir)
 //   audio.frame(dt, oyente, coches);         // cada fotograma en carrera
-//   audio.golpe(v, tipo, x, y, z);  audio.roce(0..1);  audio.cuenta(n);  audio.aviso(tipo);  audio.ui(nombre);
+//   audio.golpe(v, tipo, x, y, z);  audio.roce(0..1);  audio.rompe(tipo, fuerza, x, y, z);  audio.cuenta(n);  audio.aviso(tipo);  audio.ui(nombre);
 //   audio.musica('menu' | 'resultado' | 'carrera' | null);  audio.pausa(bool);  audio.silencio();
 //
 // Antes de unlock() todas las llamadas son inofensivas; la música pedida se recuerda y empieza al desbloquear.
@@ -15,13 +15,15 @@
 //                                                                         └→ calle ──→ │
 //           interfaz, semáforo y avisos ────────────────────────────────────────────→ maestro → compresor → limitador → techo
 //           música ──────────────────────────────────────────────────────────────────→┘
-// Partes: audio/motor.js (motores), audio/entorno.js (neumáticos, viento, golpes), audio/interfaz.js, audio/musica.js.
+// Partes: audio/motor.js (motores), audio/entorno.js (neumáticos, viento, golpes), audio/interfaz.js, audio/musica.js,
+// audio/lluvia.js (lluvia, neumáticos en mojado y truenos: audio.tiempo(lluvia, mojado), audio.trueno(retardo, fuerza)).
 import { clamp, Par, Comunes, impulsoCalle } from './audio/util.js';
 import { Motores } from './audio/motor.js';
 import { cargaMotor } from './audio/motorWorklet.js';
 import { Entorno } from './audio/entorno.js';
 import { Interfaz } from './audio/interfaz.js';
 import { Musica } from './audio/musica.js';
+import { Lluvia } from './audio/lluvia.js';
 
 const GESTOS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
 
@@ -110,6 +112,8 @@ export class Audio {
     // sin conexión no se carga solo (cambiaría de fuente a mitad del render): quien lo quiera, `await Audio.prepara(ctx)`
     if (!this.fuera) cargaMotor(ctx);
     this.entorno = new Entorno(ctx, this.com, this.busEfectos);
+    this.lluvia = new Lluvia(ctx, this.com, this.busEfectos);           // la lluvia y los truenos (game/clima.js)
+    this.lluvia.pon(ctx.currentTime, this._lluvia || 0, this.dentro);
     this.interfaz = new Interfaz(ctx, this.busInterfaz);
     this.mus = new Musica(ctx, this.com, this.busMusica);
     this._volumenes(0.005);
@@ -149,12 +153,15 @@ export class Audio {
     this.tFrame = t; this.sonando = true;
     this.motores.frame(t, dt, oy, lista);
     this.entorno.frame(t, dt, oy, lista);
+    this.lluvia.frame(t, dt, oy, lista, this._mojado || 0);
     this.tic();
   }
   // choque: v en m/s; tipo 0 edificio, 1 muro, 2 valla, 3 quitamiedos, 4 seto, 5 valla de plástico, 10 árbol, 11 farola, 20+ coche o contenedor
   golpe(v, tipo, x, y, z) { if (this.ctx) this.entorno.golpe(this.ctx.currentTime, v, tipo, x, y, z); }
   // el coche del jugador rozando un muro: intensidad 0..1, cada fotograma (si deja de llamarse, se apaga solo)
   roce(intensidad) { if (this.ctx) this.entorno.roce(this.ctx.currentTime, intensidad); }
+  // daños (game/danos.js): 'cristal' | 'faro' | 'pieza' que se rompe o rebota en (x, y, z), fuerza 0..1
+  rompe(tipo, fuerza, x, y, z) { if (this.ctx) this.entorno.rompe(this.ctx.currentTime, tipo, fuerza, x, y, z); }
   // semáforo: 3, 2, 1 → pitido; 0 → pitido largo y agudo de salida
   cuenta(n) { if (this.ctx) this.interfaz.cuenta(n); }
   // 'sector' | 'vuelta' | 'record' | 'meta' | 'mal'
@@ -186,12 +193,17 @@ export class Audio {
     if (!this.ctx || si === !!this.dentro) return;           // (sin contexto aún: se aplicará en cuanto lo haya)
     this.dentro = si;
     if (!this.enPausa) this.p.lpPausa.a(si ? F_CABINA : this.fAbierto, this.ctx.currentTime, 0.12);
+    this.lluvia.pon(this.ctx.currentTime, this._lluvia || 0, si);
   }
+  // el tiempo (game/clima.js): lluvia que cae y suelo mojado, 0..1; un trueno dentro de `retardo` s; un barrido del limpia
+  tiempo(lluvia, mojado) { this._lluvia = lluvia; this._mojado = mojado; if (this.ctx) this.lluvia.pon(this.ctx.currentTime, lluvia, this.dentro); }
+  trueno(retardo, fuerza) { if (this.ctx) this.lluvia.truena(this.ctx.currentTime, retardo, fuerza); }
+  limpia() { if (this.ctx) this.lluvia.limpia(this.ctx.currentTime); }
   // apaga todos los coches y sus ruidos (fin de carrera, vuelta al menú)
   silencio() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.motores.silencio(t); this.entorno.silencio(t); this.sonando = false;
+    this.motores.silencio(t); this.entorno.silencio(t); this.lluvia.silencio(t); this.sonando = false;
   }
   // Avanza el planificador de la música (lo llaman frame() y, en vivo, un temporizador). Con un contexto sin
   // conexión y sin frame(), hay que llamarlo a mano de vez en cuando (cada 0,1 s de audio basta).
@@ -208,7 +220,7 @@ export class Audio {
     if (this._timer) clearInterval(this._timer);
     if (this._visible) document.removeEventListener('visibilitychange', this._visible);
     if (this._gesto) for (const ev of GESTOS) window.removeEventListener(ev, this._gesto, { capture: true });
-    this.motores.destruye(); this.mus.destruye(); this.com.destruye();
+    this.motores.destruye(); this.mus.destruye(); this.lluvia.destruye(); this.com.destruye();
     try { this.maestro.disconnect(); } catch (_) {}
     if (!this.fuera && this.ctx.close && this._propio) this.ctx.close();
     this.ctx = null;

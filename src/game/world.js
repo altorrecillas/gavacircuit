@@ -23,9 +23,11 @@ import { Grass } from '../world/grass.js';
 import { Q } from '../core/quality.js';
 import { ORTHO_BASE } from './config.js';
 import { extractStatics } from '../world/collision.js';
+import { extractTownMap } from '../world/townMap.js';
 import { openCrossings } from '../world/crossings.js';
 import { findDecks, Decks } from '../world/bridges.js';
 import { despejar } from './despeje.js';
+import { Weather } from '../world/weather.js';
 
 const texLoader = new THREE.TextureLoader();
 
@@ -113,6 +115,8 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
   // los tableros de los puentes (el relieve del mapa tiene un hueco bajo cada uno): cada pista marca los suyos
   // (solo los de calles con tráfico: las pasarelas de peatones no son pista)
   const decks = new Decks(findDecks(vpack, (x, z) => terrain.heightAt(x, z)).filter((d) => d.cls <= 9));
+  // el plano de la ciudad para el minimapa (calles, manzanas, parques, el mar), antes de que el motor se quede los paquetes
+  const plan = extractTownMap({ bpack, vpack, ppack }, (x, z) => terrain.heightAt(x, z));
 
   await paso(0.64, 'Plantas y alturas · Catastro', 'Edificios');
   const buildings = new Buildings(bpack);
@@ -151,6 +155,12 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
     enabled: params.has('ao') ? params.get('ao') !== '0' : Q.ssao,
     exclude: [trees.group], excludeMaterials: [...noAO],
   });
+  // el tiempo (world/weather.js): noche con farolas y ventanas, lluvia, suelo mojado. De día y en seco no hace nada
+  // (game/clima.js decide qué tiempo hace). Los materiales que las piezas del mapa no enganchan solas, aquí
+  const weather = new Weather(renderer, scene, { atmo, terrain, props, autoExp });
+  weather.patch(water.material, { wet: false });
+  weather.patchScene(scene);
+  let nWx = 0;
 
   // pérdida del contexto WebGL: como en Gavá City (src/render/contextLoss.js)
   let ctxLost = false;
@@ -160,7 +170,7 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
 
   const focus = new THREE.Vector3(), fwd = new THREE.Vector3();
   const world = {
-    terrain, buildings, streets, trees, cars, props, landmarks, atmo, autoExp, ssao, groundDetail, grass, water, statics, quitados, decks,
+    terrain, buildings, streets, trees, cars, props, landmarks, atmo, autoExp, ssao, groundDetail, grass, water, statics, quitados, decks, plan, weather,
     // el suelo: el relieve o, encima, el tablero del puente por el que pasa la pista
     heightAt: (x, z) => { const h = terrain.heightAt(x, z); if (decks.anySolid) { const d = decks.solidAt(x, z); if (d > h) return d; } return h; },
     request(x, z) { buildings.requestAll(x, z); streets.requestAll(x, z); },
@@ -187,6 +197,8 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
       cars.update(cam);
       props.update(cam);
       landmarks.update(cam);
+      if ((++nWx & 63) === 0) weather.patchScene(landmarks.group);      // (los edificios singulares se hacen al acercarse)
+      weather.update(dt, cam);
       treeUniforms.uTime.value = t;
       treeUniforms.uSunDir.value.copy(atmo.sunDir);
       treeUniforms.uSunCol.value.copy(atmo.sun.color).multiplyScalar(atmo.sun.intensity);
@@ -234,11 +246,15 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
         if (performance.now() - t0 > 40) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
       }
       const p = world.post && world.post.enabled ? world.post : null, antes = renderer.getRenderTarget();
+      // lo que está oculto hasta que hace falta (lluvia, luces de noche: userData.compilar), también
+      const ocultos = [];
+      scene.traverse((o) => { if (!o.visible && o.userData.compilar) { o.visible = true; ocultos.push(o); } });
+      const devuelve = () => { for (const o of ocultos) o.visible = false; ocultos.length = 0; };
       let prom;
       // (sin la extensión que compila en paralelo, three avisa y lo hace igual de una vez: entonces a la vez, sin aviso)
       const paralelo = renderer.extensions.has('KHR_parallel_shader_compile');
       try { renderer.setRenderTarget(p ? p.target() : null); prom = paralelo ? renderer.compileAsync(scene, camera) : (renderer.compile(scene, camera), Promise.resolve()); }
-      catch (e) { console.warn('sin compilar de antemano:', e); return false; }
+      catch (e) { console.warn('sin compilar de antemano:', e); devuelve(); return false; }
       finally { renderer.setRenderTarget(antes); }
       const ok = await Promise.race([prom.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
       // y un primer dibujo por partes (al búfer del posproceso, que no se ve): cada grupo de la escena sube su
@@ -255,6 +271,7 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
         partes.forEach((o, i) => { o.visible = vis[i]; });
         renderer.setRenderTarget(p.target()); p.finish(); renderer.setRenderTarget(antes);   // (y los pases del posproceso)
       }
+      devuelve();
       return ok;
     },
   };

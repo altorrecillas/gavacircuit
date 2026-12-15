@@ -1,0 +1,170 @@
+/* Gavà abierta (ui/libre.js): la salida, la pausa con la lista de pruebas y el HUD de encima del de la carrera (la
+   prueba en curso, el navegador, las infracciones y los carteles). Colores por tipo de prueba: rutas en ámbar, zonas
+   de derrape en morado y radares en azul eléctrico. */
+
+/* ---------------------------------------------------------------- menú principal: diez entradas también en un móvil */
+@media (max-height: 540px) {
+  .p-menu .menu-lista { top: 55%; gap: 0; }
+  .p-menu .menu-op { height: 3.1rem; }
+  .gc[data-tactil="1"] .p-menu .menu-op { min-height: 32px; }
+}
+
+/* ---------------------------------------------------------------- salida */
+.lb-salida .salida-op h3 .ico { width: 1.1rem; height: 1.1rem; color: var(--ambar); }
+.lb-sres { align-items: center; }
+.lb-mapa-c { flex: none; width: 7.6rem; }
+.lb-plano-c svg { display: block; width: 100%; height: auto; }
+.lb-plano .lb-mar { fill: rgba(25, 200, 255, .13); }
+.lb-plano .lb-rej { stroke: rgba(241, 237, 228, .08); stroke-width: .6; fill: none; }
+.lb-plano .lb-pt { stroke: #0b0c0e; stroke-width: 1.2; opacity: .55; }
+.lb-plano .lb-pt.hecha { opacity: 1; }
+.lb-plano .pt-ruta { fill: var(--ambar); } .lb-plano .pt-derrape { fill: var(--morado); } .lb-plano .pt-radar { fill: var(--electrico); }
+.lb-plano .lb-sal { fill: none; stroke: #fff3d6; stroke-width: 1.6; animation: lb-sal 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.lb-plano .lb-sal-c { fill: #fff3d6; }
+@keyframes lb-sal { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.lb-ley { display: flex; flex-wrap: wrap; gap: .2rem .8rem; }
+.lb-ley span { display: inline-flex !important; align-items: center; gap: .35rem; margin: 0 !important; font: 700 condensed .78rem var(--f-tit) !important; letter-spacing: .08em; text-transform: uppercase; color: rgba(241, 237, 228, .8) !important; }
+.lb-ley span::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: var(--ambar); }
+.lb-ley .ley-derrape::before { background: var(--morado); } .lb-ley .ley-radar::before { background: var(--electrico); }
+
+/* ---------------------------------------------------------------- pausa: el resumen de la sesión y la lista de pruebas */
+.lb-ses { position: absolute; right: 0; top: 0; display: flex; gap: 1px; background: rgba(241, 237, 228, .1); border-bottom-left-radius: .6rem; overflow: hidden; }
+.lb-ses-solo { margin-top: 1.6rem; } .lb-ses-solo .lb-ses { position: static; display: inline-flex; border-radius: .6rem; }
+.lb-ses-d { padding: .55rem 1rem .6rem; background: rgba(9, 10, 12, .9); text-align: right; }
+.lb-ses-d small { display: block; color: var(--gris); font: 700 condensed .7rem/1 var(--f-tit); letter-spacing: .2em; text-transform: uppercase; }
+.lb-ses-d b { display: block; margin-top: .3rem; font: italic 700 condensed 1.45rem/1 var(--f-tit); font-variant-numeric: tabular-nums; }
+.lb-pruebas { grid-template-rows: auto auto minmax(0, 1fr); }
+.lb-pr-nota { max-width: 60rem; margin: 0; color: rgba(241, 237, 228, .78); font-size: .95rem; }
+.lb-pr-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem 1rem; align-content: start; min-height: 0; overflow-y: auto; padding: .2rem .3rem .6rem 0; }
+.lb-pr { --c: var(--ambar); position: relative; display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto 2rem; align-items: center; gap: .9rem; min-height: 4.1rem; padding: .4rem 1rem .4rem 1.2rem; cursor: pointer;
+  background: linear-gradient(100deg, rgba(16, 17, 20, .94), rgba(14, 15, 18, .74)); transition: transform .2s var(--inercia), background-color .2s; }
+.lb-pr::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .3rem; background: var(--c); }
+.lb-pr.foco { transform: translateX(.4rem); background: linear-gradient(100deg, rgba(46, 38, 22, .97), rgba(20, 18, 15, .9)); box-shadow: inset 0 0 0 1px var(--c); }
+.lb-pr-i { display: grid; place-items: center; width: 3rem; height: 3rem; color: var(--c); background: rgba(241, 237, 228, .05); clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); }
+.lb-pr-i .ico { width: 1.8rem; height: 1.8rem; }
+.lb-pr.foco .lb-pr-i { background: var(--c); color: #101214; }
+.lb-pr-n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 700 condensed 1.3rem/1.1 var(--f-tit); text-transform: uppercase; }
+.lb-pr-n span { display: block; color: var(--gris); font-size: .84rem; margin-top: .15rem; }
+.lb-pr-m { text-align: right; }
+.lb-pr-m small { display: block; color: var(--gris); font: 700 condensed .68rem/1 var(--f-tit); letter-spacing: .18em; text-transform: uppercase; min-height: .7rem; }
+.lb-pr-m b { display: block; font: italic 700 condensed 1.25rem/1.2 var(--f-tit); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-pr-med .medalla { width: 1.7rem; height: 1.95rem; }
+
+/* ---------------------------------------------------------------- HUD */
+/* sin circuito: ni puesto, ni vuelta, ni crono, ni tiempos de vuelta */
+.hud[data-modo="libre"] :is(.h-tl, .h-tc, .h-tr, .h-parcial) { display: none; }
+.lb-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-tit); font-variant-numeric: tabular-nums; line-height: 1; transition: opacity .3s ease;
+  --hl: max(2.2rem, calc(env(safe-area-inset-left, 0px) + .8rem)); --hr: max(2.2rem, calc(env(safe-area-inset-right, 0px) + .8rem));
+  --ht: max(1.8rem, calc(env(safe-area-inset-top, 0px) + .6rem)); --hb: max(1.6rem, calc(env(safe-area-inset-bottom, 0px) + .6rem)); }
+.gc-hud.pausa .lb-hud { opacity: .2; }
+/* (la lista de pruebas ocupa toda la pantalla: sin el HUD debajo) */
+.gc[data-sub="libre-pruebas"] .gc-hud.pausa .hud, .gc[data-sub="libre-pruebas"] .gc-hud.pausa .lb-hud { opacity: 0; }
+.lb-hud small { display: block; font-size: .76rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: rgba(241, 237, 228, .72); }
+.lb-hud > div { opacity: 0; transition: opacity .25s, transform .3s var(--inercia); }
+.lb-hud > div.ver { opacity: 1; }
+
+/* la prueba en curso, arriba a la izquierda (donde va el puesto en una carrera) */
+.lb-prueba { --c: var(--ambar); position: absolute; left: var(--hl); top: var(--ht); min-width: 19rem; max-width: 25rem; padding: .6rem 2rem .7rem 1.4rem; transform: translateX(-.8rem);
+  background: linear-gradient(100deg, rgba(8, 9, 11, .92), rgba(8, 9, 11, .6)); clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 0 100%); }
+.lb-prueba.ver { transform: none; }
+.lb-prueba::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .3rem; background: var(--c); }
+.lb-prueba > small { color: var(--c); }
+.lb-p-n { display: block; margin-top: .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 700 condensed 1.25rem/1.1 var(--f-tit); text-transform: uppercase; }
+.lb-p-c { display: flex; align-items: baseline; gap: .9rem; margin: .25rem 0 .3rem; }
+.lb-p-c b { font: italic 700 condensed 3.3rem/1 var(--f-tit); }
+.lb-p-c span { color: rgba(241, 237, 228, .75); font: 700 condensed 1rem var(--f-tit); letter-spacing: .04em; }
+.lb-p-o { display: flex; align-items: center; gap: .45rem; padding-top: .35rem; border-top: 1px solid rgba(241, 237, 228, .14); font: 700 condensed .95rem var(--f-tit); letter-spacing: .04em; }
+.lb-p-o .medalla { width: 1.15rem; height: 1.3rem; }
+.lb-p-med:empty { display: none; }
+
+/* el navegador, arriba en el centro: flecha, distancia, maniobra y calle; a la derecha, el destino */
+.lb-gps { position: absolute; left: 50%; top: var(--ht); display: flex; align-items: stretch; transform: translate(-50%, -.5rem); background: rgba(8, 9, 11, .9);
+  clip-path: polygon(1rem 0, 100% 0, calc(100% - 1rem) 100%, 0 100%); }
+.lb-gps.ver { transform: translate(-50%, 0); }
+.lb-g-i { display: grid; place-items: center; width: 5.2rem; padding-left: .6rem; background: var(--electrico); color: #061018; }
+.lb-g-i span { display: block; width: 3.4rem; height: 3.4rem; }
+.lb-g-i svg { display: block; width: 100%; height: 100%; }
+.lb-gps[data-t="llegada"] .lb-g-i { background: #fff3d6; }
+.lb-gps.cerca .lb-g-i { animation: lb-cerca .9s ease-in-out infinite; }
+@keyframes lb-cerca { 50% { background: #c8f3ff; } }
+.lb-g-t { min-width: 15rem; max-width: 26rem; padding: .55rem 1.6rem .6rem 1.1rem; }
+.lb-g-t b { display: block; font: italic 700 condensed 2.5rem/1 var(--f-tit); }
+.lb-g-t span { display: block; margin-top: .15rem; font: 700 condensed 1.1rem/1.15 var(--f-tit); letter-spacing: .02em; }
+.lb-g-t small { margin-top: .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .1em; color: rgba(127, 227, 255, .85); }
+.lb-g-f { display: none; flex-direction: column; justify-content: center; max-width: 14rem; padding: .5rem 2rem .5rem 1.1rem; border-left: 1px solid rgba(241, 237, 228, .14); }
+.lb-gps.con-f .lb-g-f { display: flex; }
+.lb-g-f b { margin-top: .3rem; font: 700 condensed 1rem/1.2 var(--f-tit); color: rgba(241, 237, 228, .9); }
+
+/* infracciones, arriba a la derecha */
+.lb-infr { position: absolute; right: var(--hr); top: var(--ht); min-width: 12.5rem; padding: .55rem 1.2rem .6rem 2rem; text-align: right; opacity: 1 !important;
+  background: linear-gradient(260deg, rgba(8, 9, 11, .88), rgba(8, 9, 11, .5)); clip-path: polygon(1rem 0, 100% 0, 100% 100%, 0 100%); }
+.lb-infr::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: .3rem; background: #ff6a5c; }
+.lb-infr b { display: block; margin: .2rem 0 .25rem; font: italic 700 condensed 2.6rem/1 var(--f-tit); }
+.lb-infr span { display: flex; justify-content: flex-end; align-items: baseline; gap: .5rem; font: 700 condensed 1rem var(--f-tit); color: var(--verde); }
+.lb-infr span i { font-style: normal; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: rgba(241, 237, 228, .6); }
+.lb-infr.pum b { animation: lb-pum .55s var(--inercia); }
+@keyframes lb-pum { 30% { transform: scale(1.25); color: #ff8a80; } }
+.lb-hud.derrape .lb-infr { opacity: 0 !important; }
+
+/* la prueba de al lado: qué hacer para empezarla */
+.lb-aviso { --c: var(--ambar); position: absolute; left: 50%; bottom: calc(var(--hb) + 3.2rem); display: flex; align-items: center; gap: 1rem; max-width: 36rem; padding: .6rem 1.8rem .7rem 1rem;
+  transform: translate(-50%, .6rem); background: rgba(8, 9, 11, .88); box-shadow: inset 0 -3px 0 var(--c); }
+.lb-aviso.ver { transform: translate(-50%, 0); }
+.lb-a-i { display: grid; place-items: center; flex: none; width: 3.2rem; height: 3.2rem; color: #101214; background: var(--c); clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); }
+.lb-a-i .ico { width: 2rem; height: 2rem; }
+.lb-aviso small { color: var(--c); }
+.lb-aviso b { display: block; margin: .25rem 0 .2rem; font: italic 700 condensed 1.7rem/1 var(--f-tit); text-transform: uppercase; }
+.lb-aviso span { display: block; color: rgba(241, 237, 228, .82); font: 400 .9rem/1.25 var(--f-txt); }
+
+/* carteles del centro: el resultado de una prueba y la lectura de un radar */
+.lb-res, .lb-radar { position: absolute; left: 50%; top: 24%; min-width: 24rem; padding: .9rem 2.4rem 1rem; text-align: center; transform: translate(-50%, -.8rem) scale(.96);
+  background: linear-gradient(180deg, rgba(14, 15, 18, .95), rgba(8, 9, 11, .9)); box-shadow: inset 0 -4px 0 var(--ambar), 0 1.2rem 3rem rgba(0, 0, 0, .45); }
+.lb-res.ver, .lb-radar.ver { transform: translate(-50%, 0); }
+.lb-res.record { box-shadow: inset 0 -4px 0 var(--morado), 0 0 2.4rem rgba(183, 123, 255, .35); }
+.lb-radar { top: 30%; min-width: 18rem; padding: .6rem 2rem .7rem; box-shadow: inset 0 -4px 0 var(--electrico), 0 1rem 2.4rem rgba(0, 0, 0, .4); }
+.lb-radar.record { box-shadow: inset 0 -4px 0 var(--verde), 0 0 2rem rgba(61, 220, 132, .3); }
+.lb-r-v { display: flex; align-items: center; justify-content: center; gap: .8rem; margin: .4rem 0 .45rem; }
+.lb-r-v b { font: italic 700 condensed 4.4rem/1 var(--f-tit); }
+.lb-radar .lb-r-v b { font-size: 3.6rem; }
+.lb-r-v i { font: 700 condensed 1.2rem var(--f-tit); font-style: normal; color: rgba(241, 237, 228, .7); text-transform: uppercase; }
+.lb-r-v .medalla { width: 2.6rem; height: 2.95rem; }
+.lb-r-s { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem 1.1rem; font: 700 condensed 1rem var(--f-tit); letter-spacing: .04em; color: rgba(241, 237, 228, .82); }
+.lb-r-s em { font-style: normal; color: #d9bcff; letter-spacing: .12em; text-transform: uppercase; }
+.lb-radar .lb-r-s em { color: var(--verde); }
+.lb-xp { color: var(--ambar) !important; }
+
+/* las multas: a la derecha, bajo el contador */
+.lb-multas { position: absolute; right: var(--hr); top: calc(var(--ht) + 7.4rem); display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; opacity: 1 !important; }
+.lb-multa { padding: .4rem 1.2rem .45rem 1.4rem; text-align: right; background: rgba(40, 8, 6, .88); box-shadow: inset -3px 0 0 #ff6a5c; animation: lb-multa .35s var(--inercia) both; }
+.lb-multa b { display: block; font: italic 700 condensed 1.35rem/1 var(--f-tit); text-transform: uppercase; color: #ffb3ac; }
+.lb-multa small { margin-top: .25rem; letter-spacing: .12em; }
+.lb-multa.sale { opacity: 0; transform: translateX(1rem); transition: opacity .3s, transform .3s; }
+@keyframes lb-multa { from { opacity: 0; transform: translateX(1.5rem); } }
+
+/* ---------------------------------------------------------------- en un móvil (o una pantalla baja): más pequeño */
+.lb-hud.compacto .lb-prueba { min-width: 0; max-width: 17rem; padding: .35rem 1.6rem .4rem 1.1rem; }
+.lb-hud.compacto .lb-p-n { font-size: 1rem; }
+.lb-hud.compacto .lb-p-c { margin: .1rem 0 .15rem; gap: .6rem; } .lb-hud.compacto .lb-p-c b { font-size: 2.2rem; } .lb-hud.compacto .lb-p-c span { font-size: .85rem; }
+.lb-hud.compacto .lb-p-o { padding-top: .2rem; font-size: .8rem; }
+.lb-hud.compacto .lb-g-i { width: 3.8rem; } .lb-hud.compacto .lb-g-i span { width: 2.5rem; height: 2.5rem; }
+.lb-hud.compacto .lb-g-t { min-width: 11rem; max-width: 19rem; padding: .35rem 1.3rem .4rem .8rem; }
+.lb-hud.compacto .lb-g-t b { font-size: 1.8rem; } .lb-hud.compacto .lb-g-t span { font-size: .9rem; } .lb-hud.compacto .lb-g-t small { font-size: .66rem; }
+.lb-hud.compacto .lb-infr { min-width: 0; padding: .3rem 1rem .35rem 1.6rem; }
+.lb-hud.compacto .lb-infr b { font-size: 1.8rem; margin: .1rem 0 .15rem; }
+.lb-hud.compacto .lb-infr span { font-size: .85rem; }
+.lb-hud.compacto .lb-aviso { bottom: auto; top: calc(var(--ht) + 5.6rem); max-width: 26rem; padding: .35rem 1.3rem .4rem .7rem; gap: .7rem; }
+.lb-hud.compacto .lb-a-i { width: 2.4rem; height: 2.4rem; } .lb-hud.compacto .lb-a-i .ico { width: 1.5rem; height: 1.5rem; }
+.lb-hud.compacto .lb-aviso b { font-size: 1.25rem; } .lb-hud.compacto .lb-aviso span { font-size: .78rem; }
+.lb-hud.compacto .lb-res { top: 22%; min-width: 19rem; padding: .5rem 1.6rem .6rem; } .lb-hud.compacto .lb-r-v b { font-size: 3rem; }
+.lb-hud.compacto .lb-radar { top: 26%; } .lb-hud.compacto .lb-radar .lb-r-v b { font-size: 2.6rem; }
+.lb-hud.compacto .lb-multas { top: calc(var(--ht) + 5rem); }
+/* táctil: arriba a la derecha están los botones de volver, cámara y pausa; el minimapa sube a la izquierda */
+.gc[data-tactil="1"] .lb-infr { top: calc(var(--ht) + clamp(40px, 11vh, 64px) + 1rem); }
+.gc[data-tactil="1"] .lb-multas { top: calc(var(--ht) + clamp(40px, 11vh, 64px) + 6.2rem); }
+.gc[data-tactil="1"] .lb-hud .lb-prueba { max-width: 15rem; }
+.gc[data-tactil="1"] .hud[data-modo="libre"] .h-mapa { top: calc(var(--ht) + 7.2rem); }
+@media (max-aspect-ratio: 3/2) { .lb-pr-l { grid-template-columns: minmax(0, 1fr); } }
+@media (max-height: 540px) { .lb-pr { min-height: 3.4rem; } .lb-pr-i { width: 2.4rem; height: 2.4rem; } .lb-pr-n b { font-size: 1.05rem; } .lb-pr-nota { display: none; } .lb-ses-d b { font-size: 1.1rem; } }
+/* la pausa de Gavà abierta tiene una opción más que la de carrera y el resumen debajo: más apretada en pantallas bajas */
+@media (max-height: 540px) { .lb-pausa .pausa-panel { transform: translateY(-50%); } .lb-pausa .pausa-panel h1 { font-size: 2.6rem; margin: .2rem 0 .4rem; } .lb-pausa .menu-op { height: 2.55rem; font-size: 1.5rem; } .lb-ses-solo { margin-top: .5rem; } .lb-ses-d { padding: .35rem .8rem .4rem; } }
+@media (prefers-reduced-motion: reduce) { .lb-plano .lb-sal, .lb-gps.cerca .lb-g-i { animation: none; } }

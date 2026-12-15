@@ -4,7 +4,8 @@
 //     salida, con cheurones que corren hacia delante: se ven a los dos lados del coche y se doblan hacia donde va la
 //     curva; desde el punto de frenada corren más deprisa y brillan más.
 //   - En el borde exterior de cada curva, paneles de cheurones de cara a quien llega (se ven por encima del coche),
-//     que se encienden uno tras otro hacia el lado del giro, como las balizas de una obra.
+//     que se encienden uno tras otro hacia el lado del giro, como las balizas de una obra; donde no caben en la acera,
+//     planos sobre la valla, el muro o la fachada que cierra la curva.
 // El color dice cuánto hay que frenar, con la velocidad de paso de la trazada ideal (game/driver.js): amarillo se pasa
 // rápido, ámbar hay que levantar, rojo hay que frenar fuerte. Solo se encienden las curvas de los próximos 230 m de
 // pista y se apagan al pasarlas (también cuando el circuito pasa cerca de sí mismo); los paneles siguen ahí, apagados.
@@ -16,6 +17,7 @@ const KMIN = 1 / 70;                    // a partir de qué curvatura es curva (
 const AMIN = 30 * Math.PI / 180;        // y cuánto tiene que girar en total
 const LEJOS = 230;                      // hasta dónde se encienden, por delante del coche
 const ANTES = 70;                       // las líneas empiezan como poco tantos metros antes de la curva (si cabe)
+const MURO = 1, SETO = 4;               // tipos de lo que choca (world/collision.js: SEG)
 
 // las curvas de una pista: { a, b (índices del eje, b puede pasar de n en un circuito), lado (1 izquierda, -1
 // derecha), ang (rad, con signo), r (radio mínimo, m), v (velocidad de paso, m/s), sev (0 amarilla, 1 ámbar, 2 roja) }
@@ -98,7 +100,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const FRAG_L = /* glsl */`
-uniform float uTime, uGain;
+uniform float uTime, uGain, uExpI;
 varying vec2 vUv; varying float vS, vA, vSev, vZona;
 ${COLORES}
 void main() {
@@ -109,7 +111,7 @@ void main() {
   float bar = smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.42, 0.5, f));
   float borde = 1.0 - smoothstep(0.82, 1.0, u);
   float p = (0.28 + 0.72 * bar) * borde * mix(0.6, 1.0, vZona);
-  gl_FragColor = vec4(colorDe(vSev) * p * uGain, vA * (0.35 + 0.6 * bar) * borde * mix(0.75, 1.0, vZona));
+  gl_FragColor = vec4(colorDe(vSev) * p * uGain * uExpI, vA * (0.35 + 0.6 * bar) * borde * mix(0.75, 1.0, vZona));
 }`;
 
 // caras de los paneles. aInfo: s de la mitad de su curva, orden del panel, cuántos hay, gravedad
@@ -130,12 +132,12 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const FRAG_P = /* glsl */`
-uniform sampler2D uMap; uniform float uGain;
+uniform sampler2D uMap; uniform float uGain, uExpI;
 varying vec2 vUv; varying vec3 vCol; varying float vOn;
 void main() {
   float m = texture2D(uMap, vUv).r;
   vec3 apagado = vec3(0.05, 0.05, 0.055) + vec3(0.16, 0.15, 0.13) * m;       // sin encender: el cheurón pintado, mate
-  gl_FragColor = vec4(mix(apagado, vCol * uGain * (0.12 + 0.88 * m), vOn), 1.0);
+  gl_FragColor = vec4(mix(apagado, vCol * uGain * uExpI * (0.12 + 0.88 * m), vOn), 1.0);
 }`;
 
 export class Flechas {
@@ -144,10 +146,13 @@ export class Flechas {
   constructor(T, { ground, statics = null, driver = null, world = null }) {
     this.T = T; this.ground = ground; this.statics = statics;
     this.curvas = curvasDe(T, driver);
+    this.world = world;
     this.group = new THREE.Group(); this.group.name = 'flechas';
     this.segs = [];                       // colisiones de los paneles (statics.extra)
     this.sinSitio = [];                   // paneles que no caben: [s, ancho del pasillo, sitio] (tools/test/flechas.mjs)
-    const comun = { uCarS: { value: 0 }, uLen: { value: T.length }, uClosed: { value: T.closed ? 1 : 0 }, uTime: { value: 0 } };
+    this.montados = [];                   // los que van sobre una valla, un muro o una fachada: { x, z, kind, encima }
+    // uExpI: las flechas lucen por sí mismas; de noche se bajan para que no se hagan listones que deslumbran
+    const comun = { uCarS: { value: 0 }, uLen: { value: T.length }, uClosed: { value: T.closed ? 1 : 0 }, uTime: { value: 0 }, uExpI: { value: 1 } };
     this.u = comun;
     this.matL = new THREE.ShaderMaterial({
       vertexShader: VERT_L, fragmentShader: FRAG_L, transparent: true, depthWrite: false,
@@ -201,6 +206,8 @@ export class Flechas {
     };
     this.geoL = mk(L); this.geoP = mk(P);
     this.lineas = new THREE.Mesh(this.geoL, this.matL); this.lineas.renderOrder = 3; this.lineas.frustumCulled = false;
+    // (de día, igual que siempre; de noche, con todo lo demás a oscuras, más tenues)
+    this.lineas.onBeforeRender = () => { const w = this.world && this.world.weather; this.u.uExpI.value = 1 - 0.6 * (w ? w.night : 0); };
     this.caras = new THREE.Mesh(this.geoP, this.matP);
     this.group.add(this.lineas, this.caras);
     // los paneles por detrás y sus patas: cajas de un solo material
@@ -212,7 +219,7 @@ export class Flechas {
     this.cajas.castShadow = true; this.cajas.receiveShadow = true;
     this.cajas.computeBoundingSphere();
     this.group.add(this.cajas);
-    this.nPaneles = cajas.length / 3;
+    this.nPaneles = this.segs.length + this.montados.length;
     this.metrosLinea = Math.round(L.idx.length / 6 * 1.25);
   }
 
@@ -263,28 +270,135 @@ export class Flechas {
       else bord = lim;
       let d = Math.max(lim + 0.35, Math.min(bord, lim + 4) + 0.6);
       const y0 = this.ground.height(p.ax, p.az);
-      d = Math.min(d, this._hueco(p.ax, p.az, dx, dz, d + 0.6, y0 + 0.2, y0 + base + H + 0.2) - 0.45);
-      if (d < lim - 0.5) { this.sinSitio.push([Math.round(s), +lim.toFixed(1), +d.toFixed(1)]); continue; }      // (para las pruebas)
-      const x = p.ax + dx * d, z = p.az + dz * d, y = this.ground.height(x, z);
+      const dMax = this._hueco(p.ax, p.az, dx, dz, d + 2.6, y0 + 0.2, y0 + base + H + 0.2) - 0.45;
+      d = Math.min(d, dMax);
+      if (d < lim - 0.5) { if (!this._montar(P, cajas, p, c, k, n, sa, sb, dx, dz, lim)) this.sinSitio.push([Math.round(s), +lim.toFixed(1), +d.toFixed(1)]); continue; }      // (para las pruebas)
       // la cara mira hacia quien llega: entre el rumbo de llegada a la curva y el de ese punto; su horizontal es la
       // izquierda de quien la mira
       let nx = -(0.6 * e0.fx + 0.4 * p.fx), nz = -(0.6 * e0.fz + 0.4 * p.fz);
       const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
       const hx = -nz, hz = nx, rot = Math.atan2(nx, nz);
-      const fx2 = x + nx * (grosor / 2 + 0.004), fz2 = z + nz * (grosor / 2 + 0.004), o = P.pos.length / 3;
-      // esquinas: u = 0 a la izquierda de quien mira el panel; el cheurón apunta a la derecha (u = 1): volteado si gira a la izquierda
-      for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const e = (u - 0.5) * W;
-        P.pos.push(fx2 + hx * -e, y + base + v * H, fz2 + hz * -e);
-        P.uv.push(c.lado > 0 ? 1 - u : u, v);
-        P.info.push((sa + sb) / 2, k, n, c.sev);             // (la luz corre en el orden de la curva: hacia su lado en pantalla)
-      }
-      Flechas._tri(P.idx, P.pos, o, o + 1, o + 2, nx, 0, nz); Flechas._tri(P.idx, P.pos, o + 1, o + 3, o + 2, nx, 0, nz);
-      // el panel (caja oscura) y sus dos postes
-      cajas.push({ x, y: y + base + H / 2, z, w: W + 0.08, h: H + 0.08, d: grosor, rot });
+      // el panel entero (el centro y las dos puntas) a medio metro largo del pasillo de carrera, el de esta curva y el
+      // de cualquier otro tramo que pase por ahí: si no, se aparta hacia fuera mientras haya sitio, y si no cabe va
+      // montado sobre lo que cierra la curva (_montar) (en una curva cerrada de una calle estrecha, o junto a la calle
+      // por la que se vuelve, cortaba el paso y los coches se quedaban parados contra él)
+      // (ni encima de la calzada: por ella también se puede ir, aunque el pasillo sea más estrecho)
+      const sup = this.ground.surface ? (x, z) => pisable(this.ground.surface(x, z)) : () => false;
+      const pisa = (q) => {
+        const cx = p.ax + dx * q, cz = p.az + dz * q;
+        for (const o of [-0.5, -0.25, 0, 0.25, 0.5]) { const px = cx + hx * W * o, pz = cz + hz * W * o; if (sup(px, pz) || ((o === 0 || o * o === 0.25) && this._enPasillo(px, pz))) return true; }
+        return false;
+      };
+      while (pisa(d) && d + 0.25 <= dMax) d += 0.25;
+      if (pisa(d)) { if (!this._montar(P, cajas, p, c, k, n, sa, sb, dx, dz, lim)) this.sinSitio.push([Math.round(s), +lim.toFixed(1), -1]); continue; }
+      const x = p.ax + dx * d, z = p.az + dz * d, y = this.ground.height(x, z);
+      this._cara(P, cajas, x, z, y + base, nx, nz, W, H, grosor, c, k, n, sa, sb);
+      // sus dos postes
       for (const sgn of [-1, 1]) cajas.push({ x: x + hx * sgn * (W / 2 - 0.2) - nx * 0.06, y: y + (base + H) / 2, z: z + hz * sgn * (W / 2 - 0.2) - nz * 0.06, w: 0.07, h: base + H, d: 0.07, rot });
       this.segs.push({ x0: x + hx * W / 2, z0: z + hz * W / 2, x1: x - hx * W / 2, z1: z - hz * W / 2, kind: 5, y0: y - 0.5, y1: y + base + H });
     }
+  }
+
+  // la cara de un panel (centro x, z; abajo a la altura yb; mirando hacia nx, nz) y su caja oscura
+  _cara(P, cajas, x, z, yb, nx, nz, W, H, grosor, c, k, n, sa, sb) {
+    const hx = -nz, hz = nx, rot = Math.atan2(nx, nz);
+    const fx2 = x + nx * (grosor / 2 + 0.004), fz2 = z + nz * (grosor / 2 + 0.004), o = P.pos.length / 3;
+    // esquinas: u = 0 a la izquierda de quien mira el panel; el cheurón apunta a la derecha (u = 1): volteado si gira a la izquierda
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const e = (u - 0.5) * W;
+      P.pos.push(fx2 + hx * -e, yb + v * H, fz2 + hz * -e);
+      P.uv.push(c.lado > 0 ? 1 - u : u, v);
+      P.info.push((sa + sb) / 2, k, n, c.sev);             // (la luz corre en el orden de la curva: hacia su lado en pantalla)
+    }
+    Flechas._tri(P.idx, P.pos, o, o + 1, o + 2, nx, 0, nz); Flechas._tri(P.idx, P.pos, o + 1, o + 3, o + 2, nx, 0, nz);
+    cajas.push({ x, y: yb + H / 2, z, w: W + 0.08, h: H + 0.08, d: grosor, rot });
+  }
+
+  // lo primero sólido que hay desde (ax, az) hacia (dx, dz), hasta max metros, entre las alturas yLo e yHi: una
+  // fachada, un muro, una valla, una barandilla, un seto o una valla del circuito (statics.extra; los árboles, las
+  // farolas y los coches aparcados no cuentan: no sostienen un panel). { d, tx, tz (su dirección), top, kind } o null
+  _pared(ax, az, dx, dz, max, yLo, yHi) {
+    const st = this.statics;
+    if (!st || !st.query) return null;
+    const ex = dx * max, ez = dz * max, h = this._h || (this._h = { d: 0, tx: 0, tz: 0, top: 0, kind: 0 });
+    let best = 1, ok = false;
+    const prueba = (cx, cz, bx, bz, top, kind) => {
+      const sx = bx - cx, sz = bz - cz, den = ex * sz - ez * sx;
+      if (Math.abs(den) < 1e-9) return;
+      const t = ((cx - ax) * sz - (cz - az) * sx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den;
+      if (t < 0 || t >= best || u < 0 || u > 1) return;
+      const l = Math.hypot(sx, sz) || 1;
+      best = t; ok = true; h.tx = sx / l; h.tz = sz / l; h.top = top; h.kind = kind;
+    };
+    const q = st.query(ax + ex / 2, az + ez / 2, max / 2 + 1), S = st.seg, N = st.SEGN || 8;
+    for (const i of q.seg) { const o = i * N; if (S[o + 6] < yHi && S[o + 7] > yLo) prueba(S[o], S[o + 1], S[o + 2], S[o + 3], S[o + 7], S[o + 4]); }
+    for (const e of st.extra || []) {
+      if ((e.y0 ?? -Infinity) >= yHi || (e.y1 ?? Infinity) <= yLo) continue;
+      // (las vallas del circuito en las pruebas de Node no dicen su altura: la de game/session.js)
+      prueba(e.x0, e.z0, e.x1, e.z1, e.y1 ?? this.ground.height((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2) + 0.95, e.kind ?? 5);
+    }
+    if (!ok) return null;
+    h.d = best * max;
+    return h;
+  }
+
+  // sin sitio en la acera: el panel va plano sobre lo primero sólido que cierra la curva por fuera (la valla del
+  // circuito, un muro, una valla, una barandilla o la fachada), como en los circuitos urbanos de verdad, donde los
+  // cheurones van en la propia barrera. Sobre lo bajo (hasta 2,2 m) va encima, con dos patas cortas; en lo alto, en la
+  // cara, a la altura de los otros. Sin colisión propia (ya choca lo que lo sostiene) y nunca en el pasillo de carrera.
+  _montar(P, cajas, p, c, k, n, sa, sb, dx, dz, lim) {
+    // (si justo ahí no cabe, en una esquina o en un portal, se prueba un poco antes y un poco después)
+    for (const des of [0, -1.6, 1.6]) if (this._montar1(P, cajas, p.ax + p.fx * des, p.az + p.fz * des, c, k, n, sa, sb, dx, dz, lim)) return true;
+    return false;
+  }
+  _montar1(P, cajas, ax, az, c, k, n, sa, sb, dx, dz, lim) {
+    const y0 = this.ground.height(ax, az), max = lim + 9;
+    const h = this._pared(ax, az, dx, dz, max, y0 + 0.3, y0 + 1.0);
+    if (!h || h.d < lim - 0.3) return false;
+    const tx = h.tx, tz = h.tz, kind = h.kind, top = h.top, dist = h.d;
+    let nx = -tz, nz = tx;                                    // su cara hacia la calle
+    if (nx * dx + nz * dz > 0) { nx = -nx; nz = -nz; }
+    const qx = ax + dx * dist, qz = az + dz * dist, yq = this.ground.height(qx + nx * 0.4, qz + nz * 0.4);
+    const alto = top - yq;
+    if (alto < 0.45) return false;
+    const encima = alto < 2.2 || kind === SETO, W = encima ? 1.6 : 1.8, H = encima ? 1.0 : 1.1, grosor = 0.08;
+    // lo que lo sostiene sigue bajo sus dos puntas (no en una esquina, ni en el hueco de una puerta o de un cruce)
+    for (const sg of [-1, 1]) {
+      const ox = qx + nx * 1.5 + tx * sg * W * 0.45, oz = qz + nz * 1.5 + tz * sg * W * 0.45;
+      const g = this._pared(ox, oz, -nx, -nz, 3, y0 + 0.3, y0 + 1.0);
+      if (!g || Math.abs(g.d - 1.5) > 0.45 || (encima && Math.abs(g.top - top) > 0.4)) return false;
+    }
+    // encima de lo bajo, centrado en él; en la cara de lo alto, separado lo que abulta (un muro es grueso)
+    const sep = encima ? -grosor / 2 : (kind === MURO ? 0.16 : 0.05);
+    const x = qx + nx * (sep + grosor / 2), z = qz + nz * (sep + grosor / 2);
+    // ni la cara ni sus puntas dentro del pasillo (de esta curva ni de otro tramo que pase por ahí)
+    for (const o of [-0.5, 0, 0.5]) if (this._enPasillo(x + nz * -W * o + nx * grosor, z + nx * W * o + nz * grosor, 0.1)) return false;
+    // (ni encima de otro panel: al correrlo un poco para que quepa, podía montarse sobre el de al lado)
+    for (const m of this.montados) if (Math.hypot(m.x - x, m.z - z) < W + 0.15) return false;
+    for (const g of this.segs) if (Math.hypot((g.x0 + g.x1) / 2 - x, (g.z0 + g.z1) / 2 - z) < W + 0.15) return false;
+    const yb = encima ? top + 0.03 : yq + 1.0;
+    this._cara(P, cajas, x, z, yb, nx, nz, W, H, grosor, c, k, n, sa, sb);
+    if (encima) {
+      const rot = Math.atan2(nx, nz), y1 = yb + 0.12, y2 = top - 0.12;
+      for (const sgn of [-1, 1]) cajas.push({ x: x - nz * sgn * (W / 2 - 0.25), y: (y1 + y2) / 2, z: z + nx * sgn * (W / 2 - 0.25), w: 0.06, h: y1 - y2, d: 0.06, rot });
+    }
+    this.montados.push({ x, z, kind, encima });
+    return true;
+  }
+
+  // ¿cae (x, z) dentro del pasillo de carrera de algún punto de la pista (o a menos de m de su borde)? El pasillo
+  // (game/track.js: wl, wr) es hasta donde puede llegar la carrocería
+  _enPasillo(x, z, m = 0.9) {
+    const T = this.T;
+    for (let j = 0; j < T.n; j++) {
+      const ex = x - T.x[j], ez = z - T.z[j];
+      if (ex * ex + ez * ez > 900) continue;
+      const l = Math.hypot(T.tx[j], T.tz[j]) || 1, fx = T.tx[j] / l, fz = T.tz[j] / l;
+      if (Math.abs(ex * fx + ez * fz) > DS * 0.6) continue;
+      const lat = ex * fz - ez * fx;                  // a la izquierda, positivo (como lx, lz en sitio)
+      if (lat < T.wl[j] + m && lat > -T.wr[j] - m) return true;
+    }
+    return false;
   }
 
   // t: reloj de la sesión (s); s: dónde va el coche por la pista (m)

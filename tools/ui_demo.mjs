@@ -6,7 +6,13 @@
 // Parámetros de la dirección:
 //   pantalla=   carga | carga-circuito | portada | menu | circuito | coche | salida | garaje | ajustes | creditos |
 //               clasificaciones | online | sala | hud | pausa | resultado | confirmar      (sin él: carga → portada → menú)
-//   modo=       contrarreloj | carrera | online          circuito=<id>     coche=<id>     vueltas=<n>   rivales=<n>
+//               piloto | campeonato | copa-salida | copa | podio | resultado-copa   (perfil y campeonato)
+//   pest=       resumen | medallas | logros | premios     (página del piloto)      perfil=nuevo   piloto sin nada todavía
+//   copa=<id>   la copa (cantintorer terminada y ganada, centre a medias tras dos pruebas)   final=1   la última prueba
+//   modo=       contrarreloj | carrera | online | eliminacion | derrape | radares | punta   (los modos: tools/ui_demo_modos.mjs)
+//               circuito=<id>     coche=<id>     vueltas=<n>   rivales=<n>
+//   pantalla=   modos | modo-circuito | modo-salida    (con modo=…: las páginas de los modos)
+//   pantalla=   libre | libre-salida | libre-pruebas   y modo=libre con hud o pausa: Gavà abierta (tools/ui_demo_libre.mjs)
 //   pest=       juego | imagen | sonido | mandos          (pestaña de Ajustes)
 //   estado=     conectando | dentro | error               (sala)      anfitrion=0 para entrar como invitado
 //   red=        mock (por defecto) | off (sin conexión) | real (el servidor de verdad, src/net/api.js)
@@ -22,6 +28,10 @@ import { CARS } from '../src/game/cars.js';
 import { Settings, records } from '../src/game/settings.js';
 import { Input } from '../src/game/input.js';
 import { VERSION } from '../src/game/config.js';
+import { perfil as perfilPiloto, LOGROS, MEDALLAS, referencia, medallaDe } from '../src/game/perfil.js';
+import { campeonato } from '../src/game/campeonato.js';
+import { MODOS_DEMO, SOLOS_DEMO, modoDemo } from './ui_demo_modos.mjs';      // eliminación, derrape, radares, punta a punta
+import { libreDemo } from './ui_demo_libre.mjs';                              // Gavà abierta
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -60,6 +70,46 @@ if (!Object.keys(records.all()).length) {
   }
   const c = circuitos[0], ms = Math.round(base(c) * 1.012);
   records.set(c.id, CARS[1].id, { ms, sectores: [0.34, 0.31, 0.35].map((k) => Math.round(ms * k)), fecha: Date.now() - 86400000 * 2 });
+}
+
+// perfil del piloto y campeonato de la demo: un piloto de nivel 10 con medallas y logros, la Copa Can Tintorer ganada y la
+// Copa Centre a medias (dos pruebas). Con ?perfil=nuevo, un piloto que no ha corrido nunca
+function correPrueba(id, puesto, semilla) {
+  const o = campeonato.opciones(id), rr = azar(semilla);
+  const riv = o.parrilla.map((p) => ({ p, t: (1 - p.ritmo) * 100 + rr() * 2.5 })).sort((a, b) => a.t - b.t);
+  const tabla = riv.map(({ p }) => ({ nombre: p.nombre, coche: p.coche, yo: false, abandono: false }));
+  tabla.splice(puesto - 1, 0, { nombre: settings.get('nombre') || 'Piloto', coche: o.coche, yo: true, abandono: false });
+  const b = 60000 + rr() * 20000;
+  tabla.forEach((f, i) => { f.total = Math.round(b * 3 + i * (900 + rr() * 900)); f.mejor = Math.round(b + 300 + rr() * 900 + i * 140); });
+  tabla[Math.floor(rr() * 2)].mejor = Math.round(b);
+  return campeonato.anotar({ o }, { tabla, puesto, de: tabla.length });
+}
+if (Q.get('perfil') === 'nuevo') { perfilPiloto.reemplazar(null); campeonato.reemplazar(null); }
+else if (!localStorage.getItem('gavacircuit.perfil')) {
+  const d = perfilPiloto.reemplazar(null);
+  Object.assign(d.stats, { carreras: 46, victorias: 14, podios: 29, abandonos: 3, sesiones: 21, vueltas: 312, metros: 418600, tiempo: 4 * 3600 + 1220, vmax: 241.6, derrape: 7350, derrapeMax: 118,
+    adelantamientos: 187, vueltasRapidas: 11, records: 17, nitro: 640, golpes: 233, victoriasFondo: 3, victoriasLimpias: 2, victoriasNoche: 1 });
+  d.xp = 5200;
+  const MARCAS = { cantintorer: ['urbano', 0.985], bobiles: ['urbano', 1.01], ausiasmarch: ['urbano', 1.017], centre: ['rambla', 1.04], diagonal: ['rambla', 1.05], 'tintorer-tries': ['rambla', 1.035],
+    colomeres: ['urbano', 1.09], barceloneta: ['urbano', 1.11], gavamar: ['garraf', 1.1], angelaroca: ['urbano', 1.16] };
+  for (const [c, [k, f]] of Object.entries(MARCAS)) {
+    const ref = referencia(c, k), ms = Math.round(ref * f);
+    d.mejores[c + '|' + k] = Math.min(d.mejores[c + '|' + k] || Infinity, ms);
+    d.medallas[c] = Math.max(d.medallas[c] || 0, medallaDe(ms, ref));
+  }
+  for (const c of circuitos.slice(0, 14)) d.circuitos[c.id] = 1 + (c.id.length % 5);
+  for (const c of Object.keys(MARCAS)) d.circuitos[c] = (d.circuitos[c] || 0) + 3;
+  Object.assign(d.coches, { urbano: 30, rambla: 12, garraf: 4 });
+  // la Copa Can Tintorer, ganada; la Copa Centre, tras dos pruebas
+  campeonato.reemplazar(null);
+  campeonato.empezar('cantintorer', { coche: 'urbano', color: 0xd21f2b, dif: 1 });
+  correPrueba('cantintorer', 1, 'c1'); correPrueba('cantintorer', 2, 'c2'); correPrueba('cantintorer', 1, 'c3');
+  campeonato.empezar('centre', { coche: 'rambla', color: 0x1d4e89, dif: 1 });
+  correPrueba('centre', 2, 'd1'); correPrueba('centre', 1, 'd2');
+  // los logros que ya da todo eso (sin carteles: es el pasado del piloto)
+  for (const l of LOGROS) if (!d.logros[l.id] && (+l.valor(d.stats, d) || 0) >= (l.meta || 1)) { d.logros[l.id] = Date.now() - 86400000 * (2 + (l.id.length % 9)); if (l.pintura) d.pinturas[l.pintura] = d.logros[l.id]; }
+  d.titulo = 'copa-cantintorer';
+  perfilPiloto.guardar();
 }
 
 // ---------------------------------------------------------------- servidor de mentira (o ninguno, o el de verdad)
@@ -310,7 +360,7 @@ class Sim {
     const tabla = this.coches.map((c) => ({ nombre: c.nombre, coche: c.spec.id, total: est(c), mejor: c.best, yo: c === me, abandono: false })).sort((a, b) => a.total - b.total);
     const sectores = this.record && this.nuevo ? this.record.sectores : this.mejorSec.slice();
     return { modo: this.o.modo, circuito: this.o.circuito, coche: this.o.coche, color: this.o.color, total: est(me), mejor: me.best, vueltas: me.laps.slice(), sectores,
-      record: { anterior: this.recordIni, nuevo: this.nuevo && tt }, puesto: tabla.findIndex((f) => f.yo) + 1, de: tabla.length, tabla, online: tt ? { estado: 'enviando' } : null };
+      record: { anterior: this.recordIni, nuevo: this.nuevo && tt }, puesto: tabla.findIndex((f) => f.yo) + 1, de: tabla.length, tabla, repeticion: true, online: tt ? { estado: 'enviando' } : null };
   }
 }
 
@@ -331,13 +381,40 @@ ui.on('pausa', () => pausa(true));
 ui.on('continuar', () => pausa(false));
 ui.on('reiniciar', () => { if (ultimo && ultimo.modo !== 'online') jugar(ultimo); else pausa(false); });
 ui.on('salir', () => salir());
-ui.on('siguiente', ({ accion }) => {
+ui.on('siguiente', ({ accion, ir: a, copa }) => {
   if (ultimo && ultimo.modo === 'online' && sala) { aSala(); return; }
-  if (accion === 'repetir' && ultimo) jugar(ultimo); else aMenu();
+  if (accion === 'repetir' && ultimo) jugar(ultimo);
+  else if (accion === 'copa') { sim = null; pausado = false; estado = 'menu'; ui.show('menu', { ir: a || 'copa', copa }); }
+  else aMenu();
 });
 ui.on('sala', (o) => salaAccion(o));
+// la repetición, de mentira: el tiempo corre y los mandos cambian lo que enseña la pantalla
+const PLANOS_DEMO = ['Realización automática', 'Cámaras de pista', 'Persecución', 'Helicóptero', 'Travelling', 'Cámara de rueda', 'Cámara de morro'];
+const TOMAS_DEMO = ['Cámara de pista', 'Helicóptero', 'Cámara de pista', 'Travelling', 'Cámara de rueda', 'Cámara de pista', 'Persecución', 'Cámara de morro'];
+let rep = null;
+function verRepeticion() {
+  if (!sim) return;
+  const tt = sim.tt, me = sim.yo;
+  rep = { t: num('rt', 7.5), dur: tt ? (me.best || 60000) / 1000 + 6.5 : 64.2, pausa: false, fin: false, vel: 1, lento: Q.get('lento') === '1', plano: 'Cámara de pista', modo: PLANOS_DEMO[0], varios: sim.coches.length > 1,
+    marcas: tt ? [{ u: 0.93, tipo: 'vuelta' }] : [{ u: 0.31, tipo: 'vuelta' }, { u: 0.62, tipo: 'vuelta' }, { u: 0.93, tipo: 'meta' }],
+    foco: { nombre: me.nombre, coche: sim.o.coche, color: sim.o.color, yo: true, puesto: tt ? 0 : 2, de: sim.coches.length, vuelta: 2, vueltas: sim.vueltas, kmh: 187, crono: tt ? 31847 : null } };
+  estado = 'repeticion';
+  ui.show('repeticion', { circuito: sim.o.circuito, dur: rep.dur, marcas: rep.marcas, varios: rep.varios });
+}
+ui.on('repeticion', ({ accion, valor }) => {
+  if (accion === 'ver') return verRepeticion();
+  if (!rep) return;
+  if (accion === 'salir') { rep = null; resultados({ foco: 'repeticion' }); }
+  else if (accion === 'pausa') { if (rep.fin) { rep.t = 0; rep.fin = false; rep.pausa = false; } else rep.pausa = !rep.pausa; }
+  else if (accion === 'velocidad') rep.vel = { 0.25: 0.5, 0.5: 1, 1: 2, 2: 0.25 }[rep.vel];
+  else if (accion === 'camara') rep.modo = PLANOS_DEMO[(PLANOS_DEMO.indexOf(rep.modo) + (valor === -1 ? PLANOS_DEMO.length - 1 : 1)) % PLANOS_DEMO.length];
+  else if (accion === 'foco') { const c = sim.coches[(sim.coches.findIndex((x) => x.nombre === rep.foco.nombre) + 1) % sim.coches.length]; rep.foco.nombre = c.nombre; rep.foco.yo = c === sim.yo; rep.foco.color = c.color; }
+  else if (accion === 'salta') rep.t = Math.max(0, Math.min(rep.dur, rep.t + valor));
+  else if (accion === 'ir') rep.t = valor * rep.dur;
+  else if (accion === 'reinicia') { rep.t = 0; rep.fin = false; rep.pausa = false; }
+});
 
-function hudDatos() { const o = sim.o; return { modo: o.modo, circuito: o.circuito, pista: o.pista, coche: o.coche, vueltas: sim.vueltas, jugadores: sim.coches.map((c, i) => ({ id: i, nombre: c.nombre, color: c.color })) }; }
+function hudDatos() { const o = sim.o; return { modo: o.modo, circuito: o.circuito, pista: o.pista, coche: o.coche, vueltas: sim.vueltas, jugadores: sim.coches.map((c, i) => ({ id: i, nombre: c.nombre, color: c.color })), ...(sim.extraHud || {}) }; }
 function aMenu() { sim = null; pausado = false; estado = 'menu'; ui.show('menu'); }
 function pausa(si) {
   if (estado !== 'juego' || !sim || si === pausado) return;
@@ -353,6 +430,14 @@ function salir() {
 function resultados(extra) {
   estado = 'resultado'; pausado = false;
   const r = { ...sim.resultados(), ...(extra || {}) };
+  if (sim.modo) sim.modo.resultados(r);
+  // lo que el perfil (game/perfil.js) y el campeonato añaden a los resultados de una sesión de verdad
+  if (sim.o.campeonato) { const ses = sim._ses || (sim._ses = { o: sim.o }); for (const f of perfilPiloto.cierres) f(ses, r, { xp: () => {} }); }
+  if (!r.piloto) {
+    const nv = perfilPiloto.nivel(), xp = (r.campeonato ? r.campeonato.xp : 0) + (sim.tt ? 185 : 310);
+    r.piloto = { xp, desglose: [], antes: perfilPiloto.nivel(Math.max(0, nv.xp - xp)), despues: nv, logros: sim.tt ? [] : ['adelanta'],
+      medallas: sim.tt ? [{ circuito: sim.o.circuito.id, n: 3, antes: 2, ms: r.mejor }] : [] };
+  }
   ui.show('resultado', r);
   if (r.online) {
     const s = sim;
@@ -368,11 +453,14 @@ async function jugar(o, { rapido = false } = {}) {
   if (!rapido) { await espera(700); ui.loading(0.7, info.nombre, 'Preparando el circuito'); await espera(600); ui.loading(1, info.nombre, 'Preparando el circuito'); await espera(250); }
   if (estado !== 'cargando') return;
   const tt = ultimo.modo === 'contrarreloj';
-  sim = new Sim({ ...ultimo, circuito: info, pista: pistas.get(info.id), vueltas: tt ? (info.cerrado ? 0 : 1) : (info.cerrado ? ultimo.vueltas || info.vueltas : 1),
+  sim = new Sim({ ...ultimo, jugadores: ultimo.jugadores || ultimo.parrilla, circuito: info, pista: pistas.get(info.id), vueltas: tt ? (info.cerrado ? 0 : 1) : (info.cerrado ? ultimo.vueltas || info.vueltas : 1),
     nitro: Q.get('nitro') === '0' ? false : undefined, rebufo: Q.has('rebufo') ? +Q.get('rebufo') : undefined, derrape: Q.has('derrape') ? +Q.get('derrape') : undefined, contramano: Q.get('contramano') === '1', guardar: Q.get('guardar') === '1' });
   sim.ui = ui;
+  if ((SOLOS_DEMO.has(ultimo.modo) && !ultimo.campeonato) || ultimo.modo === 'libre') sim.coches = [sim.yo];
   estado = 'juego';
   ui.show('hud', hudDatos());
+  if (MODOS_DEMO.has(ultimo.modo)) sim.modo = modoDemo(ui, sim, Q);
+  else if (ultimo.modo === 'libre') sim.modo = libreDemo(ui, sim, Q);
 }
 
 // sala de mentira: unos pilotos que entran y se van poniendo listos
@@ -420,9 +508,19 @@ function fotograma(ahora) {
     if (input.edges.pause || pad.pressed.includes(9)) pausa(!pausado);
     if (!pausado) {
       sim.step(dt);
-      ui.hud.frame(sim.frame());
+      const hh = sim.frame();
+      if (sim.modo) sim.modo.frame(hh);
+      ui.hud.frame(hh);
       if (sim.fin && sim.finT > 1.6) resultados();
     }
+  }
+  if (estado === 'repeticion' && rep) {
+    if (pad.pressed.includes(9)) ui.emit('repeticion', { accion: 'pausa' });
+    if (!rep.pausa) { rep.t += dt * rep.vel; if (rep.t >= rep.dur) { rep.t = rep.dur; rep.fin = rep.pausa = true; } }
+    if (rep.modo === PLANOS_DEMO[0]) rep.plano = TOMAS_DEMO[Math.floor(rep.t / 4.5) % TOMAS_DEMO.length];
+    else rep.plano = rep.modo === 'Cámaras de pista' ? 'Cámara de pista' : rep.modo;
+    rep.foco.kmh = Math.round(150 + 45 * Math.sin(rep.t * 0.7));
+    ui.repeticion(rep);
   }
   input.edges.pause = false; input.edges.reset = false; input.edges.camera = false;
 }
@@ -431,7 +529,7 @@ requestAnimationFrame(fotograma);
 // ---------------------------------------------------------------- saltar a una pantalla
 const MODO = Q.get('modo') || 'contrarreloj';
 const opJuego = (extra) => { const k = coche(Q.get('coche') || settings.get('coche')), c = circuito(Q.get('circuito') || 'cantintorer'); return { modo: MODO, circuito: c.id, coche: k.id, color: ui.colorDe(k), vueltas: num('vueltas', c.vueltas), rivales: num('rivales', 5), dificultad: 1, ...(extra || {}) }; };
-function avanza(seg) { if (!sim) return; const pasos = Math.round(seg * 60); for (let i = 0; i < pasos && !(sim.fin && sim.finT > 1.6); i++) sim.step(1 / 60); ui.hud.frame(sim.frame()); }
+function avanza(seg) { if (!sim) return; const pasos = Math.round(seg * 60); for (let i = 0; i < pasos && !(sim.fin && sim.finT > 1.6); i++) sim.step(1 / 60); const hh = sim.frame(); if (sim.modo) sim.modo.frame(hh); ui.hud.frame(hh); }
 async function ir(nombre, op = {}) {
   salaLimpia();
   const circ = op.circuito || Q.get('circuito') || undefined, modo = op.modo || MODO;
@@ -464,10 +562,30 @@ async function ir(nombre, op = {}) {
       resultados();
       break;
     }
+    case 'repeticion': await ir('resultado', op); verRepeticion(); break;
+    case 'modos': estado = 'menu'; ui.show('menu'); ui.ir('modos'); break;
+    case 'libre': estado = 'menu'; ui.show('menu'); ui.ir('libre'); break;
+    case 'libre-salida': estado = 'menu'; ui.show('menu'); ui.ir('libre'); ui.ir('libre-salida', { coche: Q.get('coche') || undefined }); break;
+    case 'libre-pruebas': await jugar(opJuego({ modo: 'libre', ...op }), { rapido: true }); avanza(num('t', 9)); pausa(true); ui.ir('libre-pruebas'); break;
+    case 'modo-circuito': estado = 'menu'; ui.modo = modo; ui.show('menu'); ui.ir('modos'); ui.ir('modo-circuito', { modo, circuito: circ }); break;
+    case 'modo-salida': estado = 'menu'; ui.modo = modo; ui.show('menu'); ui.ir('modos'); ui.ir('modo-circuito', { modo, circuito: circ }); ui.ir('modo-coche', { modo, circuito: circ }); ui.ir('modo-salida', { modo, circuito: circ, coche: Q.get('coche') || undefined }); break;
+    case 'piloto': estado = 'menu'; ui.show('menu'); ui.ir('piloto', { pest: op.pest || Q.get('pest') || 'resumen' }); break;
+    case 'campeonato': estado = 'menu'; ui.show('menu'); ui.ir('campeonato', { copa: Q.get('copa') || undefined }); break;
+    case 'copa-salida': estado = 'menu'; ui.show('menu'); ui.ir('campeonato', { copa: Q.get('copa') || 'centre' }); ui.ir('copa-salida', { copa: Q.get('copa') || 'centre' }); break;
+    // la clasificación y el podio, como se llega a ellos desde los resultados de una prueba
+    case 'copa': case 'podio': estado = 'menu'; ui.show('menu', { ir: nombre, copa: Q.get('copa') || (nombre === 'podio' ? 'cantintorer' : 'centre') }); break;
+    case 'resultado-copa': {
+      const id = Q.get('copa') || 'centre';
+      if (Q.get('final') === '1') { const e = campeonato.enCurso(id); if (e) while (e.prueba < 3 && !e.fin) correPrueba(id, 2, 'f' + e.prueba); }
+      await jugar(campeonato.opciones(id), { rapido: true });
+      for (let i = 0; i < 60 * 900 && !sim.fin; i++) sim.step(1 / 60);
+      resultados();
+      break;
+    }
     default: console.warn('[demo] pantalla desconocida:', nombre); estado = 'menu'; ui.show('menu');
   }
 }
-window.__demo = { ui, settings, records, input, api, circuitos, CARS, sonidos, ir, avanza, get sim() { return sim; }, get estado() { return estado; }, get sala() { return sala; }, listo: false };
+window.__demo = { ui, settings, records, input, api, circuitos, CARS, sonidos, ir, avanza, perfil: perfilPiloto, campeonato, LOGROS, MEDALLAS, get rep() { return rep; }, get sim() { return sim; }, get estado() { return estado; }, get sala() { return sala; }, listo: false };
 if (Q.has('pantalla')) await ir(Q.get('pantalla'));
 else await ir('carga');
 window.__demo.listo = true;

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Gava Circuit · todas las pruebas, una detrás de otra, con prioridad baja y el cerrojo de las pruebas con navegador
+# (para no pisarse con otras pruebas que estén en marcha). Cada una deja su registro en tools/test/registros/ y al
+# final sale un resumen: «bien» si la prueba acabó sin error, «FALLA» si no (con las últimas líneas de su registro).
+#   bash tools/test/todas.sh            todas (unas dos horas con la gráfica por software)
+#   bash tools/test/todas.sh rapidas    solo las de lógica (sin navegador) y las de siempre: flujo, móvil, negro, pwa
+#   SOLO="danos clima" bash tools/test/todas.sh      solo esas
+# Necesita el servidor de desarrollo del juego en el puerto 8140 (y el de Gavá City en el 8151 para la del tráfico).
+cd "$(dirname "$0")/../.." || exit 1
+LOG=tools/test/registros; mkdir -p "$LOG"
+CERROJO=/tmp/claude-1000/gc-pruebas.lock; mkdir -p "$(dirname "$CERROJO")"
+GAVANITE=/media/alejandro/WDBLACK4T/GavaNite
+HOOK="--import ./tools/test/three-hook.mjs"
+declare -a NOMBRES=() ESTADOS=() TIEMPOS=()
+
+# nombre, tipo (logica|navegador), orden
+prueba() {
+  local nombre=$1 tipo=$2; shift 2
+  if [ -n "$SOLO" ] && [[ " $SOLO " != *" $nombre "* ]]; then return; fi
+  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil negro pwa " != *" $nombre "* ]]; then return; fi
+  local t0=$SECONDS
+  printf '%-22s ' "$nombre"
+  if [ "$tipo" = navegador ]; then
+    timeout 3600 flock "$CERROJO" nice -n 15 env "$@" > "$LOG/$nombre.log" 2>&1
+  else
+    timeout 3600 nice -n 15 env "$@" > "$LOG/$nombre.log" 2>&1
+  fi
+  local r=$? s=bien
+  # (algunas pruebas no cambian el código de salida: también cuenta un «FALLA» o «N fallos» en su registro, o errores
+  # de consola que no sean cero)
+  if [ $r -ne 0 ] || grep -q '^FALLA\|^ *FALLA \|^[1-9][0-9]* fallos\|^errores: [1-9]\|^errores de consola: [1-9]' "$LOG/$nombre.log"; then s=FALLA; fi
+  NOMBRES+=("$nombre"); ESTADOS+=("$s"); TIEMPOS+=($((SECONDS - t0)))
+  printf '%-6s %4d s\n' "$s" $((SECONDS - t0))
+}
+
+MODO=$1
+echo "Gava Circuit · pruebas ($(date '+%d/%m/%Y %H:%M'))"
+# sin navegador
+prueba fisica        logica    node $HOOK tools/test/fisica.mjs
+prueba vuelta        logica    node $HOOK tools/test/vuelta.mjs cantintorer todos
+prueba atascos       logica    node $HOOK tools/test/atascos.mjs todos
+prueba modos_logica  logica    node $HOOK tools/test/modos_logica.mjs
+prueba libre_logica  logica    node $HOOK tools/test/libre_logica.mjs
+prueba perfil_log    logica    node tools/test/perfil.mjs logica
+prueba campeon_log   logica    node tools/test/campeonato.mjs logica
+prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
+# con navegador: las de siempre
+prueba flujo         navegador node tools/test/flujo.mjs
+prueba movil         navegador PANTALLAS=1 node tools/test/movil.mjs movil
+prueba negro         navegador node tools/test/negro.mjs medium
+prueba pwa           navegador node tools/test/pwa.mjs
+# con navegador: cada parte
+prueba minimapa      navegador CIRCUITO=cantintorer node tools/test/minimapa.mjs
+prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs
+prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
+prueba danos         navegador node tools/test/danos.mjs
+prueba clima         navegador node tools/test/clima.mjs
+prueba clima_movil   navegador MOVIL=1 CIRCUITOS=cantintorer node tools/test/clima.mjs
+prueba perfil        navegador node tools/test/perfil.mjs
+prueba campeonato    navegador node tools/test/campeonato.mjs
+prueba modos         navegador node tools/test/modos.mjs
+prueba libre         navegador node tools/test/libre.mjs
+prueba libre_movil   navegador MOVIL=1 node tools/test/libre.mjs
+prueba capturas      navegador node tools/ui_capturas.mjs --base=http://127.0.0.1:8140
+prueba trafico_mapa  navegador node "$GAVANITE/tools/review/trafico/trafico.mjs" "$GAVANITE/tools/review/trafico/capturas"
+
+echo
+mal=0
+for i in "${!NOMBRES[@]}"; do
+  if [ "${ESTADOS[$i]}" != bien ]; then
+    mal=$((mal + 1)); echo "── ${NOMBRES[$i]} (FALLA): últimas líneas de $LOG/${NOMBRES[$i]}.log"
+    tail -8 "$LOG/${NOMBRES[$i]}.log" | sed 's/^/   /'
+  fi
+done
+echo "${#NOMBRES[@]} pruebas, $mal con fallos"
+[ $mal -eq 0 ]

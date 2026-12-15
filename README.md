@@ -9,7 +9,7 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 ## Qué tiene
 
 - **Contrarreloj** con fantasmas (el tuyo y el récord mundial) y **carrera** contra rivales.
-- **19 circuitos por los barrios de Gavà**, con el nombre de los barrios por los que pasan y sobre sus calles reales,
+- **22 circuitos por los barrios de Gavà**, con el nombre de los barrios por los que pasan y sobre sus calles reales,
   en tres tipos. Los **circuitos** son vueltas largas que unen barrios vecinos (de un minuto y cuarto a tres minutos
   por vuelta), los **tramos** van de un punto a otro y los **sprints** son la vuelta corta de un solo barrio:
 
@@ -28,6 +28,9 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   |---|---|---|---|
   | Avinguda del Mar | de la ciudad a la playa: Bertran i Güell, bajo la autopista, la avenida del Mar recta entre campos y el puente sobre la autovía | 3,54 km | media |
   | Bruguers | de la ciudad a la montaña: calle de l'Argila y subida por la carretera de Begues | 2,09 km | difícil |
+  | La Barceloneta – Les Bòbiles | por las carreteras del sur: carretera de Santa Creu de Calafell, rotonda de los Joncs, carretera d'Enllaç, Vuit de Març, Joan Carles I, Bòbiles y l'Argila | 3,11 km | fácil |
+  | Can Tries – La Barceloneta | la riera de punta a punta: Can Tries, las calles de los ríos, la Riera de Sant Llorenç, la rambla de Pompeu Fabra y la avenida de la Riera | 3,12 km | media |
+  | Ca n'Espinós – Centre | de la montaña al casco antiguo: calle Principal, camino de Ca n'Espinós, Sant Lluís, avenida Diagonal y calle del Centre | 3,01 km | difícil |
 
   | Sprint | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
@@ -56,6 +59,9 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - **4 coches** inventados, sin marcas: Urbano Uno (utilitario negro de cristales tintados), Rambla GT, Garraf RS y Marina
   Hyper. Cada uno se modela en Blender con un motor propio de superficies (`tools/blender/rc_body.py`, `rc_trim.py`,
   `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle.
+- **Cinco cámaras**: persecución, persecución lejana, capó, parachoques e interior (tecla C). La de persecución va
+  60 cm por encima del techo de cada coche y mira un poco por delante de él, para ver la calle por encima del coche
+  y no solo el coche (`sobre` y `ahead` en `src/game/camera.js`).
 - **Vista interior** (quinta cámara): se conduce desde los ojos del piloto, dentro de un habitáculo modelado para cada
   coche sobre su propia carrocería (el techo, los pilares y los marcos de los cristales salen de la piel del coche, así
   que lo que se ve por las ventanas es exactamente lo que deja ver el coche por fuera). El volante gira con la
@@ -73,8 +79,39 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   (`game/driver.js`): **amarillo** casi no hace falta (menos de 25 m de frenada a fondo desde la velocidad a la que se
   llega), **ámbar** hay que frenar (25–75 m) y **rojo** hay que frenar fuerte (más de 75 m). Solo se encienden las curvas
   de los próximos 230 m; los paneles se apagan pasada la mitad de su curva (a la salida ya miran a la siguiente) y son
-  sólidos como el resto del mapa (apagando la ayuda desaparecen también de las colisiones). Todo es una malla de líneas,
+  sólidos como el resto del mapa (apagando la ayuda desaparecen también de las colisiones). Ningún panel pisa la
+  calzada ni queda a menos de 0,9 m del pasillo de carrera de cualquier tramo del circuito: si no cabe, se aparta hacia
+  fuera mientras haya sitio (en las curvas cerradas de calles estrechas los coches se quedaban parados contra ellos).
+  Donde no hay sitio en la acera, el panel va plano sobre lo que cierra la curva por fuera, como en los circuitos
+  urbanos de verdad: encima de la valla del circuito, de un muro bajo, una barandilla o un seto (con dos patas cortas),
+  o en la cara de la fachada o del muro alto, a la altura de los otros; sin colisión propia (ya choca lo que lo
+  sostiene) y nunca dentro del pasillo. Así quedan 564 de los 588 paneles de los 22 circuitos (397 de pie y 167
+  montados); `tools/test/atascos.mjs` corre cada circuito con los paneles y cuenta los atascos. Todo es una malla de líneas,
   una de caras y una de cajas por circuito, animadas en el shader (`src/game/flechas.js`).
+- **Minimapa con el plano de Gavà**: debajo del circuito se ven las manzanas, las calles con su anchura real, los
+  parques, el mar, las vías del tren y los nombres de los barrios, para saber por dónde de la ciudad se va. Sobre el
+  borde de abajo pone la calle por la que vas, el barrio y el municipio («Rambla de Pompeu Fabra · Can Tintorer ·
+  Gavà»). Con el **minimapa giratorio** (Ajustes) es como un navegador: gira con el coche, se acerca al ir despacio y
+  se aleja a fondo, con la N en el borde. En la **pausa**, un mapa grande del circuito sobre el plano con los nombres de
+  las calles por las que pasa, los barrios, los sitios conocidos (plazas, parques, escuelas, mercados) y dónde va cada
+  coche. El plano es del mapa de Gavá City (`src/world/townMap.js`) y se dibuja en trozos que se guardan, repartidos
+  entre fotogramas.
+- **Repetición de la carrera** con planos de televisión (botón **Ver repetición** en los resultados; en contrarreloj,
+  **Ver la vuelta**, que repite la mejor). Mientras se corre se graba veinte veces por segundo cómo va cada coche
+  (posición, giro, suspensión, dirección, vueltas de motor, gas, frenos, derrape y nitro: unos 90 kB por coche y
+  minuto), desde el semáforo hasta un poco después de la meta. Al verla, un realizador automático va cortando entre
+  **cámaras de pista** —fijas al borde de la calle, por fuera de la curva que viene, que siguen al coche con el
+  teleobjetivo—, **persecución**, **helicóptero**, **travelling** (una cámara que va al lado del coche), **cámara de
+  rueda** (a ras de suelo, detrás de una rueda trasera) y **cámara de morro** (delante del coche, mirando a los que
+  vienen detrás); la salida se ve desde el helicóptero con el semáforo encendiéndose y la llegada, junto a la línea y
+  **a cámara lenta**. Las cámaras de pista se buscan solas en cada circuito: donde no se meten en una fachada, un muro
+  o un árbol, fuera de cualquier otro tramo del circuito y desde donde se ve venir el coche. Suenan los motores con lo
+  que se grabó, las ruedas echan humo donde derraparon y el nitro se enciende. Mandos: pausa (Espacio, P o Start),
+  velocidad ×¼ ×½ ×1 ×2 (Y o V), plano (X o C; la realización automática o un tipo de cámara fijo), coche que se sigue
+  (Q / E o LB / RB), 10 s atrás y adelante, desde el principio (R), la línea de tiempo se toca o se arrastra, y Esc o B
+  para salir. Los mandos se esconden a los 3 s sin tocar nada y queda la imagen limpia con las franjas de cine, el
+  sello «Repetición» y el rótulo del coche (puesto, piloto, coche, vuelta y velocidad). Al salir, la carrera sigue donde
+  estaba (`src/game/repeticion.js`, `src/ui/repeticion.js`).
 - Nitro, rebufo y **derrapes de verdad**. En Ajustes › Juego › **Conducción** se elige cómo:
   - **Derrape** (por defecto): un toque de freno con el volante girado cruza el coche, y se aguanta cruzado con el gas
     y el volante; contravolantea solo lo justo para no trompear y, al soltar el volante, se endereza. Encadena curvas
@@ -92,9 +129,249 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   cambia a lo largo de un derrape largo (la goma va a tirones y, cuanto más cruzado, más ruge). Si el navegador no
   tiene AudioWorklet, el motor de antes (osciladores) suena en su lugar.
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**.
+- **Perfil del piloto** (se abre con la ficha del piloto del menú principal): todo se guarda en el dispositivo. Cuenta
+  carreras, victorias, podios, kilómetros, tiempo al volante, velocidad máxima, metros derrapando (y el derrape más
+  largo), adelantamientos, vueltas rápidas, récords batidos, nitro y golpes, mientras se corre y sin tocar la carrera
+  (se engancha con `src/game/extras.js`). **Medallas por circuito** de bronce, plata, oro y platino: se comparan con la
+  vuelta lanzada del mejor piloto automático con el mismo coche (`src/game/data/referencias.js`, que genera
+  `tools/circuitos/referencias.mjs`), con un 12, 6 y 2 % de margen para bronce, plata y oro y un 1 % por debajo para el
+  platino; sirve la mejor vuelta válida de contrarreloj o de carrera. **32 logros** con nombre e icono propios (la
+  primera carrera, ganar desde el fondo, cien kilómetros, 250 km/h, cinco kilómetros derrapando, platino, ganar de noche
+  o con lluvia…) que salen con un cartel en el HUD, igual que las medallas nuevas y las subidas de nivel. **Nivel y
+  experiencia** (30 niveles) con títulos de «Novato de barrio» a «Leyenda de Gavà», barra de progreso en el menú y en los
+  resultados (que enseñan la experiencia ganada y su desglose). La página **Piloto** tiene cuatro pestañas: resumen,
+  medallas de cada circuito (con lo que pide la siguiente; tocar una lleva a su contrarreloj), logros conseguidos y
+  pendientes con su progreso, y premios (el título que se ve junto al nombre y las pinturas ganadas, que salen en el
+  garaje para cualquier coche). Lo de antes cuenta: los récords guardados dan sus medallas al abrir el perfil por
+  primera vez (`src/game/perfil.js`, `src/ui/perfil.js`).
+- **Campeonato**: cinco copas por los barrios de Gavà, de 3 a 5 pruebas cada una sobre los circuitos de siempre, cada
+  vez más difíciles: Copa Can Tintorer (utilitarios), Copa Centre, Copa Gavà Mar, Copa de la Muntanya y la final, el
+  **Gran Premi de Gavà** (hiperdeportivos). Cada copa tiene su parrilla fija de rivales para todas sus pruebas (nombre,
+  barrio, coche, color y ritmo), pruebas a distintas horas del día, de noche y con lluvia, y tres dificultades. Puntos
+  por puesto (25, 18, 15, 12, 10, 8, 6, 4 y 2 más por la vuelta rápida), clasificación entre pruebas con flechas de
+  quién sube y quién baja, la parrilla de cada prueba sale por la clasificación, y al final **podio**, trofeo y premios:
+  un título, una pintura y la copa siguiente (se abre quedando entre los tres primeros). Las carreras sueltas y la
+  contrarreloj siguen libres. La copa en curso se guarda prueba a prueba: se puede salir a medias (de la prueba o del
+  juego) y seguir otro día en la misma prueba; **Repetir prueba** en los resultados borra solo esa. Las pruebas se
+  definen en `COPAS` de `src/game/campeonato.js` como `{ circuito, modo: 'carrera', vueltas, hora?, clima? }`; para
+  un modo nuevo (eliminación, derrape por puntos, radares…), `registrarModo(id, { nombre, ico, texto, opciones,
+  clasificar })` y una línea con `modo: '<id>'` en una copa: `opciones(prueba)` da las opciones de `play()` y
+  `clasificar(resultados)` el orden con el que se reparten los puntos (`src/ui/campeonato.js` pinta las pantallas).
 - Teclado, mando y controles táctiles.
 - **En el móvil y como aplicación**: se instala desde el navegador (botón «Instalar» del menú), se abre a pantalla
   completa, arranca al momento y funciona sin conexión.
+
+### Daños
+
+Los coches se abollan donde reciben el golpe (`src/game/danos.js`; los sombreadores, en `src/game/carModel.js`). Cada
+coche lleva la cuenta de cinco zonas (morro, trasera, lado izquierdo, lado derecho y techo), que suben con la fuerza y
+la dirección de cada golpe contra el mapa (fachadas, muros, vallas, árboles, farolas…) y contra los otros coches, y de
+ahí sale lo que se ve:
+
+- **abolladuras** en el sitio del golpe, con la chapa arrugada y en pliegues lo que queda de lado (la deformación se
+  hace en el sombreador de vértices: ninguna llamada de dibujo más);
+- **rayones**: rayas finas a lo largo del roce, más juntas donde rozó y cada vez menos hacia fuera, cada una con su
+  hondura (el barniz, algo más claro y mate; hasta la imprimación, gris mate; hasta la chapa, que brilla), y
+  **pintura saltada** a desconchones de borde irregular alrededor de cada golpe de lleno (la pintura de alrededor no
+  cambia: los reflejos del suelo en los laterales son de la pintura metalizada);
+- **faros y pilotos rotos**, que se apagan;
+- **cristales**: la luna delantera (laminada) se agrieta desde un centro blanquecino con grietas finas que brillan a
+  trozos y pocos anillos irregulares, y entre ellas sigue siendo transparente; rota, sigue en su sitio, más cuarteada
+  y con el centro machacado. Se ve también desde dentro. La trasera se agrieta igual y rota queda cuarteada. Las
+  ventanillas (templadas) no se agrietan: la que se lleva el golpe revienta y deja el hueco, con restos en el marco;
+- **piezas que se sueltan** en los golpes fuertes (paragolpes delantero y trasero, capó, alerón, retrovisores): salen
+  volando, rebotan contra el suelo y las paredes, se quedan tumbadas en la calzada y al rato se hunden; donde estaban
+  queda el hueco, oscuro;
+- **humo del motor** con el morro muy tocado (vapor y, cuanto peor, más negro);
+- **chispas** en los golpes y al rozar muros, vallas y otros coches: trazos finos y cortos, blanco amarillo en la punta
+  y naranja y rojo hacia la cola, que se quedan atrás (salen con poco de la velocidad del coche), rebotan en el suelo
+  y se apagan en menos de medio segundo; su brillo no depende de la exposición (de día se ven naranjas, de noche
+  destacan); trozos de cristal que saltan, y el ruido del cristal, del faro y de las piezas al rebotar.
+
+En **Ajustes › Juego › Daños**: *Visuales* (por defecto), *Con efecto* (además, el coche muy golpeado tira hacia un
+lado y pierde algo de punta y de aceleración, como mucho un 15 %) o *Desactivados*. Todo se repara al reiniciar o al
+empezar otra carrera. La **repetición** enseña los daños como pasaron: cada golpe se apunta con su instante y se vuelve
+a aplicar, con sus chispas y sus piezas, al pasar por él; al ir hacia atrás el coche vuelve a estar como estaba, y al
+salir quedan los de la carrera. En calidad baja no hay piezas sueltas ni humo. Para otros módulos, `veh.gripMul`
+(1 de serie) multiplica el agarre de las cuatro ruedas y `model.danos` dice cómo está cada coche:
+`{ morro, trasera, izq, der, techo, farosRotos: [izq, der], pilotosRotos: [izq, der], piezas, cristales }`. Prueba:
+`tools/test/danos.mjs` (golpes de verdad contra un rival, de lado, de frente y marcha atrás contra un muro y un roce;
+capturas, también de cada vista con los daños apagados en el mismo instante y a la distancia de la cámara de
+persecución; estado, coste y repetición).
+
+### Noche y lluvia
+
+En la pantalla de salida y en **Ajustes › Juego** se elige la **hora** (mañana, mediodía, tarde, atardecer o
+**noche**) y el **clima** (*Despejado*, *Lluvia* o *Al azar*, que se decide al salir a la pista y se repite al
+reiniciar). Las pruebas del campeonato traen los suyos (`play({ hora, clima })`); en línea siempre es seco. El tiempo es
+del mapa (`src/world/weather.js`, en Gavá City: cielo de noche, farolas, ventanas encendidas, suelo mojado y
+charcos, cortina de lluvia, rayos) y lo del juego va en `src/game/clima.js`:
+
+- **Faros que alumbran la calle** (`src/game/luces.js`): cada faro es un foco con su corte de cruce que entra como
+  una luz más en el asfalto, las fachadas y los coches. El coche del jugador lleva los dos; cada rival cercano, uno
+  (sus dos faros vistos como una luz); en total 2 en calidad baja, 5 en media y 10 en alta. Los pilotos y el freno
+  tiñen de rojo lo que tienen detrás; halos en faros y pilotos (más fuertes de frente) y sus reflejos alargados en el
+  suelo mojado. Los faros del jugador dibujan de noche su cono en el asfalto, con el corte de cruce, hasta unos 90 m.
+  Con lluvia o de noche los pilotos de los rivales dejan **estelas** de luz (más fuertes al frenar). De día y en seco
+  no sale nada de esto: ni focos, ni halos, ni estelas, ni reflejos (las llamas y las estelas rojas del nitro son de
+  `src/game/fx.js`). Un faro o un piloto roto (`model.danos`) no luce ni alumbra.
+- **Agua de las ruedas**: con el suelo mojado cada coche levanta una nube tras las ruedas, más cuanto más corre,
+  iluminada por el cielo, las farolas y los faros de detrás (ninguna en calidad baja).
+- **Gotas en el cristal** (`src/game/post.js`): desde fuera, unas pocas gotas grandes y desenfocadas en el objetivo
+  que llegan y se secan; desde dentro, el parabrisas se llena de gotas de varios tamaños que refractan lo de detrás
+  (la imagen invertida, un brillo pequeño, sin aro oscuro) y que, con velocidad, corren hacia atrás dejando un
+  reguero; el limpiaparabrisas las barre (dos brazos que suben desde abajo, con su escobilla y su roce, colocados en
+  cada coche para que no pasen por las ventanillas; el Marina, con el asiento en el centro, lleva uno solo). En las
+  ventanillas las gotas se quedan y corren hacia atrás. Sin posproceso (calidad baja), sin gotas.
+- **Reflejos en el asfalto mojado** (`src/game/post.js`): el suelo mojado del mapa dice en el alfa de la imagen
+  cuánto espejo es (`weather.reflOut`) y el posproceso estira hacia la cámara, solo ahí, lo que brilla: las farolas,
+  los faros, los pilotos y las ventanas dejan largas estelas verticales de noche, y de día nublado el cielo se ve en
+  los charcos. 10 muestras en alta, 7 en media; sin posproceso, solo los reflejos cortos del mapa.
+- **Agarre**: con lluvia, `veh.gripMul = 0,82` en todos los coches, y los rivales y el piloto automático lo saben
+  (su velocidad de paso, por √0,82).
+- **Sonido** (`src/game/audio/lluvia.js`, todo sintetizado): la lluvia (siseo y repiqueteo; desde dentro, golpeteo en
+  el techo), los neumáticos en mojado, los truenos con su retraso según la distancia del rayo y el limpia.
+- La presentación de la carrera, los resultados y la **repetición** tienen el mismo tiempo (es del mundo, no de la
+  sesión). `?directo=carrera&hora=noche&clima=lluvia` lo pone en una carrera directa.
+
+Coste medido (calidad media, RTX 3060 Ti, mediana de 24 fotogramas con la gráfica esperada; Can Tintorer y
+Centre, desde fuera y desde dentro): el tiempo no encarece el fotograma. En 1280×720, de día 14–16 ms y 970–1 180
+llamadas de dibujo; de noche o con lluvia 13–15 ms y 745–940. En el móvil de 844×390 (2532×1170 píxeles), de día
+14–17 ms y 1 045–1 230 llamadas; de noche o con lluvia 13–16 ms y 825–980. Unas 220 llamadas menos porque de noche
+y bajo el cielo cubierto no hay sombras del sol, que pagan los faros, la cortina de agua (una llamada), los halos,
+las estelas y el agua de las ruedas (una llamada cada cosa); las diferencias de milisegundos están dentro del ruido
+de la medida (±2 ms). En calidad baja: 2 focos (los del jugador), un piloto que alumbra, sin estelas, sin agua de
+las ruedas, sin salpicaduras, 2 200 gotas, farolas solo difusas y sin gotas en el cristal. Prueba: `tools/test/clima.mjs` (día, noche, lluvia y noche con lluvia en dos circuitos,
+desde fuera y desde dentro; agarre, el día igual tras pasar por los demás, de día y en seco en marcha con freno y
+nitro la misma imagen con todo lo del tiempo apagado, coste; `MOVIL=1` en 844×390), capturas en
+`tools/test/capturas/clima`.
+
+### Modos
+
+En el menú principal, **Modos** abre cuatro maneras más de correr, cada una con su icono, su explicación y lo que
+llevas hecho en ella; después se elige circuito (solo los que valen para ese modo), coche y salida, como siempre. La
+lógica va en `src/game/modos/` (cada modo es un complemento de la sesión, `src/game/extras.js`), las pantallas y el
+HUD en `src/ui/modos.js` y el estilo en `css/modos.css`.
+
+- **Eliminación** (circuitos cerrados, de 3 a 7 rivales): en cada punto de eliminación queda fuera el último en
+  pasar: en cuanto todos los demás lo han cruzado, el que falta está eliminado. Hay una eliminación por rival, en la
+  meta de cada vuelta y, en los circuitos de más de 1,5 km, también en líneas de sector (una por kilómetro),
+  contadas hacia atrás desde la meta final: la última se decide en la meta y la primera llega con la parrilla ya
+  estirada (cae alguien cada 20–50 s). Las vueltas salen solas. El HUD dice el próximo punto y a cuántos metros, la
+  torre de posiciones con las diferencias, quién está en la **zona de eliminación** (borde rojo en la pantalla si
+  eres tú) y el cartel «Eliminado: …». El eliminado sale limpio: deja de chocar al momento, frena con el motor
+  apagado echando humo y se desvanece en un fantasma rojo con un anillo en el suelo; en la repetición ya no sale. Si
+  el eliminado eres tú, la carrera se acaba ahí con tu puesto. Los resultados traen el orden de eliminación (ronda,
+  vuelta y punto de cada uno).
+- **Derrape por puntos** (solo, todos los circuitos menos la avenida del Mar; dos vueltas en los sprints y una en
+  el resto): puntúan el ángulo (de 10° hasta 30°, a tope), la velocidad y lo que dura cada derrape (hasta un 50 %
+  más a partir de 4 s); a menos de metro y pico de un muro o de un rival, otro 50 % cada uno. Los puntos van a un
+  **combo** que se apunta al enderezar más de 2,2 s (la barra); enlazar otro derrape antes, o cambiar de lado sin
+  enderezar, sube el multiplicador hasta ×10 (un derrape largo, solo, lo sube cada 2,5 s hasta ×5), y cada punto vale
+  lo que marque el multiplicador al ganarlo. Un golpe de más de 3,2 m/s o un trompo pierden el combo entero (y 1,2 s
+  sin puntuar). HUD: puntos grandes, multiplicador, barra del combo, lo que hay en juego, medalla siguiente y récord,
+  y carteles («¡Gran derrape!», «Combo ×5», «Rozando el muro», «Combo perdido»…). **Medallas** por circuito: piden
+  puntos por radián de curva del trazado (300, 700, 1 400 y 2 600 por radián para bronce, plata, oro y platino,
+  calibrado con el piloto de pruebas que derrapa en todas las curvas, `tools/test/derrapador.mjs`). Se guardan el
+  mejor resultado y la mejor medalla de cada circuito.
+- **Radares de velocidad** (solo, todos los circuitos; dos vueltas en los cerrados): de 2 a 4 radares en las rectas
+  más largas de cada circuito, calculadas de la geometría: tramos que giran menos que una curva de 450 m de radio,
+  con el radar donde el coche llega más rápido (perfil de velocidad con aceleración y frenada del coche), lejos de
+  la salida y de los arcos. Cada uno es un pórtico propio: poste en el bordillo derecho, brazo sobre la calzada,
+  cámara ámbar y un panel que enseña la última velocidad (morado si es marca) o la tuya mejor, dos líneas ámbar en
+  el asfalto y un destello al pasar; todo junto son tres llamadas de dibujo, y el poste choca. **Puntuación: la suma
+  de las velocidades** de todas las pasadas, porque premia lo mismo que el modo pide (salir bien de la curva de antes
+  para llegar lanzado a cada radar) sin que un solo radar decida la prueba, y deja comparar cada radar con su marca;
+  una carrera con bonificación por radar mezclaría dos cosas y dependería de los rivales. Cada medida es la
+  velocidad real del coche al cruzar la línea (interpolada dentro del paso de física). HUD: la suma, el próximo radar
+  y a cuántos metros (con su marca), y la medida grande al pasar. Se guardan la mejor suma y la mejor velocidad de
+  cada radar.
+- **Punta a punta** (los cinco tramos, con rivales): carrera de una sola pasada de un barrio a otro. Hay tres tramos
+  nuevos de unos 3 km: *La Barceloneta – Les Bòbiles*, *Can Tries – La Barceloneta* y *Ca n'Espinós – Centre*. HUD:
+  la tira del recorrido de origen a destino con todos los coches, lo que falta y a cuántos segundos van el de delante
+  y el de detrás. Minimapa, mapa de la pausa, parciales, repetición, contrarreloj con fantasma y medallas funcionan
+  igual que en los circuitos (los tramos tienen su tiempo de referencia).
+
+En el **campeonato**, los cuatro modos están registrados con `registrarModo` y hay pruebas de modo en tres copas
+(mismos circuitos y mismo número de pruebas, así que las copas guardadas siguen valiendo): Copa Centre, la Diagonal
+en **eliminación** (6 vueltas); Copa Gavà Mar, la avenida del Mar con **radares**; Copa de la Muntanya, Bruguers
+**punta a punta** y Ca n'Espinós con **derrape**. En las pruebas solas los rivales de la copa no salen a la pista:
+tienen una puntuación simulada con su ritmo (siempre la misma para esa prueba), y los puntos se reparten igual. El
+**perfil** suma estadísticas (eliminaciones superadas y ganadas, puntos y récord de derrape, mejor combo, radares
+pasados y el más rápido, rutas ganadas), experiencia por modo y seis logros (Último superviviente, 25 eliminaciones
+superadas, Combo ×10, Oro de derrape, 180 km/h en un radar y las cinco rutas ganadas); la página del piloto tiene una
+tarjeta por modo.
+
+Para usarlos fuera de un modo (la conducción libre por Gavà, por ejemplo):
+
+- `new Derrape({ muro, otros, alEvento })` (`src/game/modos/derrape.js`, sin three.js): `d.paso(veh, dt)` en cada paso
+  de física de cualquier coche, `d.fotograma()` si se vacía `veh.impacts`, `d.golpe(v)`, `d.fin()`; se leen `d.puntos`,
+  `d.enJuego`, `d.mult`, `d.barra`, `d.combo` y los eventos. `muroPorPista(track, entrada)` mide el muro con el pasillo
+  de un circuito; `muroPorMapa(statics, ground)`, con las colisiones del mapa.
+- `new Radar({ x, z, dx, dz, ancho })` y `new Medidor([radares])` (`src/game/modos/radares.js`, sin three.js):
+  `medidor.paso(veh, dt, t)` devuelve `{ radar, i, kmh, t }` al cruzar uno en su sentido; `colocarRadares(track,
+  driver, { spec })` los pone en un circuito y `RadarVista` (`src/game/modos/vista.js`) los dibuja.
+
+`?directo=eliminacion|derrape|radares|punta&circuito=…&vueltas=…&rivales=…&auto=1` arranca un modo sin menús (con
+`vueltas=` se fijan las de la prueba). Pruebas: `tools/test/modos_logica.mjs` (sin navegador, sobre el mapa real:
+eliminación con parrillas de pilotos automáticos, derrape con el piloto que derrapa y calibración de las medallas,
+radares que miden la velocidad del cruce y los tramos de punta a punta corridos enteros) y `tools/test/modos.mjs`
+(en el juego: cada modo con el piloto automático, capturas, coste; `MOVIL=1` en 844×390).
+Coste, medido en el juego con esa prueba (1600×900 y 844×390, calidad media): los ganchos de cada modo cuestan de media
+0,02–0,03 ms por fotograma (p95 0,1 ms), sin crear objetos por fotograma (el estado del HUD es uno solo y el DOM solo se
+toca cuando cambia lo que se ve); los radares son tres llamadas de dibujo para todos juntos (410 triángulos) y su panel
+se redibuja solo al pasar por él; la salida de un eliminado es un fantasma por modelo de coche mientras se desvanece.
+`tools/test/atascos.mjs` corre todos los circuitos con los paneles de las curvas en las colisiones y cuenta dónde se
+quedan parados los coches.
+
+### Gavà abierta
+
+En el menú principal, **Gavà abierta** es conducir por toda la ciudad sin vallas, con tráfico. Se elige coche y color,
+la salida (plaça de Catalunya, la rambla de Pompeu Fabra, la estació de Gavà o Gavà Mar), cuánto tráfico (sin tráfico,
+poco, normal u hora punta), la hora y el clima; la pantalla de salida enseña en un plano dónde están las pruebas y
+cuántas llevas hechas. La lógica va en `src/game/libre.js` y `src/game/libre/`, las pantallas y el HUD en
+`src/ui/libre.js` y el estilo en `css/libre.css`.
+
+- **Conducción**: el mismo coche, cámaras, cabina, daños, luces, lluvia y sonido que en las carreras. El HUD lleva el
+  velocímetro, el minimapa girando con el plano de la ciudad, la ruta y las pruebas, el nombre de la calle y el barrio,
+  y un contador de **infracciones** de broma (semáforo en rojo, dirección prohibida y exceso de velocidad, con la
+  racha de metros limpios). **R** devuelve el coche al carril más cercano, en su sentido. La **pausa** tiene el mapa
+  grande de la ciudad (con las pruebas y la ruta), lo hecho en la sesión, «Volver a la calle», «Abandonar la prueba»,
+  «Ir a una prueba» (la lista por distancia; la guía lleva hasta la elegida) y salir al menú.
+- **Tráfico** (`src/game/libre/trafico.js`, sobre `world/traffic.js` del mapa): de 16 a 56 coches según la calidad
+  (por la densidad elegida), que obedecen los semáforos, ceden y pitan (claxon sintetizado, `libre/claxon.js`). El
+  jugador es un coche más para ellos: frenan detrás, se apartan y pitan si se les echa encima. Los choques son de
+  verdad: el coche del tráfico golpeado se suelta de su carril como un objeto con su masa (impulso, chispas, sonido y
+  daños en los dos), y al rato vuelve a su carril si nadie lo ve. De noche y con lluvia llevan las luces encendidas.
+  Los «aparcados» que el LiDAR cogió en medio de un carril (unos 1 500) se quitan mientras se juega.
+- **Pruebas** repartidas por la ciudad, cada una con su columna de luz (se ven de lejos y de noche) y su anillo en el
+  suelo, también en el minimapa: seis **rutas de punta a punta** (se para dentro del círculo, cuenta atrás y a
+  contrarreloj hasta la llegada por las calles que se quiera: la guía pinta la ruta más rápida en el asfalto por el
+  centro del carril, con cheurones que avanzan, y dice cada maniobra con el nombre de la calle; si se deja, se
+  recalcula), tres **zonas de derrape** en rotondas grandes (tandas de 45 s puntuadas como el modo Derrape) y cinco
+  **radares fijos** en las rectas largas, en los dos sentidos, con el pórtico de los radares de los circuitos.
+  Medallas por prueba: las rutas, contra el tiempo de la ruta a la velocidad de cada calle (bronce al 95 % de ese
+  tiempo, oro al 66 %, platino al 54 %); los derrapes, por puntos según el tamaño de la rotonda; los radares, por la
+  velocidad sobre el límite de la calle (+30 a +120 km/h). Se guardan la mejor marca, la medalla y el coche de cada
+  prueba.
+- **Perfil**: kilómetros en Gavà abierta, pruebas hechas, infracciones y la racha limpia más larga, y cuatro logros
+  (10 km por la ciudad, 10 pruebas, 5 oros y 3 km sin infracciones).
+
+`?directo=libre&salida=catalunya|rambla|estacio|mar&trafico=no|poco|normal|mucho&hora=…&clima=…` arranca sin menús;
+con `auto=1` conduce un piloto automático (`libre/piloto.js`: va a la salida de una ruta, para en el círculo, la corre
+siguiendo la guía, frena detrás de los coches y en los semáforos, y sigue con la siguiente; si no avanza, contra un
+seto del mapa o detrás de un coche soltado de un golpe, se recoloca más allá en su ruta como con la R; `prueba=<id>`
+empieza por esa). Pruebas: `tools/test/libre_logica.mjs` (sin navegador, sobre el mapa real: la red de calles, las salidas, cada
+prueba en su sitio, las maniobras con nombre y cada ruta conducida entera por el piloto) y `tools/test/libre.mjs` (en el
+juego: el tráfico circula y no atraviesa al jugador, un choque contra el tráfico da daños, una ruta completa con su
+marca en el perfil, coste del tráfico y de la carga de la ciudad a 150 km/h, noche con lluvia; `MOVIL=1`, `Q=low`).
+Coste, medido en el juego con esa prueba (calidad media, 1600×900 y 844×390 táctil): entrar en la ciudad monta la red
+de calles (~330–380 ms), el tráfico (~500 ms) y las pruebas (~100 ms), 1,1 s en total una sola vez por sesión; el
+tráfico (28 coches en calidad media) cuesta 0,20 ms por fotograma de mediana (p95 0,4 ms) con su física contra el
+jugador, sus modelos, luces y bocinas; `world.update` 0,10 ms por la ciudad y 0,30 ms llevado a 150 km/h durante 9,6 km
+(p95 1,7–1,9 ms), a 56–58 fps sin tirones; de noche con lluvia, 60 fps. Nada se crea por fotograma: los dobles de física
+del tráfico y de los sueltos, la guía (una malla de sitio fijo), las balizas (columnas instanciadas y anillos en una malla) y el
+estado del HUD se reutilizan.
 
 ### Controles (teclado)
 
@@ -149,7 +426,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.10.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.12.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -211,6 +488,15 @@ node tools/dev_server.mjs 8140
 
 y abrir `http://localhost:8140`. Para las clasificaciones en local, en otra terminal: `cd server && npm install && npm run dev`.
 
+Todas las pruebas de una vez, una detrás de otra y con prioridad baja (unas dos horas con la gráfica por software; deja
+el registro de cada una en `tools/test/registros/` y un resumen al final):
+
+```bash
+bash tools/test/todas.sh             # todas
+bash tools/test/todas.sh rapidas     # solo las de lógica y las de siempre (flujo, móvil, negro, pwa)
+SOLO="danos clima" bash tools/test/todas.sh
+```
+
 Pruebas sin navegador (física, vueltas de los rivales, carreras completas y validación del servidor):
 
 ```bash
@@ -232,7 +518,7 @@ coche → carrera → pausa) y guarda una captura de cada pantalla.
 `tools/test/movil.mjs [movil|movil-pequeno|movil-ancho|movil-vertical|tableta|tableta-vertical]` hace ese mismo
 recorrido **tocando la pantalla** en un teléfono o una tableta emulados (pisa el acelerador táctil 5 s) y revisa cada
 pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajustes, clasificaciones y créditos).
-`tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 41 pantallas de la interfaz con datos de
+`tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 61 pantallas de la interfaz con datos de
 muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
 teclado y mando).
 `tools/test/fluidez.mjs [freno=4] [calidad=medium]` mide la fluidez en un teléfono emulado con el procesador frenado:
@@ -244,6 +530,12 @@ circuito (lado, ángulo, radio, velocidad de llegada y de paso, metros de frenad
 cámara de juego a 70, 40 y 15 m de cada curva y a su entrada (`MOVIL=1` en un teléfono, `SIN=1` con la ayuda apagada,
 `HORA=`, `CAM=`); avisa de los paneles que no caben. `tools/test/flechas_coste.mjs` cuenta lo que cuesta dibujarla
 (llamadas de dibujo y triángulos de un fotograma con la ayuda encendida y apagada) y crearla.
+`CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
+(circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).
+`CIRCUITO=cantintorer tools/test/repeticion.mjs [rivales=3]` corre una carrera de una vuelta con el piloto
+automático, abre la repetición desde los resultados y la recorre: los planos que pone el realizador, las cámaras de
+pista que encuentra, cada plano a mano en dos momentos, los mandos, que se escondan solos y que al salir se vuelva a
+los resultados con la carrera en marcha; saca capturas de todo (`MOVIL=1` en un teléfono, `MODO=contrarreloj`).
 `tools/test/negro.mjs [calidad]` busca fotogramas en negro en un teléfono emulado: en carrera, con la resolución
 dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el contexto WebGL.
 `node --import ./tools/test/three-hook.mjs tools/test/derrape.mjs [coche|todos]` prueba el derrape en llano: curvas de
@@ -255,6 +547,13 @@ mezcla con la música, coste y compatibilidad) con el juego servido en ese puert
 `tools/test/pwa.mjs` comprueba la aplicación instalable de verdad: manifiesto e iconos, que el navegador la dé por
 instalable, que el service worker guarde el juego, que abra sin red y que una versión nueva espere y entre con el
 botón «Actualizar».
+`node tools/test/perfil.mjs [logica]` prueba el perfil del piloto: primero en node (medallas, niveles, títulos, logros
+y que se guarde) y después en un navegador sin ventana con el piloto automático (una carrera que apunta estadísticas,
+medalla, logros y su cartel, una contrarreloj, una carrera abandonada y la página Piloto).
+`node tools/test/campeonato.mjs [logica]` prueba el campeonato: la lógica en node (puntos, flechas, parrillas, premios,
+copas que se abren, repetir, abandonar, un modo nuevo) y la Copa Can Tintorer entera por los menús con el piloto
+automático: empezar, recargar la página y seguir, repetir una prueba, salir a medias de otra y terminar en el podio.
+Las dos van con el cerrojo de siempre (`flock /tmp/claude-1000/gc-pruebas.lock nice -n 15 …`).
 
 ### La vista interior
 
@@ -310,8 +609,10 @@ ancho libre con cinco cortes por punto del eje, para que la línea de los rivale
 - **Cambiar la versión**: `node tools/pwa/construye.mjs --version 0.9.1` (la escribe en `src/game/config.js` y en
   `sw.js`). Parche para arreglos, el número del medio para novedades; la 1.0.0 será con las clasificaciones en línea
   publicadas.
-- **El servidor**: pasos en `server/README.md`. Hay que volver a publicarlo cada vez que cambien los circuitos o la
-  comprobación de vueltas.
+- **El servidor**: `bash server/publicar_servidor.sh` lo publica en Cloudflare preguntando antes de tocar la cuenta
+  (crea la base de datos la primera vez; `--prueba` hace solo lo local); los pasos a mano, en `server/README.md`. Hay
+  que volver a publicarlo cada vez que cambien los circuitos o la comprobación de vueltas. Las salas en línea usan el
+  servidor `multijugador` ya publicado, que no necesita nada nuevo para este juego.
 
 ## Créditos y licencias de los datos
 

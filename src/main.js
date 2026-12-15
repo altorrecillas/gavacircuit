@@ -1,8 +1,9 @@
 // Gavá Circuit: arranque y bucle del juego. Carga el mapa de Gavà con las calles de los circuitos despejadas,
 // enseña la portada y los menús sobre el propio mapa (game/backdrop.js) y lleva cada sesión de contrarreloj o de
 // carrera (game/session.js) hasta la pantalla de resultados.
-//   ?directo=contrarreloj|carrera[&circuito=…&coche=…&vueltas=…&rivales=…]   sin menús (pruebas)
+//   ?directo=contrarreloj|carrera|eliminacion|derrape|radares|punta[&circuito=…&coche=…&vueltas=…&rivales=…]   sin menús (pruebas)
 //   ?auto=1   el piloto automático lleva el coche del jugador      ?fps=1   contador      ?q=low|medium|high|ultra
+//   &hora=manana|mediodia|tarde|atardecer|noche  &clima=despejado|lluvia|azar   el tiempo de esa carrera (game/clima.js)
 import * as THREE from 'three';
 import { Q, setTier, detectTier, ResolutionGovernor, pixelRatioCap } from './core/quality.js';
 import { createWorld } from './game/world.js';
@@ -15,13 +16,20 @@ import { Settings, records } from './game/settings.js';
 import { Track } from './game/track.js';
 import { FX } from './game/fx.js';
 import { Session } from './game/session.js';
+import { Libre, LIBRE_INFO } from './game/libre.js';      // Gavà abierta: conducción libre por la ciudad, con tráfico y pruebas
+import { Repeticion } from './game/repeticion.js';
+import './game/perfil.js';           // estadísticas, medallas y logros del piloto (se enganchan a la sesión con game/extras.js)
+import './game/campeonato.js';       // las copas: apunta cada prueba al cerrar la sesión
+import { SOLOS } from './game/modos/index.js';   // eliminación, derrape, radares y punta a punta (complementos de la sesión)
 import { Backdrop } from './game/backdrop.js';
+import { Clima, HORAS_SOL, resuelveClima } from './game/clima.js';
 import { Post } from './game/post.js';
 import { CarEnv } from './game/reflejos.js';
 import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
 import { Sala, SALA_PUBLICA } from './net/sala.js';
 import * as api from './net/api.js';
 import { pwa, arrancarPwa } from './game/pwa.js';
+import './game/danos.js';                     // daños de los coches (se apunta en game/extras.js)
 
 const params = new URLSearchParams(location.search);
 const settings = new Settings();
@@ -82,7 +90,7 @@ ui.loading(0.01, 'Circuitos', 'Arranque');
 await Promise.all(circuitos.map(async (c) => pistas.set(c.id, await (await fetch(`src/game/data/pistas/${c.id}.json`)).json())));
 const despeje = [];
 for (const d of pistas.values()) for (const p of d.despeje || []) despeje.push(p);
-const HORAS = { manana: [30, 105], mediodia: [56, 172], tarde: [20, 246], atardecer: [9, 262] };
+const HORAS = HORAS_SOL;             // (game/clima.js: también de noche)
 const sun = HORAS[settings.get('hora')] || HORAS.tarde;
 const world = await createWorld({ renderer, scene, camera, params, sun, despeje, onProgress: (p, msg, fase) => ui.loading(0.02 + p * 0.86, msg, fase) });
 // reflejos de la calle en los coches: en calidad alta, una cara del cubo por fotograma; en media y baja, solo el cielo
@@ -105,28 +113,61 @@ const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { ca
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
 const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, circuitos, pistas };
+// el tiempo (game/clima.js): la hora y el clima de los ajustes en los menús, los de cada prueba en carrera
+const clima = g.clima = new Clima(g);
+const climaMenu = (instantaneo) => { const c = settings.get('clima') || 'despejado'; clima.pon({ hora: settings.get('hora'), clima: c === 'azar' ? clima.clima : c }, instantaneo); };
+if ((settings.get('clima') || 'despejado') === 'azar') clima.pon({ clima: 'azar' });
+climaMenu(true);
 const backdrop = new Backdrop(g, trackOf);
 backdrop.def = 'centre';
 
-let state = 'carga';              // carga → portada → menu → cargando → juego → resultado
-let session = null, lastPlay = null, wait = null, sala = null, estadoVisto = '';
+let state = 'carga';              // carga → portada → menu → cargando → juego → resultado (→ repeticion → resultado)
+let session = null, lastPlay = null, wait = null, sala = null, estadoVisto = '', replay = null;
 arrancarPwa();          // instalable y con copia para abrir sin conexión (sw.js); en local solo con ?sw=1
 
 // ---- lo que pide la interfaz
 ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu'); });
-ui.on('vista', (v) => { if (state !== 'juego' && state !== 'cargando' && state !== 'resultado') backdrop.set(v); });
+ui.on('vista', (v) => { if (state !== 'juego' && state !== 'cargando' && state !== 'resultado' && state !== 'repeticion') backdrop.set(v); });
 ui.on('jugar', (o) => play(o));
 ui.on('pausa', () => pause(true));
 ui.on('continuar', () => pause(false));
 ui.on('reiniciar', () => { if (lastPlay && lastPlay.modo !== 'online') play(lastPlay); else pause(false); });
 ui.on('salir', () => leave());
-ui.on('siguiente', ({ accion }) => {
+// Gavà abierta (ui/libre.js): lo que se pide desde la pausa (volver a la calle, abandonar la prueba, llévame a…)
+ui.on('libre', (a) => { if (session && session.accion) { pause(false); session.accion(a); } });
+ui.on('siguiente', ({ accion, ir, copa }) => {
   if (sala && lastPlay && lastPlay.modo === 'online') toSala();
   else if (accion === 'repetir' && lastPlay) play(lastPlay);
+  // campeonato (ui/campeonato.js): de los resultados de una prueba a la clasificación de la copa o al podio
+  else if (accion === 'copa') toMenu({ ir: ir || 'copa', copa });
   else toMenu();
 });
 // ---- en línea: la sala
 ui.on('sala', (o) => salaAccion(o));
+// ---- la repetición, desde la pantalla de resultados (game/repeticion.js)
+ui.on('repeticion', ({ accion, valor }) => {
+  if (accion === 'ver') verRepeticion();
+  else if (accion === 'salir') salirRepeticion();
+  else if (replay) replay.accion(accion, valor);
+});
+function verRepeticion() {
+  if (!session || state !== 'resultado' || replay) return;
+  const r = new Repeticion(session, g);
+  if (!r.ok) return;
+  replay = r; state = 'repeticion';
+  audio.musica('carrera');             // la de carrera, con su volumen (Ajustes › Sonido): que se oigan los motores
+  ui.show('repeticion', { circuito: session.o.circuitoInfo, dur: r.info.dur, marcas: r.info.marcas, varios: r.info.varios });
+}
+function paraRepeticion() { if (replay) { replay.dispose(); replay = null; } }
+function salirRepeticion() {
+  if (!replay) return;
+  paraRepeticion();
+  if (!session) return;
+  state = 'resultado'; rig.snap = true;
+  const r = session.results(); r.circuito = session.o.circuitoInfo; r.foco = 'repeticion';
+  ui.show('resultado', r);
+  audio.musica('resultado');
+}
 async function salaAccion(o) {
   const a = o.accion;
   if (a === 'crear' || a === 'unirse' || a === 'rapida') {
@@ -150,17 +191,20 @@ function playOnline(d) {
   play({ modo: 'online', circuito: d.circuito, coche: sala.perfil.coche, color: sala.perfil.color, vueltas: d.vueltas, slot: Math.max(0, d.orden.indexOf(sala.yo)), remotos, sala });
 }
 function toSala() {
+  paraRepeticion();
   if (session) { session.dispose(); session = null; }
   fx.clear(); audio.pausa(false); audio.musica('menu');
   state = 'menu';
   backdrop.set({ tipo: 'menu' });
+  climaMenu();
   sala.volver();
   ui.show('sala', sala.vista());
 }
 ui.on('ajuste', ({ clave, valor }) => {
   if (clave === 'camara') rig.setMode(valor | 0);
-  else if (clave === 'hora') { const s = HORAS[valor] || HORAS.tarde; world.setSun(s[0], s[1]); }
-  else if (clave === 'ayudaTrazada' && session) session.view.setLine(valor ? session.auto : null);
+  else if (clave === 'hora') clima.pon({ hora: valor });
+  else if (clave === 'clima') { if (state !== 'juego' && state !== 'resultado' && state !== 'repeticion') clima.pon({ clima: valor }); }   // (en carrera, para la siguiente)
+  else if (clave === 'ayudaTrazada' && session && session.view) session.view.setLine(valor ? session.auto : null);
   else if (clave === 'flechasCurva' && session && session.flechas) session.flechas.visible = !!valor;
   else if (clave === 'inclinar') input.enableTilt(!!valor);
   else if (clave === 'conduccion') { if (session) session.veh.assist = { brake: valor !== 'agarre' }; }
@@ -178,13 +222,18 @@ const enVertical = matchMedia('(orientation: portrait) and (pointer: coarse)');
 enVertical.addEventListener('change', (e) => { if (e.matches) pause(true); });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'juego' && session && session.state === 'carrera') pause(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'juego' && session && session.state === 'carrera') pause(true);
+  if (document.hidden && state === 'repeticion' && replay && !replay.pausa) replay.accion('pausa');
+});
 
-function toMenu() {
+function toMenu(datos) {
+  paraRepeticion();
   if (session) { session.dispose(); session = null; }
   fx.clear();
-  state = 'menu'; ui.show('menu'); audio.musica('menu'); audio.pausa(false);
+  state = 'menu'; ui.show('menu', datos); audio.musica('menu'); audio.pausa(false);
   backdrop.set({ tipo: 'menu' });
+  climaMenu();
 }
 function pause(on) {
   if (state !== 'juego' || !session || session.state === 'fin') return;
@@ -202,7 +251,8 @@ function leave() {
 }
 function hudData() {
   const s = session;
-  return { modo: s.o.modo, circuito: s.o.circuitoInfo, pista: s.o.pista, coche: s.o.coche, vueltas: s.race.laps, jugadores: s.entries.map((e) => ({ id: e.id, nombre: e.name, color: e.color })) };
+  if (s.hudData) return s.hudData();
+  return { modo: s.o.modo, campeonato: s.o.campeonato || null, circuito: s.o.circuitoInfo, pista: s.o.pista, coche: s.o.coche, vueltas: s.race.laps, jugadores: s.entries.map((e) => ({ id: e.id, nombre: e.name, color: e.color })), plano: world.plan };
 }
 function showResults() {
   state = 'resultado';
@@ -213,17 +263,25 @@ function showResults() {
 }
 
 async function play(o) {
-  const info = circuitos.find((c) => c.id === o.circuito) || circuitos[0];
+  const libre = o.modo === 'libre';
+  const info = libre ? LIBRE_INFO : circuitos.find((c) => c.id === o.circuito) || circuitos[0];
   const spec = carById(o.coche) || CARS[0];
   lastPlay = { ...o, circuito: info.id, coche: spec.id, color: o.color ?? spec.colores[0] };
-  settings.set('circuito', info.id); settings.set('coche', spec.id);
+  if (!libre) settings.set('circuito', info.id);
+  settings.set('coche', spec.id);
+  const fase = libre ? 'Preparando la ciudad' : 'Preparando el circuito';
   state = 'cargando';
-  ui.show('carga'); ui.loading(0.35, info.nombre, 'Preparando el circuito');
+  ui.show('carga'); ui.loading(0.35, info.nombre, fase);
   audio.musica(null); audio.pausa(false);
   backdrop.hide();
+  paraRepeticion();
   if (session) { session.dispose(); session = null; }
   fx.clear();
-  const s = new Session(g, { ...lastPlay, pista: pistas.get(info.id), circuitoInfo: info });
+  // el tiempo de la carrera: el de la prueba o el de los ajustes («al azar» se decide aquí y se repite al reiniciar; en
+  // línea, seco para todos: cada uno lo vería distinto y no agarrarían igual)
+  if (!lastPlay.climaSale) lastPlay.climaSale = o.modo === 'online' ? 'despejado' : resuelveClima(o.clima ?? settings.get('clima'));
+  clima.pon({ hora: o.hora ?? settings.get('hora'), clima: lastPlay.climaSale }, true);
+  const s = libre ? new Libre(g, { ...lastPlay, circuitoInfo: info }) : new Session(g, { ...lastPlay, pista: pistas.get(info.id), circuitoInfo: info });
   await s.build();
   session = s;
   // la cámara, a la parrilla, y a esperar a que el mapa de alrededor esté construido
@@ -231,11 +289,11 @@ async function play(o) {
   camera.position.set(p.x - Math.cos(p.h) * 7, world.heightAt(p.x, p.z) + 2.5, p.z - Math.sin(p.h) * 7);
   camera.lookAt(p.x, world.heightAt(p.x, p.z) + 0.8, p.z);
   world.request(p.x, p.z);
-  ui.loading(0.7, info.nombre, 'Preparando el circuito');
+  ui.loading(0.7, info.nombre, fase);
   const t0 = performance.now();
   await new Promise((res) => { wait = () => { if (world.readyAround(p.x, p.z, 240) || performance.now() - t0 > 20000) { wait = null; res(); } }; });
   if (session !== s) return;
-  ui.loading(1, info.nombre, 'Preparando el circuito');
+  ui.loading(1, info.nombre, fase);
   rig.snap = true;
   state = 'juego';
   if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel
@@ -246,9 +304,15 @@ async function play(o) {
 }
 
 // ---- pruebas y demos
-window.__g = { ...g, backdrop, governor, get session() { return session; }, get sala() { return sala; }, salaAccion, get state() { return state; }, play, toMenu, pause, tracks, trackOf };
+window.__g = { ...g, backdrop, governor, get session() { return session; }, get replay() { return replay; }, get sala() { return sala; }, salaAccion, get state() { return state; }, play, toMenu, pause, tracks, trackOf };
 if (params.has('directo')) {
   const dflt = { modo: params.get('directo') || 'contrarreloj', circuito: params.get('circuito') || 'cantintorer', coche: params.get('coche') || settings.get('coche'), vueltas: +(params.get('vueltas') || 2), rivales: +(params.get('rivales') || 5), dificultad: +(params.get('dificultad') || 1) };
+  if (params.has('hora')) dflt.hora = params.get('hora');
+  if (params.has('clima')) dflt.clima = params.get('clima');
+  // los modos solos corren sin rivales; con &vueltas= se fijan las vueltas de la prueba (si no, las del modo)
+  if (SOLOS.has(dflt.modo)) dflt.rivales = 0;
+  if (dflt.modo === 'punta' && !params.has('circuito')) dflt.circuito = 'cantries-barceloneta';
+  if (params.has('vueltas')) dflt.vueltasFijas = true;
   const sp = carById(dflt.coche) || CARS[0];
   play({ ...dflt, coche: sp.id, color: sp.colores[0] });
 } else {
@@ -328,6 +392,21 @@ function envHide() {
   if (m && m.group.visible) envList.push(m.group, fx.group);
   return envList;
 }
+// lo que el tiempo necesita de este fotograma: los coches, el que lleva la cámara y si se mira desde dentro
+const climaO = { coches: [], jugador: null, dentro: false, carrera: false }, unCoche = [{ model: null }];
+function climaDe() {
+  const o = climaO, s = session;
+  if (s && (state === 'juego' || state === 'resultado' || state === 'repeticion' || state === 'cargando')) {
+    o.coches = s.entries;
+    o.jugador = state === 'repeticion' && replay && replay.E ? (replay.E[replay.foco] || s.me).model : s.me.model;
+    o.dentro = !!(s.cabina && s.cabina.dentro && !s.cabina.atras);
+    o.carrera = state !== 'cargando';
+  } else {
+    const m = backdrop.model && backdrop.model.group.visible ? backdrop.model : null;
+    unCoche[0].model = m; o.coches = m ? unCoche : []; o.jugador = m; o.dentro = false; o.carrera = false;
+  }
+  return o;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, raw); last = now; t += dt;
@@ -346,7 +425,16 @@ function frame(now) {
   ui.navegar(pad.pressed);
   if (wait) wait();
   let focus = null;
-  if ((state === 'juego' || state === 'resultado') && session) {
+  if (state === 'repeticion' && session && replay) {
+    // la repetición: la carrera, quieta; los coches y la cámara los lleva la repetición
+    input.enabled = false; input.read(dt, 0);
+    if (pad.pressed.includes(9)) replay.accion('pausa');
+    replay.frame(dt);
+    ui.repeticion(replay.info);
+    focus = replay.focusPos;
+    speedFx(dt, null);
+    fx.update(replay.dtr, camera, renderer);
+  } else if ((state === 'juego' || state === 'resultado') && session) {
     const s = session, veh = s.veh;
     input.enabled = state === 'juego' && !s.paused && (s.state === 'carrera' || s.state === 'cuenta');
     let ctl = input.read(dt, veh.speed);
@@ -380,11 +468,12 @@ function frame(now) {
     speedFx(dt, null);
     fx.update(dt, camera, renderer);
   }
+  clima.frame(dt, climaDe());
   world.update(camera, dt, t, focus);
   if (focus && envHide().length) { envAt.copy(focus); envAt.y += 0.85; carEnv.update(envAt, envList); }
   world.render(dt);
   // jugando, la pantalla del móvil no se apaga aunque no se toque (acelerador automático, girar inclinando)
-  if (state !== estadoVisto) { estadoVisto = state; pwa.despierta(state === 'juego' || state === 'cargando'); }
+  if (state !== estadoVisto) { estadoVisto = state; pwa.despierta(state === 'juego' || state === 'cargando' || state === 'repeticion'); }
   if (dbg.style.display !== 'none' && state !== 'carga') {
     const s = session;
     dbg.textContent = `${fps.toFixed(0)} fps · ${world.stats.calls} llamadas · ${(world.stats.triangles / 1e6).toFixed(2)} M tri · pr ${renderer.getPixelRatio().toFixed(2)} · ${Q.tier}` +

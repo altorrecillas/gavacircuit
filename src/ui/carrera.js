@@ -3,11 +3,15 @@ import { h, cambiar, tiempo, delta, parcial, miles, hex } from './dom.js';
 import { icono, silueta } from './iconos.js';
 import { boton, espera } from './piezas.js';
 import { miniTrazado } from './menus.js';
+import { bloquePiloto } from './perfil.js';
+import { resultadoCopa } from './campeonato.js';
+import { resultadoModo, NOMBRE_MODO } from './modos.js';
 
-const MODO = { contrarreloj: 'Contrarreloj', carrera: 'Carrera', online: 'En línea' };
+const MODO = { contrarreloj: 'Contrarreloj', carrera: 'Carrera', online: 'En línea', libre: 'Gavà abierta', ...NOMBRE_MODO };
 
 export function pPausa(ui) {
   const d = ui.hud.datos || {};
+  if (d.modo === 'libre' && ui.pausaLibre) return ui.pausaLibre(ui);       // Gavà abierta: su propia pausa (ui/libre.js)
   const circ = d.circuito && typeof d.circuito === 'object' ? d.circuito : d.circuito ? ui.circuito(d.circuito) : null;
   const cerrar = () => { ui._pantalla = 'hud'; ui.pila = []; ui._montar(null); ui.hud.pausar(false); };
   const continuar = () => { cerrar(); ui.emit('continuar', {}); };
@@ -19,15 +23,36 @@ export function pPausa(ui) {
     op('Ajustes', 'ajustes', () => ui.ir('ajustes')),
     op(d.modo === 'online' ? 'Volver a la sala' : d.modo === 'contrarreloj' ? 'Terminar sesión' : 'Salir al menú', 'salir', () => ui.confirmar(
       d.modo === 'contrarreloj' ? { titulo: 'Terminar sesión', texto: 'Se acaba la contrarreloj. Las vueltas que ya has cerrado quedan guardadas.', si: 'Terminar', alSi: () => ui.emit('salir', {}) }
-        : { titulo: d.modo === 'online' ? 'Volver a la sala' : 'Salir al menú', texto: 'Abandonas la carrera en curso.', si: 'Salir', peligro: true, alSi: () => ui.emit('salir', {}) })),
+        : { titulo: d.modo === 'online' ? 'Volver a la sala' : 'Salir al menú', si: 'Salir', peligro: true, alSi: () => ui.emit('salir', {}),
+          // en una copa (ui/campeonato.js) la prueba no se apunta: se vuelve a correr cuando se quiera
+          texto: d.campeonato ? 'Abandonas la prueba. La copa te espera en esta misma prueba para correrla cuando quieras.' : 'Abandonas la carrera en curso.' })),
   ].filter(Boolean).map(([t, ic, fn], i) => h('div.menu-op.an', { role: 'button', 'data-f': true, style: { '--i': i }, onclick: fn }, h('i.menu-n', '0' + (i + 1)), icono(ic), h('span', t)));
+  // el mapa: el circuito sobre el plano de Gavà, con sus calles y barrios y dónde va cada coche
+  const hud = ui.hud, cvM = hud.plano && hud.ruta ? h('canvas') : null;
+  let raf = 0;
+  const pintaMapa = () => {
+    raf = 0;
+    if (!cvM.isConnected) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cvM.clientWidth * dpr), a = Math.round(cvM.clientHeight * dpr);
+    if (w && a && (cvM.width !== w || cvM.height !== a)) { cvM.width = w; cvM.height = a; }
+    // lo que tapa el recuadro de «Estás en», para no poner nombres debajo
+    const dd = mapa.querySelector('.pausa-donde'), rc = cvM.getBoundingClientRect(), rd = dd && dd.getBoundingClientRect();
+    const tapa = rd ? [(rd.left - rc.left) * dpr, (rd.top - rc.top) * dpr, rd.width * dpr, rd.height * dpr] : null;
+    if (!hud.mapaGrande(cvM, tapa)) raf = requestAnimationFrame(pintaMapa);
+  };
+  const zona = hud.tZona && hud.tZona.data;
+  const mapa = cvM ? h('div.pausa-mapa', cvM,
+    hud.calle ? h('div.pausa-donde', h('small', 'Estás en'), h('b', hud.calle), zona ? h('span', zona) : null) : null) : null;
   const el = h('section.p-pausa',
     h('div.pausa-panel',
       h('small.an', { style: { '--i': 0 } }, (MODO[d.modo] || 'Carrera') + (circ ? ' · ' + circ.nombre : '')),
       h('h1.an', { style: { '--i': 0 } }, 'Pausa'),
-      h('nav.menu-lista', ops)));
+      h('nav.menu-lista', ops)),
+    mapa);
   return {
     id: 'pausa', el, velo: 'izq oscuro', ayuda: [['mover', 'Mover'], ['ok', 'Elegir'], ['atras', 'Continuar']],
+    entrar() { if (cvM && !raf) raf = requestAnimationFrame(pintaMapa); },
+    salir() { if (raf) cancelAnimationFrame(raf); raf = 0; },
     atras() { ui._son('atras'); continuar(); return true; },
     continuar,
     foco: () => ops[0],
@@ -43,6 +68,10 @@ export function pResultado(ui, d) {
   const rec = d.record || {};
   const yo = (d.tabla || []).find((f) => f.yo);
   const abandono = !!(yo && yo.abandono);
+  // una prueba del campeonato (ui/campeonato.js): sus puntos, la copa y los botones para seguir
+  const copa = d.campeonato ? resultadoCopa(ui, d.campeonato) : null;
+  // un modo (ui/modos.js): su titular, su tabla y su panel
+  const md = resultadoModo(ui, d, copa);
 
   // titular: en contrarreloj manda la mejor vuelta; en carrera, el puesto
   let titular;
@@ -62,25 +91,28 @@ export function pResultado(ui, d) {
       h('small.an', { style: { '--i': 1 } }, lema),
       h('div.re-puesto.an', { style: { '--i': 2 } }, h('b', abandono ? '—' : p + '.º'), h('i', 'de ' + (d.de || (d.tabla || []).length || 1))),
       h('p.re-comp.an', { style: { '--i': 3 } }, h('span.re-par', h('span', 'Tiempo total'), h('b', tiempo(d.total))), h('span.re-par', h('span', 'Mejor vuelta'), h('b', tiempo(mejor)))),
-      rec.nuevo ? h('div.re-sello.an', { style: { '--i': 4 } }, icono('rayo'), 'Nuevo récord personal') : null);
+      rec.nuevo ? h('div.re-sello.an', { style: { '--i': 4 } }, icono('rayo'), 'Nuevo récord personal') : null,
+      copa ? copa.sello : null);
   }
+  if (md && md.titular) titular = md.titular;
   const izq = h('div.re-izq',
     titular,
-    sectores.length ? h('div.re-sec.an', { style: { '--i': 5 } }, sectores.map((ms, i) => h('div', h('small', 'S' + (i + 1)), h('b', parcial(ms))))) : null,
+    sectores.length && !(md && md.sinSectores) ? h('div.re-sec.an', { style: { '--i': 5 } }, sectores.map((ms, i) => h('div', h('small', 'S' + (i + 1)), h('b', parcial(ms))))) : null,
     h('div.re-coche.an', { style: { '--i': 6 } }, silueta(coche.id, hex(d.color != null ? d.color : ui.colorDe(coche))), h('div', h('small', coche.clase), h('b', coche.nombre))));
 
-  const pVueltas = vueltas.length ? h('div.panel.re-vueltas.an', { style: { '--i': 3 } },
+  const pVueltas = md && md.panel ? md.panel : vueltas.length && !(md && md.sinVueltas) ? h('div.panel.re-vueltas.an', { style: { '--i': 3 } },
     h('h3', 'Vueltas'),
     h('div.re-lista', vueltas.map((ms, i) => h('div.re-v' + (ms === mejor ? '.mejor' : ''), h('span', i + 1), h('b', tiempo(ms)), h('i', ms === mejor ? 'Mejor' : delta(ms - mejor))))),
     d.total != null && vueltas.length > 1 ? h('div.re-v.re-total', h('span', 'Total'), h('b', tiempo(d.total)), h('i')) : null) : null;
 
   const lider = d.tabla && d.tabla.length ? d.tabla[0].total : null;
-  const pTabla = carrera && d.tabla && d.tabla.length ? h('div.panel.re-tabla.an', { style: { '--i': 4 } },
-    h('h3', 'Clasificación de la carrera'),
-    h('div.re-lista', d.tabla.map((f, i) => h('div.re-f' + (f.yo ? '.yo' : '') + (f.abandono ? '.aband' : ''),
+  const pTabla = md && 'tabla' in md ? md.tabla : carrera && d.tabla && d.tabla.length ? h('div.panel.re-tabla.an' + (copa ? '.con-pts' : ''), { style: { '--i': 4 } },
+    h('h3', 'Clasificación de la carrera', copa ? h('i', 'Puntos') : null),
+    h('div.re-lista', d.tabla.map((f, i) => { const pts = copa ? copa.puntosDe(f) : null; return h('div.re-f' + (f.yo ? '.yo' : '') + (f.abandono ? '.aband' : ''),
       h('span.re-p', f.abandono ? '—' : i + 1), h('span.re-n', f.nombre || 'Piloto', f.yo ? h('i', 'Tú') : null), h('span.re-k', ui.coche(f.coche).nombre),
       h('span.re-t', f.abandono ? 'Abandono' : i === 0 || lider == null ? tiempo(f.total) : delta(f.total - lider)),
-      h('span.re-m', tiempo(f.mejor)))))) : null;
+      h('span.re-m', tiempo(f.mejor)),
+      copa ? h('span.re-pts' + (pts ? '' : '.cero'), pts ? '+' + pts : '0') : null); }))) : null;
 
   // bloque en línea: se actualiza cuando contesta el servidor (ui.resultadoOnline)
   const red = h('div.panel.re-red.an', { style: { '--i': 5 } });
@@ -98,17 +130,22 @@ export function pResultado(ui, d) {
 
   const sig = (accion) => () => { if (accion === 'otro') ui._tras = 'otro'; ui.emit('siguiente', { accion }); };
   const bRep = boton(modo === 'online' ? 'Volver a la sala' : 'Repetir', { ico: 'reiniciar', clase: 'bt-pral', alPulsar: sig('repetir') });
-  const el = h('section.p-sel.p-resultado',
+  // la repetición de la carrera (o de la mejor vuelta, en contrarreloj), con cámaras de televisión
+  const bVer = d.repeticion ? boton(carrera ? 'Ver repetición' : 'Ver la vuelta', { ico: 'camara', clase: 'bt-sec', alPulsar: () => ui.emit('repeticion', { accion: 'ver' }) }) : null;
+  // (ui/perfil.js: la experiencia de la sesión, el nivel y la medalla del circuito)
+  const el = h('section.p-sel.p-resultado' + (copa ? '.en-copa' : ''),
     h('header.cab.cab-res',
-      h('div.cab-tit', h('small', MODO[modo] || 'Carrera'), h('h1', circ.nombre)),
+      h('div.cab-tit', h('small', copa ? copa.etiqueta : MODO[modo] || 'Carrera'), h('h1', circ.nombre)),
+      d.piloto ? bloquePiloto(ui, d.piloto) : null,
       h('div.cab-res-tz', miniTrazado(ui, circ.id))),
     h('div.re-cuerpo', { dataset: { cols: (pVueltas ? 1 : 0) + (pTabla ? 1 : 0) } }, izq, pVueltas, der),
-    h('div.re-acc', bRep,
-      modo !== 'online' ? boton('Otro circuito', { ico: 'vueltas', clase: 'bt-sec', alPulsar: sig('otro') }) : null,
-      boton('Menú principal', { ico: 'casa', clase: 'bt-sec', alPulsar: sig('menu') })));
+    copa ? h('div.re-acc', copa.bSig, copa.bRep, bVer, boton('Menú principal', { ico: 'casa', clase: 'bt-sec', alPulsar: sig('menu') }))
+      : h('div.re-acc', bRep, bVer,
+        modo !== 'online' ? boton('Otro circuito', { ico: 'vueltas', clase: 'bt-sec', alPulsar: sig('otro') }) : null,
+        boton('Menú principal', { ico: 'casa', clase: 'bt-sec', alPulsar: sig('menu') })));
   return {
     id: 'resultado', el, velo: 'lleno', ayuda: [['mover', 'Mover'], ['ok', 'Elegir']],
     online(o) { pintaRed(o); if (!red.isConnected) der.appendChild(red); },
-    foco: () => bRep,
+    foco: () => (d.foco === 'repeticion' && bVer ? bVer : copa ? copa.bSig : bRep),
   };
 }

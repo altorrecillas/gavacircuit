@@ -14,7 +14,9 @@ import { Cabina } from './cabina.js';
 import { Q } from '../core/quality.js';
 import { carById } from './cars.js';
 import { Recorder, GhostPlay, sampleOf, ghostStore } from './ghost.js';
+import { Grabadora, HZ } from './repeticion.js';
 import { VERSION, FISICA } from './config.js';
+import { montarExtras, llamar } from './extras.js';
 
 const HOLD = { throttle: 0, brake: 1, steer: 0, hold: true };
 const NAMES = ['Marc Vidal', 'Laia Puig', 'Pol Roca', 'Núria Soler', 'Jordi Mas', 'Aina Costa', 'Oriol Tous', 'Carla Bosch', 'Biel Font', 'Júlia Grau', 'Arnau Pons', 'Mar Ribas'];
@@ -40,6 +42,7 @@ export class Session {
     this.hud = { coches: [] };
     this.audioCars = [];
     this.msgT = 0;
+    this.extras = [];              // complementos (game/extras.js): daños, clima, estadísticas, modos…
   }
 
   async build() {
@@ -64,11 +67,15 @@ export class Session {
     this.entries = [];
     // rivales: delante en la parrilla, del más rápido al más lento; el jugador sale detrás
     const dif = o.dificultad ?? 1, base = [0.8, 0.9, 0.99][dif] ?? 0.9, names = NAMES.slice().sort(() => Math.random() - 0.5);
+    // (o.parrilla, en el campeonato: game/campeonato.js) rivales fijos { nombre, coche, color, nivel, ritmo }, por orden de salida
+    const par = Array.isArray(o.parrilla) ? o.parrilla : null;
     for (let i = 0; i < nRiv; i++) {
-      const sp = spec, veh = new Vehicle(sp, ground, st);
-      const skill = base + 0.06 * (1 - i / Math.max(1, nRiv - 1)) - 0.02;
-      const cols = sp.colores.filter((c) => c !== o.color), color = cols[i % cols.length];
-      const e = race.add(veh, { name: names[i], driver: mkDriver(sp, skill, 11 + i * 7), color, coche: sp.id, slot: i });
+      const pr = par && par[i], sp = (pr && carById(pr.coche)) || spec, veh = new Vehicle(sp, ground, st);
+      const skill = pr && pr.nivel != null ? pr.nivel : base + 0.06 * (1 - i / Math.max(1, nRiv - 1)) - 0.02;
+      const cols = sp.colores.filter((c) => c !== o.color), color = pr && pr.color != null ? pr.color : cols[i % cols.length];
+      const e = race.add(veh, { name: pr ? pr.nombre : names[i], driver: mkDriver(sp, skill, 11 + i * 7), color, coche: sp.id, slot: i });
+      // ritmo < 1: el plan de velocidades del piloto automático, más lento (lo que separa una copa fácil de una difícil)
+      if (pr && pr.ritmo > 0 && pr.ritmo < 1) { const v = e.driver.v; for (let k = 0; k < v.length; k++) v[k] *= pr.ritmo; }
       e.model = new CarModel(sp, color, { world }); scene.add(e.model.group);
       this.entries.push(e);
     }
@@ -115,7 +122,11 @@ export class Session {
     // fantasmas (contrarreloj): la mejor vuelta propia y el récord mundial
     if (this.mode === 'contrarreloj' && !this.online) await this._loadGhosts();
     sampleOf(veh, this.prev); this.prev.t = race.t;
+    // la repetición (game/repeticion.js): todos los coches, veinte veces por segundo desde la cuenta atrás
+    this.grab = new Grabadora(this.entries);
     g.fx.clear();
+    this.extras = montarExtras(this);
+    for (const x of this.extras) if (x.montar) { try { await x.montar(); } catch (e) { console.error('complemento', e); } }
     this.state = 'previa';
     return this;
   }
@@ -172,6 +183,7 @@ export class Session {
       if (hit > 1.2 && (E[i].player || E[j].player)) this.carHit = Math.max(this.carHit || 0, hit);
     }
     race.step(STEP);
+    llamar(this.extras, 'paso', STEP);
     // rebufo: pegado detrás de otro coche (4–26 m, en su misma línea) el aire frena menos y el nitro se recarga antes
     if (E.length > 1 && (this.draftK = (this.draftK + 1) % 6) === 0) {
       const T = this.track;
@@ -198,12 +210,14 @@ export class Session {
       const d = me.dist - this.lapDist0, lt = (race.t - me.lapT0) * 1000;
       while (this.paceK * 10 <= d && this.paceK < this.pace.length) this.pace[this.paceK++] = lt;
     }
+    if (this.grab && this.state !== 'previa') this.grab.paso(race.t);
     // rivales atascados: de vuelta a la pista
     for (const e of E) if (!e.player && !e.remote && !e.finished && (e.idle > 5 || e.off > 6 || e.veh.flipped > 2.5)) race.reset(e);
   }
 
   _event(ev) {
     const { g, race, me } = this, ui = g.ui, audio = g.audio;
+    llamar(this.extras, 'evento', ev);
     if (ev.type === 'salida') { this.state = 'carrera'; return; }
     if (ev.e !== me) { if (ev.type === 'meta' && this.mode === 'carrera') ui.hud.aviso(`${ev.e.name} cruza la meta`, 'info'); return; }
     if (ev.type === 'linea') {
@@ -223,6 +237,7 @@ export class Session {
       ui.hud.parcial({ sector: k, ms: ev.ms, delta, tipo });
       if (!ev.last) audio.aviso('sector');
     } else if (ev.type === 'vuelta') {
+      if (this.grab) this.grab.marca({ t: ev.t, tipo: 'vuelta', ms: ev.ms, valida: !!ev.valid });
       const rec = this.rec;
       this.rec = null;
       if (this.mode === 'contrarreloj' && rec) {
@@ -252,6 +267,8 @@ export class Session {
       if (race.laps > 1 && ev.lap === race.laps - 1) ui.hud.aviso('Última vuelta', 'info');
     } else if (ev.type === 'meta') {
       this.state = 'fin'; this.finT = 0;
+      // la repetición se graba hasta unos segundos después de la meta
+      if (this.grab) { const tm = ev.t ?? race.t; this.grab.marca({ t: tm, tipo: 'meta' }); if (this.mode !== 'contrarreloj') this.grab.hasta = tm + 8; }
       audio.aviso('meta');
       if (this.red) this.red.meta(me.total, me.best || 0);
     }
@@ -370,6 +387,7 @@ export class Session {
       const near = e === me || e.model.group.position.distanceToSquared(cam) < 120 * 120;
       if (!this.paused) { fx.car(e.veh, dt, near); if (near && e.veh.nitroK > 0.04) fx.nitro(e.model, e.veh, dt, e.veh.nitroK, e === me); }
     }
+    llamar(this.extras, 'frame', this.paused ? 0 : dt);
     // fantasmas
     const lt = me.next >= 0 && !me.finished ? (race.t - this.ghostT0) * 1000 : -1;
     for (const gh of this.ghosts) {
@@ -426,6 +444,7 @@ export class Session {
       c.x = p.x; c.z = p.z; c.h = p.yaw; c.yo = false; c.color = gh.info.mundial ? 0xffc24a : 0x7fd8ff; c.fantasma = true;
     }
     L.length = n;
+    llamar(this.extras, 'hud', hud);
     g.ui.hud.frame(hud);
   }
 
@@ -457,17 +476,21 @@ export class Session {
     }));
     if (!tt) tabla.sort((a, b) => (a.abandono ? 1 : 0) - (b.abandono ? 1 : 0) || a.total - b.total);
     const puesto = tabla.findIndex((r) => r.yo) + 1;
-    return {
+    const r = {
       modo: o.modo, circuito: o.circuito, coche: o.coche, total: me.finished ? me.total : me.laps.reduce((a, b) => a + b, 0),
       mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
       record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
-      puesto, de: tabla.length, tabla, online: tt ? (this.onlineState || { estado: me.best ? 'sin_conexion' : 'sin_conexion' }) : null,
+      puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: tt ? (this.onlineState || { estado: me.best ? 'sin_conexion' : 'sin_conexion' }) : null,
     };
+    llamar(this.extras, 'resultados', r);
+    return r;
   }
 
   dispose() {
     this.disposed = true;
     const { g } = this;
+    llamar(this.extras, 'dispose');
+    this.extras = [];
     if (this._off) for (const f of this._off) f();
     g.world.statics.extra = [];
     if (g.world.decks) g.world.decks.setSolid(() => false);
@@ -477,6 +500,8 @@ export class Session {
     if (this.cabina) this.cabina.dispose();
     if (this.g.audio && this.g.audio.cabina) this.g.audio.cabina(false);
     for (const e of this.entries) { e.model.dispose(); g.fx.forget(e.veh); }
+    if (this._proxiesRep) for (const p of this._proxiesRep) g.fx.forget(p);
+    this.grab = null;
     for (const gh of this.ghosts) gh.model.dispose();
     g.audio.silencio();
   }

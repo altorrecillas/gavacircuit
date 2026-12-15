@@ -3,9 +3,10 @@
 //   const ui = new UI(document.getElementById('ui'), { settings, records, cars, circuitos, pista, api, input, version });
 //   ui.on('jugar', (d) => …);  ui.show('menu');  ui.hud.frame(estado);  ui.navegar(input.pollPad().pressed);
 //
-// Pantallas que decide el juego (ui.show): carga, portada, menu, hud, pausa, resultado, sala.
+// Pantallas que decide el juego (ui.show): carga, portada, menu, hud, pausa, resultado, repeticion, sala.
 // Desde 'menu' la interfaz navega sola (ui.subpantalla: principal, circuito, coche, salida, online,
-// clasificaciones, garaje, ajustes, creditos) y avisa de lo que hace el jugador con eventos (ui.on).
+// clasificaciones, garaje, ajustes, creditos, piloto, campeonato, copa-salida, copa, podio, modos, modo-circuito, modo-coche,
+// modo-salida) y avisa de lo que hace el jugador con eventos (ui.on).
 // Se maneja con ratón, táctil, teclado (flechas, Intro, Escape, Q/E para pestañas) y mando (ui.navegar).
 import { h, reducido } from './dom.js';
 import { icono } from './iconos.js';
@@ -17,6 +18,11 @@ import { pAjustes } from './ajustes.js';
 import { pClasificaciones } from './tablas.js';
 import { pOnline, pSala } from './sala.js';
 import { pPausa, pResultado } from './carrera.js';
+import { pRepeticion } from './repeticion.js';
+import { pPiloto, instalarPiloto } from './perfil.js';
+import { pCampeonato, pCopaSalida, pCopa, pPodio } from './campeonato.js';
+import { pModos, pModoCircuito, pModoCoche, pModoSalida, instalarModos, esModoUI } from './modos.js';
+import { pLibre, pLibreSalida, pLibrePruebas, instalarLibre } from './libre.js';
 
 const DIRS = { ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha' };
 const PAD_DIR = { 12: 'arriba', 13: 'abajo', 14: 'izquierda', 15: 'derecha' };
@@ -28,7 +34,8 @@ export class UI {
     this.api = o.api || null; this.input = o.input || null; this.version = o.version || '';
     this.pwa = o.pwa || null;           // instalar y actualizar la aplicación (game/pwa.js); sin él no sale nada de eso
     this.camaras = o.camaras || ['Persecución', 'Persecución lejana', 'Capó', 'Parachoques', 'Interior'];
-    this.horas = o.horas || [{ v: 'manana', t: 'Mañana' }, { v: 'mediodia', t: 'Mediodía' }, { v: 'tarde', t: 'Tarde' }, { v: 'atardecer', t: 'Atardecer' }];
+    this.horas = o.horas || [{ v: 'manana', t: 'Mañana' }, { v: 'mediodia', t: 'Mediodía' }, { v: 'tarde', t: 'Tarde' }, { v: 'atardecer', t: 'Atardecer' }, { v: 'noche', t: 'Noche' }];
+    this.climas = o.climas || [{ v: 'despejado', t: 'Despejado' }, { v: 'lluvia', t: 'Lluvia' }, { v: 'azar', t: 'Al azar' }];
     this.pistas = new Pistas(o.pista || (() => null));
     this.subs = {};
     this.sonido = null;                 // ui.sonido = (nombre) => …   'mover' | 'ok' | 'atras' | 'error'
@@ -55,6 +62,9 @@ export class UI {
     root.dataset.tactil = this.tactil ? '1' : '0';
 
     this.hud = new HUD(this, this.capaHud);
+    instalarPiloto(this);               // los carteles de logros, medallas y nivel (ui/perfil.js)
+    instalarModos(this);                // el HUD de los modos: eliminación, derrape, radares, punta a punta (ui/modos.js)
+    instalarLibre(this);                // Gavà abierta: su HUD, su pausa y lo que pinta en los mapas (ui/libre.js)
 
     this._enTecla = (e) => this._tecla(e);
     addEventListener('keydown', this._enTecla);
@@ -66,11 +76,13 @@ export class UI {
     root.addEventListener('pointerdown', (e) => {
       this._entrada(e.pointerType === 'touch' ? 'tactil' : 'raton');
       if (e.pointerType === 'touch' && !this.tactil) { this.tactil = true; root.dataset.tactil = '1'; this.hud.alTactil(); }
-      if (this._pantalla === 'portada') { e.preventDefault(); this._empezar(); return; }
+      // (el clic de esa misma pulsación llega cuando ya se ve el menú: no tiene que elegir lo que haya debajo del dedo)
+      if (this._pantalla === 'portada') { e.preventDefault(); this._empezar(); this._tragaClic = performance.now() + 800; return; }
       const el = e.target.closest && e.target.closest('[data-f]');
       if (el && this._enCapa(el)) this.foco(el, { raton: true, silencio: true });
     });
     root.addEventListener('click', (e) => {
+      if (this._tragaClic) { const t = this._tragaClic; this._tragaClic = 0; if (performance.now() < t) { e.stopPropagation(); e.preventDefault(); return; } }
       const el = e.target.closest && e.target.closest('[data-f]');
       if (!el) return;
       if (el.hasAttribute('data-off')) { this._son('error'); e.stopPropagation(); return; }
@@ -184,6 +196,13 @@ export class UI {
         this._montar(this.pila[0]);
         this.vista({ tipo: 'ninguna' });
         break;
+      case 'repeticion':
+        this.hud.ocultar();
+        this._pantalla = 'repeticion';
+        this.pila = [this._rep = pRepeticion(this, datos || {})];
+        this._montar(this.pila[0]);
+        this.vista({ tipo: 'ninguna' });
+        break;
       case 'sala':
         this.hud.ocultar();
         {
@@ -211,6 +230,9 @@ export class UI {
     this._carga.progreso(p, texto, fase);
   }
 
+  // la repetición, cada fotograma (game/repeticion.js → Repeticion.info)
+  repeticion(info) { if (this._pantalla === 'repeticion' && this._rep && this.actual === this._rep) this._rep.actualizar(info); }
+
   // lo que contesta el servidor al enviar una vuelta; fuera de la pantalla de resultados solo se guarda
   resultadoOnline(online) {
     this._online = online || null;
@@ -220,9 +242,14 @@ export class UI {
   // navegación propia dentro del menú: ui.ir('circuito', { modo }) …
   ir(sub, datos, { directo = false } = {}) {
     const fab = { principal: pPrincipal, circuito: pCircuito, coche: pCoche, salida: pSalida, garaje: pGaraje, creditos: pCreditos,
-      ajustes: pAjustes, clasificaciones: pClasificaciones, online: pOnline }[sub];
+      ajustes: pAjustes, clasificaciones: pClasificaciones, online: pOnline,
+      piloto: pPiloto, campeonato: pCampeonato, 'copa-salida': pCopaSalida, copa: pCopa, podio: pPodio,
+      modos: pModos, 'modo-circuito': pModoCircuito, 'modo-coche': pModoCoche, 'modo-salida': pModoSalida,
+      libre: pLibre, 'libre-salida': pLibreSalida, 'libre-pruebas': pLibrePruebas }[sub];
     if (!fab) { console.warn('[ui] subpantalla desconocida:', sub); return; }
     if (sub === 'circuito' && !(datos && datos.modo)) datos = { ...(datos || {}), modo: this.modo };
+    // un modo de ui/modos.js («otro circuito» desde los resultados, «sigue corriendo»): su propio camino
+    if ((sub === 'circuito' || sub === 'salida') && datos && esModoUI(datos.modo)) { this.ir('modo-' + sub, datos, { directo }); return; }
     const p = fab(this, datos || {});
     this.pila.push(p);
     this._montar(p, directo ? 0 : 1);
@@ -389,6 +416,9 @@ export class UI {
     }
     this._entrada('teclado');
     const p = this.actual;
+    if (p && p.despierta) p.despierta();
+    // en la repetición, la barra espaciadora es pausa (como en cualquier vídeo), esté donde esté el foco
+    if (k === 'Space' && p && p.espacio) { e.preventDefault(); if (!e.repeat) p.espacio(); return; }
     if (DIRS[k]) { e.preventDefault(); this.mover(DIRS[k]); return; }
     if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') { e.preventDefault(); if (!e.repeat) this.aceptar(); return; }
     if (k === 'Escape' || k === 'Backspace') { e.preventDefault(); this._sinPausaDeInput(); if (!e.repeat) this.atras(); return; }
@@ -402,6 +432,7 @@ export class UI {
     const pant = this._pantalla;
     if (!pant || pant === 'carga') return;
     this._entrada('mando');
+    if (this.actual && this.actual.despierta) this.actual.despierta();
     for (const b of pressed) {
       if (pant === 'portada') { this._empezar(); return; }
       // Start (9) lo atiende el propio juego, en carrera y en pausa: aquí no se toca para no pausar dos veces

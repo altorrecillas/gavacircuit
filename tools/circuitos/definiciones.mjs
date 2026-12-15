@@ -26,6 +26,7 @@ export const ENLACES = [
   [186, 1344, 188, 1359],         // avenida del Mar: puente sobre la corredora
   [199, 1664, 199, 1675],         // avenida del Mar: otro puente pequeño
   [197, 2335, 197, 2398],         // avenida del Mar: el puente sobre la autovía de Castelldefels
+  [-1760, -790, -1757, -789],     // avenida del Vuit de Març: 3 m sin dibujar antes de la carretera d'Enllaç
 ];
 export const DEFINICIONES = [
   {
@@ -87,6 +88,24 @@ export const DEFINICIONES = [
     descripcion: 'Tramo cuesta arriba: sale de la ciudad a fondo por la calle de l\'Argila, rodea la rotonda y trepa por la carretera de Begues, camino de Bruguers, entre curvas enlazadas, quitamiedos y nada de margen.',
     paso: [['Argila', -2250, -1119], ['Argila', -2292, -1300], ['Argila', -2270, -1462], ['Argila', -2190, -1650], ['Gavà a Begues', -2271, -1790], ['Gavà a Begues', -2885, -1886], ['Gavà a Begues', -3418, -2068]],
     anchoMax: 3.6, anchoMin: 3, rodadura: 60, frenada: 80, unePuntas: true,
+  },
+  {
+    id: 'barceloneta-bobiles', tipo: 'tramo', nombre: 'La Barceloneta – Les Bòbiles', lugar: 'Por las carreteras del sur', dificultad: 1, cerrado: false, vueltas: 1,
+    descripcion: 'Por las carreteras del sur: baja a fondo por la carretera de Santa Creu de Calafell hasta la rotonda de los Joncs, sube por la carretera d\'Enllaç y la avenida del Vuit de Març, ancha y recta, y acaba por la avenida de Joan Carles I, la de les Bòbiles y la cuesta de la calle de l\'Argila, en la plaza dels Forns.',
+    paso: [['Santa Creu', -505, -1595], ['Santa Creu', -640, -1410], ['Santa Creu', -984, -984], ['Santa Creu', -1135, -781], [-1303, -579, 0], ['Enllaç', -1500, -560], ['Enllaç', -1700, -785], ['Vuit de Març', -1758, -830], ['Vuit de Març', -1745, -1150], ['Joan Carles I', -1785, -1290], ['Bòbiles', -1925, -1356], ['Bòbiles', -2124, -1487], ['Argila', -2196, -1585], ['Argila', -2189, -1722], ['Eramprunyà', -2100, -1893]],
+    unePuntas: true,
+  },
+  {
+    id: 'cantries-barceloneta', tipo: 'tramo', nombre: 'Can Tries – La Barceloneta', lugar: 'La riera de punta a punta', dificultad: 2, cerrado: false, vueltas: 1,
+    descripcion: 'La riera de una punta a otra: sube a Can Tries por su calle y las de los ríos, baja a fondo por la calle de la Riera de Sant Llorenç, enlaza con la rambla de Pompeu Fabra y la avenida de la Riera y acaba en la Barceloneta, pasada la rotonda.',
+    paso: [['Can Tries', -1905, -2128], ['Can Tries', -2077, -2259], ['Riu Anoia', -2259, -2408], ['Riu Fluvià', -2312, -2389], ['Riu Segre', -2360, -2397], ['Riu Ebre', -2340, -2452], ['Riera de Sant Llorenç', -2245, -2484], ['Riera de Sant Llorenç', -2000, -2360], ['Riera de Sant Llorenç', -1550, -2255], ['Riera de Sant Llorenç', -1350, -2225], ['Lluís Millet', -1350, -2165], ['Pompeu Fabra', -1250, -2040], ['Pompeu Fabra', -1100, -1890], ['Riera de Sant Llorenç', -935, -1846, 0], ['Riera de Sant Llorenç', -833, -1709, 0], ['Riera de Sant Llorenç', -700, -1660], [-465, -1660, 14], ['Santa Creu', -530, -1555], ['Santa Creu', -625, -1430]],
+    unePuntas: true,
+  },
+  {
+    id: 'canespinos-centre', tipo: 'tramo', nombre: 'Ca n\'Espinós – Centre', lugar: 'De la montaña al casco antiguo', dificultad: 3, cerrado: false, vueltas: 1,
+    descripcion: 'De la montaña al casco antiguo: baja la calle Principal de Ca n\'Espinós entre curvas, sigue el camino de Ca n\'Espinós hasta la plaza dels Forns, cruza la ciudad por la calle de Sant Lluís y la avenida Diagonal y acaba por la calle del Centre, estrecha y entre casas viejas, junto a la Rambla.',
+    paso: [['Principal', -3420, -1971], ['Principal', -3270, -1720], ['Principal', -3150, -1560], ['Espinós', -2717, -1570], ['Sant Lluís', -2080, -1590], ['Sant Lluís', -1800, -1690], ['Dolors', -1680, -1660], ['Diagonal', -1597, -1510, 8], ['Centre', -1460, -1437], ['Centre', -1100, -1560], ['Centre', -900, -1630]],
+    unePuntas: true,
   },
   {
     id: 'cantintorer', tipo: 'sprint', nombre: 'Can Tintorer', lugar: 'Riera de Sant Llorenç y Pompeu Fabra', dificultad: 1, cerrado: true, vueltas: 3,

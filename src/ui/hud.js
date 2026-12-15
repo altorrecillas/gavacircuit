@@ -11,6 +11,10 @@ const A0 = 150 * G, BARRIDO = 240 * G;          // el arco del cuentarrevolucion
 const AMBAR = '#f2b33d', BLANCO = '#f1ede4', ROJO = '#ff3b2e', VERDE = '#3ddc84', AZUL = '#19c8ff';
 const NSEG = 20;                                 // segmentos del anillo de nitro
 const texto = (t = '') => document.createTextNode(t);
+// los nombres largos, abreviados como en los rótulos (Carrer → C., Avinguda → Av., …)
+const ABREV = [[/^Carrer /, 'C. '], [/^Avinguda /, 'Av. '], [/^Passeig /, 'Pg. '], [/^Plaça /, 'Pl. '], [/^Carretera /, 'Ctra. '],
+  [/^Passatge /, 'Ptge. '], [/^Rambla /, 'Rbla. '], [/^Ronda /, 'Rda. '], [/^Travessera /, 'Trav. '], [/^Autovia /, 'Autov. ']];
+const abrevia = (n, max) => (n.length > max ? ABREV.reduce((t, [re, r]) => t.replace(re, r), n) : n);
 
 export class HUD {
   constructor(ui, capa) {
@@ -31,9 +35,15 @@ export class HUD {
     this.mph = !!st && st.get('unidades') === 'mph';
     this.verMapa = !st || st.get('minimapa') !== false;
     this.giro = !!st && !!st.get('minimapaGiro');
+    // Gavà abierta (game/libre.js): sin circuito; el minimapa, siempre cerca y girando, con lo suyo encima (d.capaMapa)
+    this.libre = modo === 'libre' ? d.libre || true : null;
+    if (this.libre) this.giro = true;
     const cs = (d.pista && d.pista.controles) || [];
     this.nSec = Math.max(1, cs.filter((c, i) => i > 0 && c.sector).length + 1);
     this.geo = d.pista && d.pista.linea ? geometria(d.pista, 2) : null;
+    // el plano de la ciudad bajo el minimapa (world/townMap.js), y la calle y el barrio por donde se va
+    this.plano = d.plano && typeof Path2D === 'function' ? d.plano : null;
+    this.radio = 0; this._fondoKey = ''; this._cR = null; this._coches = null; this.calle = null; this._cand = null; this._nCand = 0; this.pueblo = '';
     this.ruta = null;
     if (this.geo && typeof Path2D === 'function') {
       const p = new Path2D(), g = this.geo.pts;
@@ -53,7 +63,7 @@ export class HUD {
     this.chips = Array.from({ length: this.nSec }, (_, i) => h('i', 'S' + (i + 1)));
     this.elPos = h('div.h-pos', h('small', 'Puesto'), h('div', h('b', this.tPos), h('i', this.tDe)));
     this.elVta = h('div.h-vta', h('small', 'Vuelta'), h('div', h('b', this.tVta), h('i', this.tVtas)));
-    this.cvVel = h('canvas'); this.cvMapa = h('canvas');
+    this.cvVel = h('canvas'); this.cvMapa = h('canvas'); this._xVel = this._xMapa = null;      // (lienzos nuevos: sus contextos también)
     this.elMar = h('b.h-marcha', this.tMar);
     this.elNitro = h('div.h-nitro', icono('rayo'), h('span', 'Nitro'));
     this.elRebufo = h('div.h-rebufo', h('i'), h('i'), h('i'), h('span', 'Rebufo'));
@@ -61,7 +71,9 @@ export class HUD {
     this.tDerrape = document.createTextNode('0');
     this.elDerrape = h('div.h-rebufo.h-derrape', h('span', 'Derrape'), h('b', this.tDerrape), h('small', 'm'));
     this.elVel = h('div.h-vel', this.cvVel, h('div.h-kmh', h('b', this.tVel), h('small', this.tUni)), this.elMar, this.elNitro, this.elRebufo, this.elDerrape);
-    this.elMapa = h('div.h-mapa', this.cvMapa);
+    this.tCalle = texto(''); this.tZona = texto('');
+    this.elCalle = h('div.h-calle', h('b', this.tCalle), h('small', this.tZona));
+    this.elMapa = h('div.h-mapa', this.cvMapa, this.plano ? this.elCalle : null);
     // semáforo, cartel de parcial, aviso y dirección contraria
     this.elSem = h('div.h-sem', h('div.sem-luces', h('i'), h('i'), h('i')), h('b.sem-n'));
     this.pEt = texto(''); this.pT = texto(''); this.pD = texto('');
@@ -81,8 +93,9 @@ export class HUD {
     this.raiz = raiz;
     this.capa.insertBefore(raiz, this.capa.firstChild);
     if (this.ui.tactil) this._tactil();
-    this.elMapa.classList.toggle('no', !this.verMapa || !this.ruta);
+    this.elMapa.classList.toggle('no', !this.verMapa || !(this.ruta || this.libre));
     this.elMapa.classList.toggle('giro', this.giro);
+    this.elMapa.classList.toggle('plano', !!this.plano);
     this.montado = true;
     this.c = {};
     this.fondoVel = null;
@@ -92,7 +105,7 @@ export class HUD {
   // ¿son los datos de la sesión que ya está montada? (el juego los repite al volver de la pausa)
   mismaSesion(d) {
     const a = this.datos;
-    return !!a && !!d && a.pista === d.pista && a.modo === d.modo && a.coche === d.coche && a.circuito === d.circuito;
+    return !!a && !!d && a.pista === d.pista && a.modo === d.modo && a.coche === d.coche && a.circuito === d.circuito && a.libre === d.libre;
   }
   // mandos táctiles: se crean una sola vez y se enlazan con input.bindTouch
   _tactil() {
@@ -121,8 +134,8 @@ export class HUD {
     if (k === 'autoGas' || k === 'inclinar') this._ajusteTactil();
     if (!this.montado) return;
     if (k === 'unidades') { this.mph = v === 'mph'; this.tUni.data = this.mph ? 'mph' : 'km/h'; this.c.v = -1; }
-    else if (k === 'minimapa') { this.verMapa = v !== false; this.elMapa.classList.toggle('no', !this.verMapa || !this.ruta); }
-    else if (k === 'minimapaGiro') { this.giro = !!v; this.elMapa.classList.toggle('giro', this.giro); this._medir(); }
+    else if (k === 'minimapa') { this.verMapa = v !== false; this.elMapa.classList.toggle('no', !this.verMapa || !(this.ruta || this.libre)); }
+    else if (k === 'minimapaGiro') { this.giro = !!v || !!this.libre; this.elMapa.classList.toggle('giro', this.giro); this._medir(); }
   }
   mostrar() { this.visible = true; this.capa.classList.add('ver'); this.capa.classList.remove('pausa'); this._medir(); }
   ocultar() { this.visible = false; this.capa.classList.remove('ver', 'pausa'); this.cuenta(-1); }
@@ -138,6 +151,7 @@ export class HUD {
 
   // tamaño real de los lienzos (según el CSS y la densidad de la pantalla)
   _medir() {
+    this._fondoKey = '';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     for (const cv of [this.cvVel, this.cvMapa]) {
       const w = Math.round(cv.clientWidth * dpr), a = Math.round(cv.clientHeight * dpr);
@@ -211,7 +225,8 @@ export class HUD {
       c.rpm = rq; c.gas = gq; c.freno = fq; c.rl = rl; c.nitro = nq;
       this._pintaVel(s.rpm || 0, rl, s.gas || 0, s.freno || 0, nq < 0 ? -1 : s.nitro, non);
     }
-    if (this.verMapa && this.ruta && (this.giro || (this.n & 1))) this._pintaMapa(s.coches);
+    if (this.verMapa && (this.ruta || this.libre) && (this.giro || (this.n & 1))) this._pintaMapa(s.coches, s.kmh);
+    if (this.plano && this.verMapa && this.n % 15 === 7) this._calle(s.coches);
   }
 
   // fondo fijo del cuentarrevoluciones: placa, carril, marcas, números y zona roja
@@ -312,41 +327,65 @@ export class HUD {
     if (corte) this.c.rpm = -1;                         // para que el parpadeo siga aunque las rpm no cambien
   }
 
-  // minimapa: el circuito entero con el norte arriba, o cerca y girando con el coche
-  _pintaMapa(coches) {
+  // minimapa: el circuito entero con el norte arriba, o cerca y girando con el coche (más cerca cuanto más despacio,
+  // como un navegador). Debajo, el plano de Gavà: manzanas, calles, parques, el mar y los nombres de los barrios
+  _pintaMapa(coches, kmh = 0) {
     const cv = this.cvMapa, S = cv.width, A = cv.height;
     if (!S || !A) return;
-    const x = this._xMapa || (this._xMapa = cv.getContext('2d')), g = this.geo;
+    const x = this._xMapa || (this._xMapa = cv.getContext('2d')), g = this.geo, pl = this.plano;
     let yo = null;
     if (coches) for (let i = 0; i < coches.length; i++) if (coches[i].yo) { yo = coches[i]; break; }
+    this._coches = coches;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, S, A);
-    const px = S / 200;                                  // grosor relativo al tamaño del lienzo
+    const px = S / 200, giro = !!(this.giro && yo);
+    if (!giro && !g) return;
     let k, rot = 0, ox, oz, tx, tz;
-    if (this.giro && yo) {
-      k = (S * 0.5) / 190; rot = -yo.h - Math.PI / 2; ox = yo.x; oz = yo.z; tx = S / 2; tz = A * 0.62;
-      x.save();
-      x.beginPath(); x.arc(S / 2, A / 2, S / 2 - px, 0, TAU);
-      x.fillStyle = 'rgba(9,10,12,.55)'; x.fill();
-      x.clip();
+    if (giro) {
+      const r = (pl ? 140 : 190) + (pl ? Math.min(90, Math.abs(kmh) * 0.42) : 0);
+      this.radio = this.radio ? this.radio + (r - this.radio) * 0.03 : r;
+      k = (S * 0.5) / this.radio; rot = -yo.h - Math.PI / 2; ox = yo.x; oz = yo.z; tx = S / 2; tz = A * 0.62;
     } else {
       const m = 14 * px;
       k = Math.min((S - 2 * m) / Math.max(g.ancho, 1), (A - 2 * m) / Math.max(g.alto, 1)); ox = g.cx; oz = g.cz; tx = S / 2; tz = A / 2;
     }
+    if (pl && !giro) this._plano(S, A, k, ox, oz, tx, tz, px);
+    x.save();
+    const R = Math.min(S, A) * 0.1;
+    if (giro) {
+      x.beginPath(); x.arc(S / 2, A / 2, S / 2 - px, 0, TAU);
+      if (!pl) { x.fillStyle = 'rgba(9,10,12,.55)'; x.fill(); }
+      x.clip();
+    } else if (pl) { this._caja(x, px, px, S - 2 * px, A - 2 * px, R); x.clip(); }
+    if (pl && !giro && this._cvF) { x.globalAlpha = 0.93; x.drawImage(this._cvF, 0, 0); x.globalAlpha = 1; }
     x.translate(tx, tz); if (rot) x.rotate(rot); x.scale(k, k); x.translate(-ox, -oz);
+    if (pl && giro) {
+      // el que gira, directo y opaco con los trozos ya hechos (llegan los que faltan en unos fotogramas)
+      const Rm = (S / 2 + Math.abs(A / 2 - tz)) / k;
+      x.fillStyle = pl.style.land; x.fillRect(ox - Rm, oz - Rm, 2 * Rm, 2 * Rm);
+      pl.prepare(ox - Rm, oz - Rm, ox + Rm, oz + Rm, k, 2);
+      pl.draw(x, ox - Rm, oz - Rm, ox + Rm, oz + Rm, k);
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); this._barrios(x, S, A, k, rot, ox, oz, tx, tz, true, px); x.restore();
+    }
     x.lineJoin = 'round'; x.lineCap = 'round';
-    x.strokeStyle = 'rgba(6,7,9,.78)'; x.lineWidth = (this.giro ? 13 : 8.5) * px / k; x.stroke(this.ruta);
-    x.strokeStyle = 'rgba(241,237,228,.92)'; x.lineWidth = (this.giro ? 7 : 3.4) * px / k; x.stroke(this.ruta);
+    // el circuito: sobre el plano, una línea más fina (las calles ya dan la forma); sin plano, la de siempre
+    const fino = pl ? 0.8 : 1;
+    if (this.ruta) {
+      x.strokeStyle = 'rgba(6,7,9,.78)'; x.lineWidth = (giro ? 13 : 8.5) * fino * px / k; x.stroke(this.ruta);
+      x.strokeStyle = 'rgba(241,237,228,.92)'; x.lineWidth = (giro ? 7 : 3.4) * fino * px / k; x.stroke(this.ruta);
+    }
+    // lo que pinta el modo encima del plano (Gavà abierta: la ruta de la guía y las pruebas), en metros del mapa
+    if (this.datos.capaMapa) { x.save(); this.datos.capaMapa(x, k, px, giro, false); x.restore(); }
     // línea de salida
-    const c0 = this.datos.pista.controles && this.datos.pista.controles[0];
+    const c0 = this.datos.pista && this.datos.pista.controles && this.datos.pista.controles[0];
     if (c0) {
-      const l = (this.giro ? 9 : 6.5) * px / k;
-      x.strokeStyle = AMBAR; x.lineWidth = (this.giro ? 3.5 : 3) * px / k; x.lineCap = 'butt';
+      const l = (giro ? 9 : 6.5) * px / k;
+      x.strokeStyle = AMBAR; x.lineWidth = (giro ? 3.5 : 3) * px / k; x.lineCap = 'butt';
       x.beginPath(); x.moveTo(c0.x + c0.dz * l, c0.z - c0.dx * l); x.lineTo(c0.x - c0.dz * l, c0.z + c0.dx * l); x.stroke();
     }
     // coches: primero los demás, encima el del jugador
     if (coches) {
-      const r = (this.giro ? 5.5 : 4.6) * px / k;
+      const r = (giro ? 5.5 : 4.6) * px / k;
       for (let i = 0; i < coches.length; i++) {
         const o = coches[i]; if (o.yo) continue;
         x.beginPath(); x.arc(o.x, o.z, r, 0, TAU);
@@ -354,7 +393,7 @@ export class HUD {
         else { x.fillStyle = typeof o.color === 'number' ? hex(o.color) : o.color || '#cfd3d8'; x.fill(); x.strokeStyle = 'rgba(6,7,9,.9)'; x.lineWidth = 1.4 * px / k; x.stroke(); }
       }
       if (yo) {
-        const q = (this.giro ? 9 : 8) * px / k, ch = Math.cos(yo.h), sh = Math.sin(yo.h);
+        const q = (giro ? 9 : 8) * px / k, ch = Math.cos(yo.h), sh = Math.sin(yo.h);
         x.beginPath();
         x.moveTo(yo.x + ch * q, yo.z + sh * q);
         x.lineTo(yo.x - ch * q * 0.7 - sh * q * 0.72, yo.z - sh * q * 0.7 + ch * q * 0.72);
@@ -364,12 +403,195 @@ export class HUD {
         x.fillStyle = AMBAR; x.fill(); x.strokeStyle = 'rgba(6,7,9,.95)'; x.lineWidth = 1.6 * px / k; x.lineJoin = 'round'; x.stroke();
       }
     }
-    if (this.giro && yo) {
-      x.restore();
-      x.setTransform(1, 0, 0, 1, 0, 0);
+    x.restore();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (giro) {
       x.strokeStyle = 'rgba(241,237,228,.28)'; x.lineWidth = 2 * px;
       x.beginPath(); x.arc(S / 2, A / 2, S / 2 - 2 * px, 0, TAU); x.stroke();
+      if (pl) {
+        // el norte, en el borde
+        const a = rot - Math.PI / 2, rr = S / 2 - 9 * px, nx = S / 2 + Math.cos(a) * rr, nz = A / 2 + Math.sin(a) * rr;
+        x.beginPath(); x.arc(nx, nz, 7.5 * px, 0, TAU); x.fillStyle = 'rgba(9,10,12,.9)'; x.fill();
+        x.strokeStyle = 'rgba(241,237,228,.35)'; x.lineWidth = 1.2 * px; x.stroke();
+        x.font = '700 condensed ' + Math.round(9.5 * px) + 'px ' + this.letra; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillStyle = AMBAR; x.fillText('N', nx, nz + 0.5 * px);
+      }
+    } else if (pl) {
+      x.strokeStyle = 'rgba(241,237,228,.22)'; x.lineWidth = 1.5 * px;
+      this._caja(x, 1.5 * px, 1.5 * px, S - 3 * px, A - 3 * px, R); x.stroke();
     }
+  }
+  _caja(x, a, b, w, h, r) {
+    x.beginPath();
+    x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
+    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+  }
+  // el plano bajo el minimapa del circuito entero, en su propio lienzo: no cambia y se pinta hasta tenerlo todo
+  // (los trozos llegan en unos fotogramas)
+  _plano(S, A, k, ox, oz, tx, tz, px) {
+    let f = this._cvF;
+    if (!f || f.width !== S || f.height !== A) { f = this._cvF = document.createElement('canvas'); f.width = S; f.height = A; this._fondoKey = ''; }
+    const key = S + 'x' + A + ':' + k.toFixed(6);
+    if (key === this._fondoKey) return;
+    const pl = this.plano, fg = f.getContext('2d');
+    const x0 = ox - tx / k, x1 = ox + (S - tx) / k, z0 = oz - tz / k, z1 = oz + (A - tz) / k;
+    pl.prepare(x0, z0, x1, z1, k, 2.5);
+    fg.setTransform(1, 0, 0, 1, 0, 0);
+    fg.fillStyle = pl.style.land; fg.fillRect(0, 0, S, A);
+    fg.translate(tx, tz); fg.scale(k, k); fg.translate(-ox, -oz);
+    const falta = pl.draw(fg, x0, z0, x1, z1, k);
+    fg.setTransform(1, 0, 0, 1, 0, 0);
+    this._barrios(fg, S, A, k, 0, ox, oz, tx, tz, false, px);
+    if (!falta) this._fondoKey = key;
+  }
+  // el mapa grande de la pausa: el circuito sobre el plano de la ciudad con los nombres de las calles por las que
+  // pasa, los barrios y los sitios conocidos, y dónde va cada coche. Se llama cada fotograma hasta que devuelve true
+  mapaGrande(cv, tapa = null) {
+    const pl = this.plano, g = this.geo;
+    if (!pl || ((!g || !this.ruta) && !this.libre)) return true;
+    const S = cv.width, A = cv.height;
+    if (!S || !A) return true;
+    const x = cv.getContext('2d'), dpr = cv.clientWidth ? S / cv.clientWidth : 1;
+    let k, ox, oz;
+    const tx = S / 2, tz = A / 2;
+    if (g) {
+      const marg = Math.max(240, 0.2 * Math.max(g.ancho, g.alto));
+      k = Math.min(S / (g.ancho + 2 * marg), A / (g.alto + 2 * marg)); ox = g.cx; oz = g.cz;
+    } else {
+      // sin circuito (Gavà abierta): unos 2,4 km alrededor del coche
+      const yo = (this._coches || []).find((o) => o.yo);
+      k = Math.min(S, A) / 2400; ox = yo ? yo.x : -1200; oz = yo ? yo.z : -1700;
+    }
+    const x0 = ox - tx / k, x1 = ox + tx / k, z0 = oz - tz / k, z1 = oz + tz / k;
+    const falta = pl.prepare(x0, z0, x1, z1, k, 8);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = pl.style.land; x.fillRect(0, 0, S, A);
+    x.translate(tx, tz); x.scale(k, k); x.translate(-ox, -oz);
+    const sinHacer = pl.draw(x, x0, z0, x1, z1, k);
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    if (this.ruta) {
+      x.strokeStyle = 'rgba(6,7,9,.85)'; x.lineWidth = 8 * dpr / k; x.stroke(this.ruta);
+      x.strokeStyle = 'rgba(241,237,228,.95)'; x.lineWidth = 3.6 * dpr / k; x.stroke(this.ruta);
+    }
+    if (this.datos.capaMapa) { x.save(); this.datos.capaMapa(x, k, dpr, false, true); x.restore(); }
+    const c0 = this.datos.pista && this.datos.pista.controles && this.datos.pista.controles[0];
+    if (c0) {
+      const l = 8 * dpr / k;
+      x.strokeStyle = AMBAR; x.lineWidth = 3.5 * dpr / k; x.lineCap = 'butt';
+      x.beginPath(); x.moveTo(c0.x + c0.dz * l, c0.z - c0.dx * l); x.lineTo(c0.x - c0.dz * l, c0.z + c0.dx * l); x.stroke();
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const P = (wx, wz) => [tx + (wx - ox) * k, tz + (wz - oz) * k];
+    // coches: los demás, y encima la flecha del jugador
+    let yo = null;
+    for (const o of this._coches || []) {
+      if (o.yo) { yo = o; continue; }
+      const [sx, sz] = P(o.x, o.z);
+      x.beginPath(); x.arc(sx, sz, 5 * dpr, 0, TAU);
+      x.fillStyle = o.fantasma ? 'rgba(9,10,12,.7)' : typeof o.color === 'number' ? hex(o.color) : o.color || '#cfd3d8'; x.fill();
+      x.strokeStyle = o.fantasma ? 'rgba(255,255,255,.9)' : 'rgba(6,7,9,.9)'; x.lineWidth = 1.6 * dpr; x.stroke();
+    }
+    // nombres: las calles del circuito, los barrios y algunos sitios; sin pisarse
+    if (!this.letra) this.letra = getComputedStyle(this.elMar).fontFamily || 'sans-serif';
+    const puestos = [];
+    if (yo) { const [sx, sz] = P(yo.x, yo.z); puestos.push([sx, sz, 40 * dpr, 40 * dpr]); }
+    if (tapa) puestos.push([tapa[0] + tapa[2] / 2, tapa[1] + tapa[3] / 2, tapa[2] + 8 * dpr, tapa[3] + 8 * dpr]);
+    const pon = (t, sx, sz, fs, color, peso = 700, halo = 3) => {
+      x.font = peso + ' condensed ' + Math.round(fs * dpr) + 'px ' + this.letra;
+      const w = x.measureText(t).width + 6 * dpr, hh = fs * dpr * 1.35;
+      if (sx - w / 2 < 4 * dpr || sx + w / 2 > S - 4 * dpr || sz - hh / 2 < 4 * dpr || sz + hh / 2 > A - 4 * dpr) return false;
+      if (puestos.some((p) => Math.abs(p[0] - sx) < (p[2] + w) / 2 && Math.abs(p[1] - sz) < (p[3] + hh) / 2)) return false;
+      puestos.push([sx, sz, w, hh]);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.lineWidth = halo * dpr; x.strokeStyle = 'rgba(10,11,14,.9)'; x.lineJoin = 'round'; x.strokeText(t, sx, sz);
+      x.fillStyle = color; x.fillText(t, sx, sz);
+      return true;
+    };
+    if (this.datos.etiquetasMapa) this.datos.etiquetasMapa(pon, P, dpr);
+    if (g) for (const c of this._callesRuta()) {
+      const [sx, sz] = P(c.x, c.z), nx = -c.dz, nz = c.dx, lado = (c.x - ox) * nx + (c.z - oz) * nz > 0 ? 1 : -1;
+      for (const d of [16, -16, 28, -28]) if (pon(c.nombre, sx + nx * d * lado * dpr, sz + nz * d * lado * dpr, 13, 'rgba(241,237,228,.95)')) break;
+    }
+    const barrios = pl.labels.filter((l) => l.rank >= 1 && l.rank <= 2).map((l) => [Math.hypot(l.x - ox, l.z - oz), l]).sort((a, b) => a[0] - b[0]);
+    for (const [, l] of barrios) { const [sx, sz] = P(l.x, l.z); pon(l.name.toUpperCase(), sx, sz, 12, 'rgba(242,179,61,.78)'); }
+    let sitios = 0;
+    const lugares = pl.labels.filter((l) => l.rank === 5).map((l) => [Math.hypot(l.x - ox, l.z - oz), l]).sort((a, b) => a[0] - b[0]);
+    for (const [, l] of lugares) { if (sitios >= 10) break; const [sx, sz] = P(l.x, l.z); if (pon(l.name, sx, sz, 10.5, 'rgba(190,196,204,.8)', 400, 2.6)) sitios++; }
+    if (yo) {
+      const [sx, sz] = P(yo.x, yo.z), q = 11 * dpr, ch = Math.cos(yo.h), sh = Math.sin(yo.h);
+      x.beginPath(); x.arc(sx, sz, 17 * dpr, 0, TAU); x.fillStyle = 'rgba(242,179,61,.22)'; x.fill();
+      x.beginPath();
+      x.moveTo(sx + ch * q, sz + sh * q);
+      x.lineTo(sx - ch * q * 0.7 - sh * q * 0.72, sz - sh * q * 0.7 + ch * q * 0.72);
+      x.lineTo(sx - ch * q * 0.3, sz - sh * q * 0.3);
+      x.lineTo(sx - ch * q * 0.7 + sh * q * 0.72, sz - sh * q * 0.7 - ch * q * 0.72);
+      x.closePath();
+      x.fillStyle = AMBAR; x.fill(); x.strokeStyle = 'rgba(6,7,9,.95)'; x.lineWidth = 1.8 * dpr; x.lineJoin = 'round'; x.stroke();
+    }
+    return !sinHacer && !falta;
+  }
+  // las calles por las que pasa el circuito, con un punto (y su dirección) a media altura de cada tramo
+  _callesRuta() {
+    if (this._cR) return this._cR;
+    const pl = this.plano, p = this.geo.pts, n = p.length / 2, paso = 8, tramos = [];
+    let cur = null;
+    for (let i = 0; i + 1 < n; i += paso) {
+      const j = Math.min(n - 1, i + 1), dx = p[j * 2] - p[i * 2], dz = p[j * 2 + 1] - p[i * 2 + 1], L = Math.hypot(dx, dz) || 1;
+      const q = pl.streetAt(p[i * 2], p[i * 2 + 1], dx / L, dz / L), nm = q && q.cls < 10 ? q.name : null;
+      if (cur && cur.nombre === nm) cur.pts.push([p[i * 2], p[i * 2 + 1], dx / L, dz / L]);
+      else { cur = nm ? { nombre: nm, pts: [[p[i * 2], p[i * 2 + 1], dx / L, dz / L]] } : null; if (cur) tramos.push(cur); }
+    }
+    // cada calle una vez: su tramo más largo
+    const mejor = new Map();
+    for (const t of tramos) if (t.pts.length >= 3 && (!mejor.has(t.nombre) || mejor.get(t.nombre).pts.length < t.pts.length)) mejor.set(t.nombre, t);
+    this._cR = [...mejor.values()].sort((a, b) => b.pts.length - a.pts.length).map((t) => {
+      const m = t.pts[Math.floor(t.pts.length / 2)];
+      return { nombre: t.nombre, x: m[0], z: m[1], dx: m[2], dz: m[3] };
+    });
+    return this._cR;
+  }
+  // nombres de los barrios, siempre derechos aunque el plano gire; sin pisarse ni tapar el coche
+  _barrios(fg, S, A, k, rot, ox, oz, tx, tz, giro, px) {
+    if (!this.letra) this.letra = getComputedStyle(this.elMar).fontFamily || 'sans-serif';
+    const fs = Math.round(9.5 * px), cr = Math.cos(rot), sr = Math.sin(rot), puestos = [];
+    fg.font = '700 condensed ' + fs + 'px ' + this.letra; fg.textAlign = 'center'; fg.textBaseline = 'middle';
+    const cand = [];
+    for (const l of this.plano.labels) {
+      if (l.rank < 1 || l.rank > 2) continue;
+      const dx = l.x - ox, dz = l.z - oz, sx = tx + k * (dx * cr - dz * sr), sz = tz + k * (dx * sr + dz * cr);
+      if (sx < 0 || sz < 0 || sx > S || sz > A) continue;
+      cand.push([Math.hypot(sx - S / 2, sz - A / 2), sx, sz, l.name.toUpperCase()]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const [, sx, sz, t] of cand) {
+      if (puestos.length >= (giro ? 2 : 5)) break;
+      const w = fg.measureText(t).width + 4 * px, hh = fs * 1.3;
+      const bx = Math.min(S - w / 2 - 6 * px, Math.max(w / 2 + 6 * px, sx)), bz = Math.min(A - hh - 6 * px, Math.max(hh + 6 * px, sz));
+      if (giro && Math.hypot(bx - tx, bz - tz) < 22 * px) continue;
+      if (giro && Math.hypot(bx - S / 2, bz - A / 2) > S / 2 - Math.max(w / 2, hh) - 4 * px) continue;
+      if (puestos.some((p) => Math.abs(p[0] - bx) < (p[2] + w) / 2 && Math.abs(p[1] - bz) < hh)) continue;
+      puestos.push([bx, bz, w]);
+      fg.lineWidth = 3 * px; fg.strokeStyle = 'rgba(12,13,16,.85)'; fg.strokeText(t, bx, bz);
+      fg.fillStyle = 'rgba(241,237,228,.62)'; fg.fillText(t, bx, bz);
+    }
+  }
+  // la calle por la que se va y su barrio, bajo el minimapa (cambia cuando la nueva se confirma dos veces seguidas)
+  _calle(coches) {
+    let yo = null;
+    if (coches) for (let i = 0; i < coches.length; i++) if (coches[i].yo) { yo = coches[i]; break; }
+    if (!yo) return;
+    const q = this.plano.streetAt(yo.x, yo.z, Math.cos(yo.h), Math.sin(yo.h)), nm = q ? q.name : null;
+    if (nm !== this._cand) { this._cand = nm; this._nCand = 1; } else this._nCand++;
+    if (nm && this._nCand >= 2 && nm !== this.calle) {
+      this.calle = nm; this.tCalle.data = abrevia(nm, this.ui.tactil ? 22 : 30);
+    }
+    const t = this.plano.townOf(this.calle) || this.plano.townAt(yo.x, yo.z); if (t) this.pueblo = t;
+    if (!this.calle) return;
+    const b = this.plano.areaAt(yo.x, yo.z), zona = b ? b.name : '';
+    const p = this.pueblo && !zona.includes(this.pueblo) ? this.pueblo : '';
+    const txt = [zona, p].filter(Boolean).join(' · ');
+    if (txt !== this.tZona.data) this.tZona.data = txt;
+    this.elCalle.classList.add('ver');
   }
 
   // ------------------------------------------------------------ carteles

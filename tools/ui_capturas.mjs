@@ -65,6 +65,49 @@ const PANTALLAS = [
   ['resultado-contrarreloj', 'pantalla=resultado', null, 2200],
   ['resultado-sin-record', 'pantalla=resultado&record=0&red=off', null, 2200],
   ['resultado-carrera', 'pantalla=resultado&modo=carrera&vueltas=3'],
+  ['repeticion-carrera', 'pantalla=repeticion&modo=carrera&vueltas=3', null, 1400],
+  ['repeticion-lenta', 'pantalla=repeticion&modo=carrera&vueltas=3&lento=1', () => { window.__demo.ui.emit('repeticion', { accion: 'camara' }); }, 1400],
+  ['repeticion-contrarreloj', 'pantalla=repeticion', null, 1400],
+  ['repeticion-limpia', 'pantalla=repeticion&modo=carrera&vueltas=3', null, 4600],
+  // perfil del piloto y campeonato (ui/perfil.js, ui/campeonato.js)
+  ['piloto', 'pantalla=piloto'],
+  ['piloto-medallas', 'pantalla=piloto&pest=medallas'],
+  ['piloto-logros', 'pantalla=piloto&pest=logros'],
+  ['piloto-premios', 'pantalla=piloto&pest=premios'],
+  ['piloto-nuevo', 'pantalla=piloto&perfil=nuevo'],
+  ['campeonato', 'pantalla=campeonato'],
+  ['campeonato-cerrada', 'pantalla=campeonato&copa=granpremi'],
+  ['campeonato-nuevo', 'pantalla=campeonato&perfil=nuevo'],
+  ['copa-salida', 'pantalla=copa-salida&copa=centre'],
+  ['copa', 'pantalla=copa&copa=centre'],
+  ['podio', 'pantalla=podio&copa=cantintorer', null, 1900],
+  ['resultado-copa', 'pantalla=resultado-copa', null, 2400],
+  ['resultado-copa-final', 'pantalla=resultado-copa&final=1', null, 2400],
+  ['hud-logro', 'pantalla=hud&modo=carrera&t=33', () => { const d = window.__demo; d.perfil.emit('logro', d.LOGROS.find((l) => l.id === 'adelanta')); }],
+  ['hud-medalla', 'pantalla=hud&t=38', () => { const d = window.__demo; d.perfil.emit('medalla', { circuito: 'cantintorer', n: 3, antes: 1, ms: 43874, coche: 'urbano', nombre: 'Can Tintorer' }); }],
+  // los modos (ui/modos.js, tools/ui_demo_modos.mjs)
+  ['modos', 'pantalla=modos'],
+  ['modo-circuito', 'pantalla=modo-circuito&modo=derrape&circuito=cantintorer', null, 1700],
+  ['modo-salida', 'pantalla=modo-salida&modo=eliminacion&circuito=centre'],
+  ['modo-salida-punta', 'pantalla=modo-salida&modo=punta&circuito=cantries-barceloneta'],
+  ['hud-eliminacion', 'pantalla=hud&modo=eliminacion&circuito=centre&rivales=5&t=40', () => { window.__demo.ui.modosHud.cartel('Eliminado: Jordi', 'elim', { sub: 'Quedan 5' }); }],
+  ['hud-eliminacion-zona', 'pantalla=hud&modo=eliminacion&circuito=centre&rivales=5&t=40&zona=1'],
+  ['hud-derrape-puntos', 'pantalla=hud&modo=derrape&circuito=cantintorer&t=30', () => { window.__demo.ui.modosHud.cartel('¡Gran derrape!', 'gran', { sub: '+2.840' }); window.__demo.ui.modosHud.cartel('Combo ×4', 'combo'); }],
+  ['hud-radares', 'pantalla=hud&modo=radares&circuito=cantintorer&t=24', () => { window.__demo.ui.modosHud.radar({ i: 1, kmh: 164.3, antes: 158.1, mejora: true, vuelta: 1 }); }],
+  ['hud-punta', 'pantalla=hud&modo=punta&circuito=cantries-barceloneta&rivales=5&t=60'],
+  ['resultado-eliminacion', 'pantalla=resultado&modo=eliminacion&circuito=centre&rivales=5&vueltas=3', null, 2200],
+  ['resultado-derrape', 'pantalla=resultado&modo=derrape&circuito=cantintorer&vueltas=2', null, 2200],
+  ['resultado-radares', 'pantalla=resultado&modo=radares&circuito=cantintorer&vueltas=2', null, 2200],
+  ['resultado-punta', 'pantalla=resultado&modo=punta&circuito=cantries-barceloneta&rivales=5', null, 2200],
+  // Gavà abierta (ui/libre.js, tools/ui_demo_libre.mjs)
+  ['libre-coche', 'pantalla=libre'],
+  ['libre-salida', 'pantalla=libre-salida'],
+  ['hud-libre', 'pantalla=hud&modo=libre&t=30'],
+  ['hud-libre-cerca', 'pantalla=hud&modo=libre&t=20&fase=cerca&cartel=multa'],
+  ['hud-libre-guia', 'pantalla=hud&modo=libre&t=20&fase=guia&cartel=radar'],
+  ['hud-libre-resultado', 'pantalla=hud&modo=libre&t=20&fase=nada&cartel=resultado'],
+  ['pausa-libre', 'pantalla=pausa&modo=libre'],
+  ['libre-pruebas', 'pantalla=libre-pruebas'],
 ];
 
 // lo que se mira en cada pantalla, dentro de la página
@@ -107,7 +150,7 @@ function revisar() {
     if (pie && pie.childElementCount && visible(pie)) pisa([pie, ...act.querySelectorAll('.tira, .re-acc, .sala-acc, .menu-lado, .salida-res, .salida-op, .aj-filas, .aj-lado, .cl-tabla, .cl-circ, .on-ops, .on-lado, .cred-cols, .sel-info, .coche-lado, .menu-lista, .menu-desc')], 'PIE');
   }
   const hud = raiz.querySelector('.gc-hud.ver:not(.pausa)');
-  if (hud) pisa(Array.from(hud.querySelectorAll('.h-tl, .h-tc, .h-tr, .h-mapa, .h-kmh, .h-marcha, .h-parcial.ver, .h-aviso.ver, .h-sem.ver, .h-contra.ver, .tc')), 'HUD', 2);
+  if (hud) pisa(Array.from(hud.querySelectorAll('.h-tl, .h-tc, .h-tr, .h-mapa, .h-kmh, .h-marcha, .h-parcial.ver, .h-aviso.ver, .h-sem.ver, .h-contra.ver, .tc, .md-pts, .md-suma, .md-elim, .md-ruta, .md-huecos, .md-combo.ver, .md-sig.ver, .md-lect.ver, .md-carteles, .lb-prueba.ver, .lb-gps.ver, .lb-infr, .lb-aviso.ver, .lb-res.ver, .lb-radar.ver')), 'HUD', 2);
   return out;
 }
 
@@ -192,13 +235,13 @@ if (process.argv.includes('--teclado')) {
   await comprueba('cualquier tecla en la portada abre el menú', (e) => e.pantalla === 'menu' && e.sub === 'principal' && /Contrarreloj/.test(e.foco));
   await tecla('ArrowDown');
   await comprueba('flecha abajo: Carrera', (e) => /Carrera/.test(e.foco));
-  await tecla('ArrowDown', 5);
-  await comprueba('cinco abajo: Créditos', (e) => /Créditos/.test(e.foco));
+  await tecla('ArrowDown', 6);
+  await comprueba('seis abajo: Créditos', (e) => /Créditos/.test(e.foco));
   await tecla('ArrowRight');
   await comprueba('derecha: salta a las tarjetas del lado', (e) => e.sub === 'principal' && !/Créditos/.test(e.foco));
   await tecla('ArrowLeft');
   await comprueba('izquierda: vuelve a la lista del menú', (e) => /^0\d/.test(e.foco || ''));
-  for (let i = 0; i < 7 && !/Contrarreloj/.test((await est()).foco || ''); i++) await tecla('ArrowUp');
+  for (let i = 0; i < 9 && !/Contrarreloj/.test((await est()).foco || ''); i++) await tecla('ArrowUp');
   await comprueba('arriba hasta el principio: Contrarreloj', (e) => /Contrarreloj/.test(e.foco));
   await tecla('Enter');
   await comprueba('Intro: elegir circuito', (e) => e.sub === 'circuito');
@@ -255,8 +298,8 @@ if (process.argv.includes('--teclado')) {
   // mando: cruceta (12–15), A (0), B (1), LB/RB (4/5)
   await abrir(page, 'pantalla=menu', 'mando');
   await espera(500);
-  await mando(13, 13, 13);
-  await comprueba('mando: tres abajo, Clasificaciones', (e) => /Clasificaciones/.test(e.foco) && e.entrada === 'mando');
+  await mando(13, 13, 13, 13);
+  await comprueba('mando: cuatro abajo, Clasificaciones', (e) => /Clasificaciones/.test(e.foco) && e.entrada === 'mando');
   await mando(0);
   await comprueba('mando: A abre Clasificaciones', (e) => e.sub === 'clasificaciones');
   await mando(5);

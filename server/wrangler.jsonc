@@ -11,9 +11,8 @@
     {
       "binding": "DB",
       "database_name": "gavacircuit",
-      // Marcador de posición: el id real se pega aquí al publicar, con el que devuelve
-      // `wrangler d1 create gavacircuit` (ver «Publicar» en el README).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // La base de datos «gavacircuit» de la cuenta de Cloudflare (Europa occidental), creada desde el panel.
+      "database_id": "2892c537-51e7-4efd-9d53-3c3204c31ff7",
       "migrations_dir": "migrations"
     }
   ],

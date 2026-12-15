@@ -3,6 +3,7 @@
 //   - el resplandor (bloom) de lo que supera el blanco: faros, pilotos, el sol y sus destellos en la pintura;
 //   - el desenfoque radial de velocidad, que deja nítido el coche y estira lo que pasa por los lados;
 //   - la aberración cromática y el tinte del nitro, la viñeta y un tramado que quita las bandas del cielo.
+//   - con lluvia (game/clima.js), las gotas en el objetivo de la cámara o, desde dentro, en el parabrisas y su limpia.
 // La curva de cámara del mapa (render/grade.js, el «tone mapping» a medida) se aplica aquí, una sola vez, en el paso
 // final: mismo aspecto que dibujando directo. En calidad baja no se monta (world.render dibuja directo).
 import * as THREE from 'three';
@@ -77,9 +78,94 @@ void main() {
 const FINAL = /* glsl */`
 uniform sampler2D tScene, tBloom;
 uniform vec2 uCenter; uniform float uAspect, uBlur, uBloom, uCA, uVignette, uFlash, uSat, uContrast;
-uniform vec3 uTint; uniform vec2 uSun; uniform float uExposure;
+uniform vec3 uTint; uniform vec2 uSun; uniform float uExposure; uniform vec2 uTexel;
 varying vec2 vUv; varying float vSun;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+// gotas de lluvia (game/clima.js): en el objetivo, desde fuera, unas pocas gotas grandes y desenfocadas que llegan y se
+// secan; en el parabrisas, desde dentro, muchas pequeñas que el limpiaparabrisas barre (y su escobilla, que pasa)
+uniform vec4 uGotas;         // x: en el objetivo (0..1), y: en el parabrisas (0..1), z: tiempo (s), w: fase del limpia (0..1)
+uniform vec4 uVidrio;        // el parabrisas en pantalla (uv: x0, y0, x1, y1)
+uniform vec4 uLimpia;        // los pivotes de los dos brazos (x izquierdo, x derecho, y común) y su largo (en alto de imagen)
+uniform float uCorre;        // lo que corren las gotas del cristal con la marcha (0..1)
+// los reflejos de las luces en el suelo mojado: x = fuerza (0 = nada), y = largo (en alto de imagen)
+uniform vec4 uReflejo;
+float gH( vec2 p ) { vec3 p3 = fract( vec3( p.xyx ) * 0.1031 ); p3 += dot( p3, p3.yzx + 33.33 ); return fract( ( p3.x + p3.y ) * p3.z ); }
+// una capa de gotas en rejilla (una por celda, en un sitio al azar): xy = cuánto desvía la imagen, z = gota, w = borde
+// ts = cuánto hace que se limpió ese punto (s), llena = lo que tarda en llenarse de gotas, vida = cada cuánto se renueva,
+// corre = 0..1: con la marcha cada columna de la rejilla se desliza hacia +y a su ritmo (quien llama pone las
+// coordenadas: en el cristal, +y es hacia donde las empuja el aire) y cada gota deja detrás un reguero fino
+vec4 gCapa( vec2 p, float esc, float ts, float llena, float vida, float t, float rMin, float rMax, float k, float corre, inout float brillo ) {
+  vec2 g = p * esc;
+  float vc = corre * ( 0.5 + gH( vec2( floor( g.x ), 3.7 ) ) );
+  g.y -= t * vc * 2.2;
+  vec2 id = floor( g ), f = fract( g ) - 0.5;
+  float h = gH( id ), h2 = gH( id + 17.3 ), h3 = gH( id + 5.1 );
+  vec2 c = ( vec2( h, h2 ) - 0.5 ) * 0.5;
+  float r = mix( rMin, rMax, h3 * h3 );       // (muchas pequeñas, alguna grande)
+  float a;
+  if ( vida > 0.0 ) {
+    // en el objetivo: cada gota llega, se queda y se seca
+    float ph = fract( t / vida + h * 7.31 );
+    a = step( h2, k ) * smoothstep( 0.0, 0.04, ph ) * ( 1.0 - smoothstep( 0.55, 1.0, ph ) );
+    r *= 1.0 - 0.3 * ph;
+  } else a = step( h2, k ) * smoothstep( h * llena, h * llena + 0.12, ts );
+  if ( a <= 0.0 ) return vec4( 0.0 );
+  vec2 q = ( f - c ) / r;
+  q.y *= ( 1.0 + 0.25 * h ) / ( 1.0 + 0.7 * min( vc, 1.0 ) );     // más altas que anchas; estiradas al correr
+  float d = dot( q, q );
+  // el reguero: detrás de la gota que corre, un hilo de agua hasta el borde de la celda
+  float rg = 0.0;
+  if ( vc > 0.04 ) rg = smoothstep( 0.32, 0.08, abs( q.x ) ) * step( f.y, c.y ) * smoothstep( -0.5, c.y - r, f.y ) * min( vc * 1.5, 1.0 ) * 0.55;
+  if ( d >= 1.0 && rg <= 0.0 ) return vec4( 0.0 );
+  float m = d < 1.0 ? a * smoothstep( 1.0, 0.8, d ) : 0.0;
+  // como una lente pequeña: la imagen, del revés y encogida (sin aro oscuro: el borde solo tuerce más)
+  vec2 off = d < 1.0 ? -q * sqrt( 1.0 - d ) * r / esc * 1.6 : vec2( 0.0 );
+  off.x -= sign( q.x ) * rg * r / esc * 0.25;
+  // un brillo pequeño en lo alto de la gota
+  vec2 hb = q - vec2( -0.25, 0.42 );
+  brillo += m * smoothstep( 0.05, 0.0, dot( hb, hb ) );
+  brillo += a * rg * 0.3;                // (el reguero: un hilo de agua que brilla un poco)
+  float mm = max( m, a * rg );
+  return vec4( off * mm, mm, m * smoothstep( 0.7, 0.98, d ) * 0.35 );
+}
+// cuánto hace que la escobilla de un brazo (pivote o) pasó por el punto p (s, en imagen corregida de proporción); y la
+// escobilla misma, en negro
+float gTiempo( vec2 p, vec2 o, float R, float fase, out float hoja ) {
+  vec2 d = p - o;
+  float l = length( d ), th = atan( d.x, d.y );          // 0 hacia arriba, + hacia la derecha
+  // barrido: de tumbado a la derecha, a lo largo del borde de abajo (parado), hasta algo pasada la vertical hacia la
+  // izquierda; los dos brazos a la vez, como en un coche de verdad (y nunca por las ventanillas)
+  const float C = 0.55, A = 0.9, P = 1.5;                 // centro y medio barrido (rad), periodo (s)
+  float al = C + A * cos( fase * 6.2831853 );
+  hoja = ( l < R && l > 0.04 ) ? smoothstep( 0.006, 0.002, abs( th - al ) * l ) : 0.0;
+  if ( l > R || abs( th - C ) > A ) return 1e3;
+  float f1 = acos( clamp( ( th - C ) / A, -1.0, 1.0 ) ) / 6.2831853, f2 = 1.0 - f1;
+  return P * min( fract( fase - f1 ), fract( fase - f2 ) );
+}
+vec4 gotas( vec2 uv, float alfa, out float oscuro, out float brillo ) {
+  vec4 o = vec4( 0.0 ); oscuro = 0.0; brillo = 0.0;
+  vec2 p = uv * vec2( uAspect, 1.0 );
+  if ( uGotas.y > 0.001 && alfa > 0.5 && uv.x > uVidrio.x && uv.x < uVidrio.z && uv.y > uVidrio.y && uv.y < uVidrio.w ) {
+    float h1, h2;
+    float ts = min( gTiempo( p, vec2( uLimpia.x * uAspect, uLimpia.z ), uLimpia.w, uGotas.w, h1 ), gTiempo( p, vec2( uLimpia.y * uAspect, uLimpia.z ), uLimpia.w * 1.05, uGotas.w, h2 ) );
+    float k = uGotas.y;
+    // en el cristal el aire empuja las gotas hacia arriba y hacia fuera (hacia atrás en las ventanillas): rejilla en
+    // coordenadas polares alrededor de un punto bajo el centro de la imagen, +y hacia fuera
+    vec2 dd = p - vec2( 0.5 * uAspect, -0.15 );
+    vec2 pf = vec2( atan( dd.x, dd.y ) * 0.85, length( dd ) );
+    o += gCapa( pf, 26.0, ts, 1.5, 0.0, uGotas.z, 0.1, 0.34, k * 0.8, uCorre, brillo );
+    #if TAPS > 6
+    o += gCapa( pf + 0.37, 12.0, ts, 2.2, 0.0, uGotas.z, 0.06, 0.24, k * 0.45, uCorre, brillo );
+    #endif
+    oscuro = max( h1, h2 ) * 0.92 * min( 1.0, uGotas.y * 4.0 );
+  } else if ( uGotas.x > 0.001 && alfa > 0.5 ) {
+    // en el objetivo, fuera de foco: manchas blandas que apenas tuercen la imagen, sin borde oscuro
+    o += gCapa( p, 5.0, 0.0, 0.0, 3.2, uGotas.z, 0.12, 0.3, uGotas.x * 0.3, 0.0, brillo );
+    brillo *= 0.15;
+    o.xy *= 0.15; o.z *= 0.8; o.w *= 0.3;
+  }
+  return o;
+}
 void main() {
   vec2 d = vUv - uCenter;
   vec2 da = d * vec2( uAspect, 1.0 );
@@ -87,6 +173,16 @@ void main() {
   float n = hash( gl_FragCoord.xy );
   vec3 col;
   vec4 c0 = texture2D( tScene, vUv );
+  // la lluvia en el cristal: la imagen se ve a través de cada gota, desenfocada
+  // (lo que se ve por la gota se mezcla después del desenfoque de la velocidad: la gota va con el coche, nítida)
+  vec4 gt = vec4( 0.0 ); float gOsc = 0.0, gBri = 0.0; vec3 gRef = vec3( 0.0 );
+  if ( uGotas.x + uGotas.y > 0.001 ) {
+    gt = gotas( vUv, c0.a, gOsc, gBri );
+    if ( gt.z > 0.001 ) {
+      vec2 u = vUv + gt.xy, e = uTexel * ( uGotas.y > 0.001 ? 2.5 : 12.0 );
+      gRef = ( ( texture2D( tScene, u + vec2( e.x, e.y ) ) + texture2D( tScene, u - vec2( e.x, e.y ) ) + texture2D( tScene, u + vec2( -e.x, e.y ) ) + texture2D( tScene, u + vec2( e.x, -e.y ) ) ) * 0.25 ).rgb;
+    }
+  }
   #if TAPS > 0
   // el alfa de la escena dice qué se puede estirar: 1 en el mundo, 0 en la cabina y la carrocería propia cuando se
   // conduce desde dentro (game/cabina.js). Ni se desenfocan esos píxeles ni entran en la mezcla de los de la calle
@@ -103,14 +199,31 @@ void main() {
   #else
   col = c0.rgb;
   #endif
+  if ( gt.z > 0.001 ) col = mix( col, gRef, min( 1.0, gt.z ) );
   // aberración cromática hacia los bordes (nitro, golpes)
   if ( uCA > 0.0002 ) {
     vec2 o = d * uCA * smoothstep( 0.02, 0.6, r2 );
     col.r = mix( col.r, texture2D( tScene, vUv - o ).r, 0.85 );
     col.b = mix( col.b, texture2D( tScene, vUv + o ).b, 0.85 );
   }
-  vec3 bloom = texture2D( tBloom, vUv ).rgb;
-  col += bloom * uBloom;
+  vec3 bloom = texture2D( tBloom, vUv + gt.xy ).rgb;
+  col += bloom * uBloom * ( 1.0 + gt.z * 0.6 );
+  // los reflejos en el suelo mojado (world/weatherShader.js marca el suelo en el alfa: 2,5 + 0,5 × lo espejo que es):
+  // largos y verticales hacia quien mira, de todo lo que brilla por encima (farolas, faros, pilotos, ventanas), con
+  // el resplandor de la escena (su mitad de resolución, ya suavizado)
+  if ( uReflejo.x > 0.0 && c0.a > 2.2 ) {
+    float kr = clamp( ( c0.a - 2.5 ) * 2.0, 0.0, 1.0 );
+    vec3 rs = vec3( 0.0 );
+    // (el salto de cada columna de píxeles, al azar: el reflejo sale en hebras verticales, como en el asfalto mojado)
+    float nc = hash( vec2( floor( gl_FragCoord.x * 0.5 ), 7.0 ) );
+    for ( int i = 1; i <= NREF; i ++ ) {
+      float f = ( float( i ) - nc ) / float( NREF );
+      rs += texture2D( tBloom, vUv + vec2( 0.0, uReflejo.y * f * f ) ).rgb * ( 1.0 - 0.8 * f );
+    }
+    col += rs * ( kr * uReflejo.x / float( NREF ) );
+  }
+  col *= ( 1.0 - gt.w * 0.3 ) * ( 1.0 - gOsc );
+  col += min( gBri, 1.0 ) * 0.22 / max( uExposure, 1e-3 );
   // destello del sol en el objetivo: halo, raya anamórfica y un par de reflejos hacia el centro de la imagen
   if ( vSun > 0.002 ) {
     vec2 s = ( vUv - uSun ) * vec2( uAspect, 1.0 );
@@ -154,6 +267,10 @@ export class Post {
     this.vignette = opts.vignette ?? 0.22; this.sat = opts.sat ?? 1.12; this.contrast = opts.contrast ?? 1.06;
     this.tint = new THREE.Color(0x66b8ff);
     this.sun = new THREE.Vector2(-1, -1); this.flare = 0;      // dónde cae el sol en pantalla (uv) y cuánto destella (0 = fuera de plano)
+    // la lluvia en el cristal (game/clima.js): lente y vidrio 0..1, el parabrisas (uv) y los pivotes del limpia, su fase
+    // corre: lo que corren con la marcha las gotas del cristal (0..1); reflejo: la fuerza de los reflejos de las luces
+    // en el suelo mojado (0 = ninguno)
+    this.lluvia = { lente: 0, vidrio: 0, t: 0, fase: 0, rect: new THREE.Vector4(), limpia: new THREE.Vector4(), corre: 0, reflejo: 0 };
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -170,7 +287,9 @@ export class Post {
       tScene: T(), tBloom: T(), uCenter: { value: this.center }, uAspect: { value: 1 }, uBlur: { value: 0 }, uBloom: { value: 1 }, uCA: { value: 0 },
       uVignette: { value: 0 }, uFlash: { value: 0 }, uSat: { value: 1 }, uContrast: { value: 1 }, uTint: { value: this.tint },
       uSun: { value: this.sun }, uFlare: { value: 0 }, uExposure: { value: 1 }, uTexel: V2(),
-    }, { toneMapped: true, defines: { TAPS: this.taps }, vertexShader: FINAL_VERT });
+      uGotas: { value: new THREE.Vector4() }, uVidrio: { value: this.lluvia.rect }, uLimpia: { value: this.lluvia.limpia },
+      uCorre: { value: 0 }, uReflejo: { value: new THREE.Vector4() },
+    }, { toneMapped: true, defines: { TAPS: this.taps, NREF: this.taps > 6 ? 10 : 7 }, vertexShader: FINAL_VERT });
     this.w = 0; this.h = 0; this.rt = null; this.mips = [];
     this._size = new THREE.Vector2();
     // contexto perdido: se sueltan los búferes mientras WebGL ignora los borrados (render/contextLoss.js) y se
@@ -243,6 +362,8 @@ export class Post {
     u.uAspect.value = this.w / this.h; u.uBlur.value = this.blur; u.uCA.value = this.ca; u.uFlash.value = this.flash;
     u.uBloom.value = this.bloom > 0 ? this.bloom / mips.length : 0; u.uVignette.value = this.vignette; u.uSat.value = this.sat; u.uContrast.value = this.contrast;
     u.uFlare.value = this.flare; u.uExposure.value = r.toneMappingExposure; u.uTexel.value.set(1 / this.w, 1 / this.h);
+    const ll = this.lluvia; u.uGotas.value.set(ll.lente, ll.vidrio, ll.t, ll.fase);
+    u.uCorre.value = ll.corre; u.uReflejo.value.set(this.bloom > 0 ? ll.reflejo / mips.length : 0, 0.32, 0, 0);
     r.autoClear = true;
     this._pass(this.mFinal, null);
     r.autoClear = auto; r.shadowMap.autoUpdate = sh;

@@ -67,7 +67,15 @@ export class Vehicle {
     this.gear = 1; this.rpm = s.engine.idle; this.shift = 0; this.sinceShift = 1; this.reverse = false;
     this.throttle = 0; this.brake = 0; this.steer = 0; this.steerAngle = 0; this.handbrake = false;
     this.speed = 0; this.kmh = 0; this.slipAngle = 0; this.air = 0; this.onGround = 4; this.gLat = 0; this.gLong = 0;
-    this.impacts = [];                 // { v, x, y, z, kind } de este paso de juego (quien los lee, los vacía)
+    this.impacts = [];                 // { v, x, y, z, kind, slide, nx, nz } de este paso de juego (quien los lee, los vacía)
+    // cada contacto de este coche, en cuanto pasa (game/danos.js): alGolpe(dv, x, y, z, nx, nz, kind, slide, otro) con dv =
+    // el cambio de velocidad del golpe (m/s), (nx, nz) = hacia dónde empuja al coche, slide = lo que resbala a lo largo
+    // (m/s) y otro = el Vehicle contra el que choca (si es un coche)
+    this.alGolpe = null;
+    // agarre de todas las ruedas (1 = seco; el clima lo baja con lluvia) y lo que hacen los daños con «Daños: Con efecto»
+    // (game/danos.js): danoTiro = las ruedas delanteras desalineadas (rad, + derecha: el coche tira hacia ese lado),
+    // danoPar = el par del motor que queda, danoAire = cuánto más frena el aire la carrocería rota
+    this.gripMul = 1; this.danoTiro = 0; this.danoPar = 1; this.danoAire = 1;
     this.tilt = 0; this.flipped = 0;
     this.limiter = false; this.boost = 0;
     // nitro: un depósito (0..1) que se vacía en NITRO.dura segundos y se rellena solo, más deprisa derrapando o en el aire
@@ -228,7 +236,7 @@ export class Vehicle {
     // el cuentavueltas no salta: sigue a las ruedas con algo de inercia
     this.rpm += (Math.max(en.idle, rpm) - this.rpm) * Math.min(1, dt * (cut ? 9 : 18));
     let tq = 0;
-    if (!cut && !this.limiter && !hold) tq = thr * this.torqueAt(rpm) * en.torque * (1 + this.boost);
+    if (!cut && !this.limiter && !hold) tq = thr * this.torqueAt(rpm) * en.torque * (1 + this.boost) * this.danoPar;
     if (!slipping && thr < 0.05) tq -= en.braking * en.torque * clamp(rpm / en.redline, 0, 1);      // freno motor
     const driveTotal = tq * total * s.eff;                     // par en las ruedas (con signo: marcha atrás negativo)
 
@@ -295,7 +303,7 @@ export class Vehicle {
       _arm.subVectors(_c, this.pos);
       _T.add(_b.crossVectors(_arm, _a));
       // direcciones del neumático en el plano del suelo
-      const st = w.front ? this.steerAngle : 0;
+      const st = w.front ? this.steerAngle + this.danoTiro : 0;
       _fw.copy(_f).multiplyScalar(Math.cos(st)).addScaledVector(_r, Math.sin(st));
       _fw.addScaledVector(_n, -_fw.dot(_n)).normalize();
       _sw.crossVectors(_fw, _n);
@@ -303,7 +311,7 @@ export class Vehicle {
       const vl = _vc.dot(_fw), vs = _vc.dot(_sw);
       // adherencia según el suelo y la carga (un neumático muy cargado agarra algo menos por kilo)
       const surf = w.surf;
-      let mu = s.tyre.mu * gk * (surf === SURF.OFFROAD ? s.tyre.offroad : surf === SURF.SIDEWALK ? 0.94 : surf === SURF.PLATFORM ? 0.97 : 1) * (w.front ? 1 : s.tyre.rear);
+      let mu = s.tyre.mu * gk * this.gripMul * (surf === SURF.OFFROAD ? s.tyre.offroad : surf === SURF.SIDEWALK ? 0.94 : surf === SURF.PLATFORM ? 0.97 : 1) * (w.front ? 1 : s.tyre.rear);
       mu *= clamp(1 - s.tyre.loadSens * (w.load / w.load0 - 1), 0.7, 1.15);
       const Fmax = mu * w.load;
       const FmaxLat = D > 0 ? Fmax * (1 + ((w.front ? DRIFT.front : DRIFT.rear) - 1) * D) : Fmax;      // derrapando, la trasera suelta
@@ -362,7 +370,7 @@ export class Vehicle {
     const v2 = vF * Math.abs(vF);
     // el empujón del nitro: una fuerza hacia delante que se apaga al acercarse a la punta con nitro
     if (this.nitroK > 0.01 && ground >= 2) _F.addScaledVector(_f, m * NITRO.empuje * this.nitroK * clamp((this.vMax * NITRO.punta - vF) / 9, 0, 1));
-    _F.addScaledVector(_f, -0.5 * RHO * s.aero.cda * (1 - 0.3 * this.draft) * v2);
+    _F.addScaledVector(_f, -0.5 * RHO * s.aero.cda * this.danoAire * (1 - 0.3 * this.draft) * v2);
     _F.addScaledVector(_r, -0.5 * RHO * s.aero.cda * 2.2 * vR * Math.abs(vR));
     const down = 0.5 * RHO * s.aero.cla * vF * vF;
     _F.addScaledVector(_u, -down);
@@ -450,7 +458,12 @@ export class Vehicle {
       const wy = this.ang.y;
       const vx = this.vel.x + wy * rz, vz = this.vel.z - wy * rx;
       const vn = vx * nx + vz * nz;
-      if (vn >= 0) continue;
+      if (vn >= 0) {
+        // ya se separa, pero sigue pegado a la pared y resbalando a lo largo: un roce (chispas, rayones)
+        const vs = Math.abs(vz * nx - vx * nz);
+        if (vs > 3 && this.alGolpe) this.alGolpe(0, C.px[i], this.pos.y, C.pz[i], nx, nz, kind, vs, null);
+        continue;
+      }
       const rn = rz * nx - rx * nz;                                // (r × n)·y
       const k = 1 / m + rn * rn / Iy;
       const rest = kind === 4 ? 0 : kind >= 20 ? 0.12 : 0.18;
@@ -466,7 +479,8 @@ export class Vehicle {
       const jt = clamp(-vt / kt, -mu * j, mu * j);
       this.vel.x += jt * tx / m; this.vel.z += jt * tz / m;
       this.ang.y += jt * rt / Iy;
-      if (-vn > 0.8) this.impacts.push({ v: -vn, x: C.px[i], y: this.pos.y, z: C.pz[i], kind, slide: Math.abs(vt) });
+      if (-vn > 0.8) this.impacts.push({ v: -vn, x: C.px[i], y: this.pos.y, z: C.pz[i], kind, slide: Math.abs(vt), nx, nz });
+      if (this.alGolpe) this.alGolpe(j / m, C.px[i], this.pos.y, C.pz[i], nx, nz, kind, Math.abs(vt), null);
     }
   }
 }
@@ -488,7 +502,12 @@ export function collideVehicles(a, b) {
   const rax = _bb.px - a.pos.x, raz = _bb.pz - a.pos.z, rbx = _bb.px - b.pos.x, rbz = _bb.pz - b.pos.z;
   const vax = a.vel.x + a.ang.y * raz, vaz = a.vel.z - a.ang.y * rax, vbx = b.vel.x + b.ang.y * rbz, vbz = b.vel.z - b.ang.y * rbx;
   const vn = (vax - vbx) * nx + (vaz - vbz) * nz;
-  if (vn >= 0) return 0;
+  // lo que resbala uno contra otro (para los rayones y las chispas de game/danos.js)
+  const vt = Math.abs((vax - vbx) * -nz + (vaz - vbz) * nx);
+  if (vn >= 0) {
+    if (vt > 2.5) { if (a.alGolpe) a.alGolpe(0, _bb.px, a.pos.y, _bb.pz, nx, nz, 20, vt, b); if (b.alGolpe) b.alGolpe(0, _bb.px, b.pos.y, _bb.pz, -nx, -nz, 20, vt, a); }
+    return 0;
+  }
   const rna = raz * nx - rax * nz, rnb = rbz * nx - rbx * nz;
   // el golpe empuja más que hace girar (SPIN: cuánto del giro físico se aplica): un toque no manda a nadie a hacer un trompo
   const SPIN = 0.4, Ia = a.I.y / SPIN, Ib = b.I.y / SPIN;
@@ -496,5 +515,7 @@ export function collideVehicles(a, b) {
   const j = -(1 + 0.25) * vn / k;
   a.vel.x += j * nx / ma; a.vel.z += j * nz / ma; a.ang.y += j * rna / Ia;
   b.vel.x -= j * nx / mb; b.vel.z -= j * nz / mb; b.ang.y -= j * rnb / Ib;
+  if (a.alGolpe) a.alGolpe(j / ma, _bb.px, a.pos.y, _bb.pz, nx, nz, 20, vt, b);
+  if (b.alGolpe) b.alGolpe(j / mb, _bb.px, b.pos.y, _bb.pz, -nx, -nz, 20, vt, a);
   return -vn;
 }

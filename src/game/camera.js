@@ -10,7 +10,9 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const CAM_MODES = [
-  { id: 'cerca', nombre: 'Persecución', dist: 5.0, h: 1.48, look: 0.9, fov: 66 },
+  // sobre: la persecución va al menos tanto por encima del techo de cada coche (así se ve la calle por encima de él, y no
+  // solo el coche); ahead: a qué punto por delante del coche mira
+  { id: 'cerca', nombre: 'Persecución', dist: 5.0, h: 1.48, sobre: 0.6, ahead: 2.6, look: 0.9, fov: 66 },
   { id: 'lejos', nombre: 'Persecución lejana', dist: 7.8, h: 2.5, look: 1.0, fov: 60 },
   { id: 'capo', nombre: 'Capó', hood: [0.35, 1.02], fov: 68 },
   { id: 'morro', nombre: 'Parachoques', hood: [1.75, 0.5], fov: 74 },
@@ -103,14 +105,17 @@ export class CameraRig {
       }
       this._d = this.snap ? d : d < (this._d || d) ? d : damp(this._d, d, 3, dt);
       d = this._d;
-      const hh = m.h * (0.75 + 0.25 * d / m.dist);
+      // alto: el de la cámara o, si es más, el del techo de este coche y un margen, para ver la calle por encima de él
+      const hBase = m.sobre ? Math.max(m.h, (s.height || 1.3) + m.sobre) : m.h;
+      const hh = hBase * (0.75 + 0.25 * d / m.dist);
       _p.set(cx + dx * d, 0, cz + dz * d);
       const ground = this.world.heightAt(_p.x, _p.z);
       const wantY = Math.max(cy + hh, ground + 0.7);
       this.h = this.snap ? wantY : damp(this.h, wantY, 9, dt);
       _p.y = Math.max(this.h, ground + 0.6);
       cam.position.set(_p.x + jx * -dz, _p.y + jy, _p.z + jx * dx);
-      this.look.set(cx + Math.cos(yaw) * 2.2 * (1 - 2 * this.back), cy + m.look + 0.25, cz + Math.sin(yaw) * 2.2 * (1 - 2 * this.back));
+      const ahead = m.ahead ?? 2.2;
+      this.look.set(cx + Math.cos(yaw) * ahead * (1 - 2 * this.back), cy + m.look + 0.25, cz + Math.sin(yaw) * ahead * (1 - 2 * this.back));
       cam.up.set(0, 1, 0);
       cam.lookAt(this.look);
       // algo de balanceo con la fuerza lateral

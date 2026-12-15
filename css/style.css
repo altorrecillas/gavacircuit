@@ -355,7 +355,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tarjeta-pie .dif em { display: none; }
 .tarjeta-coche { max-width: 22rem; height: 10.4rem; }
 .tarjeta-sil { position: absolute; left: 50%; top: .9rem; width: 11.5rem; margin-left: -5.75rem; }
-.tarjeta-uso { position: absolute; left: .6rem; top: .6rem; padding: .2rem .55rem; font: italic 700 condensed .7rem var(--f-tit); letter-spacing: .16em; text-transform: uppercase; color: #101214; background: var(--ambar); transform: skewX(-12deg); opacity: 0; }
+.tarjeta-uso { position: absolute; left: .6rem; top: .6rem; padding: .2rem .55rem; font: italic 700 condensed max(.7rem, 9px) var(--f-tit); letter-spacing: .16em; text-transform: uppercase; color: #101214; background: var(--ambar); transform: skewX(-12deg); opacity: 0; }
 .tarjeta.uso .tarjeta-uso { opacity: 1; }
 .coche-lado { --b: 1.1rem; position: relative; isolation: isolate; justify-self: end; align-self: center; width: min(25rem, 100%); display: flex; flex-direction: column; gap: 1.6rem; padding: 1.3rem 1.4rem; background: var(--linea);
   clip-path: polygon(0 0, calc(100% - var(--b)) 0, 100% var(--b), 100% 100%, var(--b) 100%, 0 calc(100% - var(--b))); }
@@ -462,7 +462,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .cl-loc h3 { margin: 0 0 .5rem .2rem; font: italic 700 condensed .9rem var(--f-tit); letter-spacing: .2em; text-transform: uppercase; color: var(--ambar); }
 .cl-pie { display: flex; justify-content: space-between; align-items: center; min-height: 2.6rem; padding-top: .7rem; border-top: 1px solid var(--linea); color: var(--gris); font-size: .9rem; }
 .cl-pie span { display: flex; align-items: center; gap: .5rem; }
-.cl-mio i { font: 700 condensed .74rem var(--f-tit); letter-spacing: .2em; text-transform: uppercase; }
+.cl-mio i { font: 700 condensed .8rem var(--f-tit); letter-spacing: .2em; text-transform: uppercase; }
 .cl-mio b { font: italic 700 condensed 1.8rem/1 var(--f-tit); color: var(--ambar); }
 
 /* ---------------------------------------------------------------- en línea */
@@ -540,8 +540,16 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 
 /* ---------------------------------------------------------------- pausa */
 .p-pausa .pausa-panel { position: absolute; left: calc(var(--pl) - 1.2rem); top: 50%; transform: translateY(-52%); }
-.pausa-panel small { display: block; padding-left: 1.2rem; color: var(--ambar); font: 700 condensed .9rem/1 var(--f-tit); letter-spacing: .26em; text-transform: uppercase; }
+.pausa-panel small { display: block; max-width: 27rem; padding-left: 1.2rem; color: var(--ambar); font: 700 condensed .9rem/1.35 var(--f-tit); letter-spacing: .26em; text-transform: uppercase; }
 .pausa-panel h1 { padding-left: 1.2rem; margin: .4rem 0 1.6rem; font: italic 700 condensed 5.8rem/.9 var(--f-tit); text-transform: uppercase; }
+/* el mapa de la pausa: el circuito sobre el plano de Gavà */
+.pausa-mapa { position: absolute; right: var(--pr); top: calc(50% - min(37vh, 24rem)); width: min(54vw, 66rem); height: min(74vh, 48rem); overflow: hidden; background: #17191d; border: 1px solid rgba(241, 237, 228, .14); border-radius: .9rem; box-shadow: 0 1.6rem 3.6rem rgba(0, 0, 0, .55); }
+.pausa-mapa canvas { display: block; width: 100%; height: 100%; }
+.pausa-donde { position: absolute; left: 0; bottom: 0; max-width: 80%; padding: .7rem 1.3rem .8rem 1.1rem; background: rgba(9, 10, 12, .9); border-left: .25rem solid var(--ambar); border-top-right-radius: .6rem; }
+.pausa-donde small { display: block; color: var(--ambar); font: 700 condensed .8rem/1 var(--f-tit); letter-spacing: .24em; text-transform: uppercase; }
+.pausa-donde b { display: block; overflow: hidden; margin-top: .15rem; text-overflow: ellipsis; white-space: nowrap; font: 700 condensed 1.6rem/1.3 var(--f-tit); }
+.pausa-donde span { display: block; overflow: hidden; margin-top: .05rem; text-overflow: ellipsis; white-space: nowrap; color: rgba(241, 237, 228, .62); font: 700 condensed .85rem/1.5 var(--f-tit); letter-spacing: .14em; text-transform: uppercase; }
+@media (max-aspect-ratio: 1/1) { .pausa-mapa { display: none; } }
 
 /* ---------------------------------------------------------------- resultados */
 .cab-res { justify-content: space-between; }
@@ -647,6 +655,13 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .h-mapa.giro { width: 14rem; height: 14rem; }
 .h-mapa.no { display: none; }
 .h-mapa canvas { display: block; width: 100%; height: 100%; }
+.h-mapa.plano { bottom: calc(var(--hb) + 1.3rem); }
+/* la calle por la que se va y su barrio, sobre el borde de abajo del minimapa */
+.h-calle { position: absolute; left: 50%; top: calc(100% - 1.2rem); transform: translateX(-50%); max-width: 120%; padding: .2rem .85rem .24rem; background: rgba(9, 10, 12, .88); border-left: .22rem solid var(--ambar); text-align: center; white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.h-calle.ver { opacity: 1; }
+.h-calle b { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 condensed 1.15rem/1.32 var(--f-tit); color: var(--blanco); }
+.h-calle small { display: block; overflow: hidden; text-overflow: ellipsis; margin-top: 0; font: 700 condensed .8rem/1.45 var(--f-tit); letter-spacing: .14em; text-transform: uppercase; color: rgba(241, 237, 228, .6); }
+.h-calle small:empty { display: none; }
 /* velocímetro: todo va en em de su propio tamaño, así se escala entero cambiando font-size */
 .h-vel { position: absolute; right: calc(var(--hr) - 1.2rem); bottom: calc(var(--hb) - 1.4rem); font-size: 23rem; width: 1em; height: 1em; }
 .h-vel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -735,6 +750,82 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .gc[data-tactil="1"] .h-vel .h-nitro { display: none; }
 .gc[data-tactil="1"] .h-vel .h-rebufo { font-size: .085em; }
 .gc[data-tactil="1"] .h-mapa { bottom: auto; top: calc(var(--ht) + 6.8rem); width: 10.5rem; height: 10.5rem; }
+.gc[data-tactil="1"] .h-calle { max-width: 165%; padding: .16rem .6rem .2rem; }
+.gc[data-tactil="1"] .h-calle b { font-size: 1.02rem; }
+
+/* ---------------------------------------------------------------- repetición (ui/repeticion.js)
+   Franjas de cine, sello «Repetición» con el plano, rótulo del coche como en la tele y mandos que se esconden solos */
+.p-rep { --fr: 7vh; }
+.rep-franja { position: absolute; left: 0; right: 0; height: var(--fr); background: #000; pointer-events: none; }
+.rep-franja.arriba { top: 0; } .rep-franja.abajo { bottom: 0; }
+.p-rep.entra .rep-franja.arriba { animation: rep-fa .7s var(--suave) both; }
+.p-rep.entra .rep-franja.abajo { animation: rep-fb .7s var(--suave) both; }
+@keyframes rep-fa { from { transform: translateY(-100%); } }
+@keyframes rep-fb { from { transform: translateY(100%); } }
+.rep-sello { position: absolute; left: var(--pl); top: calc(var(--fr) + 1rem); display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
+.p-rep.entra .rep-sello { animation: rep-entra .6s var(--suave) .15s both; }
+@keyframes rep-entra { from { opacity: 0; transform: translateX(-1.5rem); } }
+.rep-sello-1 { display: flex; align-items: center; gap: .65rem; padding: .5rem 1.3rem .5rem .8rem; background: rgba(10, 11, 13, .78);
+  font: italic 700 condensed 1.3rem/1 var(--f-tit); letter-spacing: .18em; text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - .75rem) 100%, 0 100%); }
+.rep-sello-1 span { color: var(--gris); font-weight: 400; letter-spacing: .1em; font-size: 1rem; }
+.rep-punto { width: .65rem; height: .65rem; border-radius: 50%; background: var(--rojo); box-shadow: 0 0 .7rem var(--rojo); animation: rep-luz 1.3s steps(1) infinite; }
+.p-rep.en-pausa .rep-punto { animation: none; background: var(--gris); box-shadow: none; }
+@keyframes rep-luz { 55% { opacity: .15; } }
+.rep-sello-2 { display: flex; align-items: center; gap: .7rem; padding-left: .8rem; min-height: 1.4rem; }
+.rep-plano { font: 600 .86rem/1 var(--f-txt); color: var(--ambar); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.rep-lento { display: none; padding: .22rem .5rem; background: var(--rojo); color: #fff; font: italic 700 condensed .8rem/1 var(--f-tit); letter-spacing: .16em; text-transform: uppercase; }
+.rep-lento.si { display: inline-block; }
+/* el rótulo: puesto, color del coche, piloto y coche, velocidad */
+.rep-rot { position: absolute; left: var(--pl); bottom: 10.8rem; display: flex; align-items: stretch; height: 3.5rem; filter: drop-shadow(0 .4rem 1rem rgba(0, 0, 0, .5));
+  transition: transform .5s var(--suave); }
+.p-rep.entra .rep-rot { animation: rep-entra .6s var(--suave) .25s both; }
+.p-rep.quieto .rep-rot { transform: translateY(6.6rem); }
+.gc[data-entrada="tactil"] .rep-rot { bottom: 8.6rem; } .gc[data-entrada="tactil"] .p-rep.quieto .rep-rot { transform: translateY(4.6rem); }
+.rep-p { display: flex; align-items: center; padding: 0 1.1rem 0 1rem; background: var(--ambar); color: #101214; font: italic 700 condensed 2rem/1 var(--f-tit);
+  clip-path: polygon(0 0, 100% 0, calc(100% - .6rem) 100%, 0 100%); margin-right: -.3rem; }
+.rep-p[hidden] { display: none; }
+.rep-color { width: .4rem; flex: none; }
+.rep-nc { display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-width: 15rem; padding: 0 1.6rem 0 1rem; background: rgba(10, 11, 13, .84); }
+.rep-n { font: italic 700 condensed 1.4rem/1 var(--f-tit); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.rep-c { font: 400 .84rem/1 var(--f-txt); color: var(--gris); letter-spacing: .03em; white-space: nowrap; }
+.rep-kmh { display: flex; align-items: center; gap: .35rem; padding: 0 1.4rem 0 1.1rem; background: rgba(10, 11, 13, .94); clip-path: polygon(0 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
+.rep-k { min-width: 3.1ch; text-align: right; font: italic 700 condensed 2rem/1 var(--f-tit); font-variant-numeric: tabular-nums; }
+.rep-kmh small { font: 600 .72rem/1 var(--f-txt); color: var(--gris); text-transform: uppercase; letter-spacing: .06em; }
+/* mandos: línea de tiempo y botones */
+.rep-ctl { position: absolute; left: var(--pl); right: var(--pr); bottom: calc(var(--pb) + 2.5rem); display: flex; flex-direction: column; gap: .75rem;
+  transition: opacity .35s, transform .4s var(--suave); }
+.gc[data-entrada="tactil"] .rep-ctl { bottom: var(--pb); }
+.p-rep.quieto .rep-ctl { opacity: 0; transform: translateY(1.2rem); pointer-events: none; }
+.gc-pie { transition: opacity .35s; }
+.gc[data-quieto="1"] .gc-pie { opacity: 0; }
+.rep-barra { display: flex; align-items: center; gap: 1.1rem; }
+.rep-t { white-space: nowrap; font: 600 .92rem/1 var(--f-txt); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.rep-t span { margin-left: .35rem; color: var(--gris); }
+.rep-pista { position: relative; flex: 1; height: 1.8rem; cursor: pointer; touch-action: none; }
+.rep-pista::before, .rep-lleno { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: .32rem; margin-top: -.16rem; }
+.rep-pista::before { background: rgba(241, 237, 228, .24); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.rep-lleno { background: var(--ambar); transform-origin: 0 50%; transform: scaleX(0); }
+.rep-bola { position: absolute; top: 50%; width: .95rem; height: .95rem; margin: -.475rem 0 0 -.475rem; background: var(--ambar2); transform: rotate(45deg); box-shadow: 0 0 .7rem rgba(242, 179, 61, .75); }
+.rep-m { position: absolute; top: 50%; width: 2px; height: 1rem; margin: -.5rem 0 0 -1px; background: rgba(241, 237, 228, .8); }
+.rep-m.meta { width: .75rem; height: .75rem; margin: -.375rem 0 0 -.375rem; background: repeating-conic-gradient(#f1ede4 0 25%, #15171a 0 50%) 0 0 / .375rem .375rem; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.rep-bts { display: flex; justify-content: center; gap: .55rem; }
+.rep-b { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; height: 3rem; min-width: 3rem; padding: 0 1.05rem; cursor: pointer;
+  background: rgba(10, 11, 13, .74); color: var(--blanco); font: italic 700 condensed 1rem/1 var(--f-tit); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - .6rem) 0, 100% .6rem, 100% 100%, .6rem 100%, 0 calc(100% - .6rem));
+  transition: background-color .15s, color .15s, transform .18s var(--inercia); }
+.rep-b.foco { background: var(--blanco); color: #101214; transform: translateY(-.1rem) scale(1.05); }
+.rep-pp { min-width: 4rem; background: var(--ambar); color: #101214; }
+.rep-pp.foco { background: var(--ambar2); }
+.rep-cam span { min-width: 8.6rem; text-align: left; }
+.rep-salir { margin-left: .9rem; }
+@media (hover: hover) { .rep-b:not(.foco):hover { background: rgba(241, 237, 228, .22); } .rep-pp:not(.foco):hover { background: var(--ambar2); } }
+@media (max-height: 540px) {
+  .p-rep { --fr: 5vh; }
+  .rep-sello-1 { font-size: 1.1rem; padding: .4rem 1.1rem .4rem .7rem; } .rep-sello-1 span { font-size: .9rem; }
+  .rep-rot { height: 3rem; bottom: 9.6rem; } .rep-p, .rep-k { font-size: 1.7rem; } .rep-n { font-size: 1.2rem; } .rep-nc { min-width: 12rem; }
+  .rep-b { height: 2.8rem; padding: 0 .85rem; } .rep-cam span { min-width: 7.6rem; }
+}
 
 /* gira el móvil */
 .gc-gira { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: #0a0b0d; pointer-events: auto; text-align: center; }

@@ -255,4 +255,30 @@ export class Entorno {
     }
     if (m.cristal && v > 8) this.soplo(t + 0.03, com.crepBuf, m.cristal * 0.9 * a, 'highpass', 4500, 0.7, 0.22, out, 3.2, 0.01);
   }
+  // algo del coche que se rompe (game/danos.js): 'cristal' (una ventanilla que revienta), 'faro' (un faro o un piloto)
+  // o 'pieza' (un trozo de carrocería que rebota en el suelo); fuerza 0..1
+  rompe(t, tipo, fuerza, x, y, z) {
+    let ganancia = 1, pan = 0;
+    if (this.hayOy && x !== undefined && z !== undefined) { const e = espacial(this.oy, x, y, z, 0, 0, 90, this.e); ganancia = Math.min(1, e.gan / 0.618); pan = e.pan; }
+    if (ganancia < 0.01) return;
+    const com = this.com, r = this.rnd, f = clamp(fuerza, 0, 1);
+    if (tipo === 'pieza') {
+      // chapa o plástico contra el asfalto: un golpe hueco y el traqueteo del rebote
+      const out = this.disparo(t, 1.3 * (0.25 + 0.75 * f) * ganancia, pan);
+      this.seno(t, 0.6, 240 + 120 * r(), 120, 0.03, out);
+      this.soplo(t, com.blancoBuf, 0.5, 'bandpass', 1400 + 900 * r(), 1.1, 0.05, out);
+      for (const fm of [620, 1490, 2730]) this.seno(t, 0.07 + 0.05 * r(), fm * (0.92 + 0.16 * r()), fm, 0.06 + 0.06 * r(), out, 0.002);
+      for (let i = 1; i <= 2; i++) this.soplo(t + i * (0.06 + 0.05 * r()), com.crepBuf, 0.45 * f / i, 'bandpass', 2200 + 900 * r(), 1.6, 0.03, out, 1.8);
+      return;
+    }
+    // cristal: el estallido seco y la lluvia de trozos que tintinean al caer
+    const vidrio = tipo === 'cristal', out = this.disparo(t, (vidrio ? 1.6 : 0.95) * (0.4 + 0.6 * f) * ganancia, pan);
+    this.soplo(t, com.blancoBuf, 1.2, 'highpass', vidrio ? 2600 : 3400, 0.7, vidrio ? 0.05 : 0.03, out);
+    this.soplo(t + 0.01, com.crepBuf, 1.1, 'highpass', 5200, 0.6, vidrio ? 0.3 : 0.16, out, 3.4, 0.006);
+    const n = vidrio ? 9 : 4;
+    for (let i = 0; i < n; i++) {
+      const ti = t + 0.03 + r() * (vidrio ? 0.45 : 0.22), fm = 3800 + 4200 * r();
+      this.seno(ti, (0.05 + 0.07 * r()) * (1 - i / (n + 2)), fm, fm * 0.98, 0.012 + 0.02 * r(), out, 0.001);
+    }
+  }
 }

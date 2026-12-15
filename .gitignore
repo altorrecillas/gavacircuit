@@ -6,6 +6,8 @@ node_modules/
 
 # salidas de trabajo de las herramientas: capturas, renders de Blender, pruebas de sonido
 /tools/test/capturas/
+/tools/test/registros/
+/tools/test/registros_todas.txt
 /tools/ui_capturas/
 /tools/audio_pruebas/wav/
 /tools/blender/cache/
