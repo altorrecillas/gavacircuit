@@ -4,7 +4,7 @@ const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || lo
 // versión del juego (mayor.menor.parche: se ve en la esquina del menú y va dentro de sw.js; se cambia con
 // node tools/pwa/construye.mjs --version 0.9.1) y de su física (una vuelta guardada con otra física no se compara:
 // va en cada tiempo enviado)
-export const VERSION = '0.16.0';
+export const VERSION = '0.17.0';
 export const FISICA = 'f4';              // f4: el coche del jugador gira más y antes (GIRO, game/vehicle.js)
 
 // La ortofoto de 10 cm del mapa (1,8 GB) no viaja con este juego: en local la sirve tools/dev_server.mjs desde la

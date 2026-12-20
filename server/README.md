@@ -18,6 +18,7 @@ Servidor gratuito en **Cloudflare** (un Worker y una base de datos D1) que guard
 ```
 
 Los circuitos salen de `../src/game/data/circuitos.json` (lo genera el juego), que se empaqueta dentro del Worker. **Si cambian los circuitos hay que volver a publicar el servidor** (`npm run deploy`); en local, `npm run dev` se recarga solo.
+Para saber con qué circuitos valida el servidor ya publicado (desde fuera no se ve): `node tools/test/catalogo_publicado.mjs`, desde la carpeta del juego. Envía a cada circuito una vuelta imposible que el servidor rechaza antes de tocar la base de datos (no guarda nada ni gasta envíos) y compara su respuesta con la que darían el `circuitos.json` actual y el de una versión anterior. Y para ver cuántas vueltas buenas rechazaría el servidor con unos circuitos viejos: `CATALOGO=<circuitos viejos.json> node --import ./tools/test/three-hook.mjs tools/test/vale.mjs`.
 
 ## Coste: plan gratuito de Cloudflare
 
