@@ -47,6 +47,22 @@ ok(otro.medalla('cantintorer') === 2 && otro.conseguido('primera') && otro.d.xp 
 localStorage.removeItem('gavacircuit.perfil');
 localStorage.setItem('gavacircuit.records', JSON.stringify({ 'bobiles|rambla': { ms: Math.round(REFERENCIAS.circuitos.bobiles.rambla * 1.01) } }));
 ok(new Perfil().medalla('bobiles') === 3, 'un récord guardado antes del perfil ya cuenta para la medalla (oro)');
+// el reto del día: una vez por día, la racha crece si el anterior fue la víspera y se corta si se salta un día
+{
+  const p = new Perfil(); p.reemplazar(null);
+  const x0 = p.d.xp;
+  const a = p.retoHecho('2026-12-10'), a2 = p.retoHecho('2026-12-10'), b = p.retoHecho('2026-12-11'), c = p.retoHecho('2026-12-12');
+  ok(a && a.racha === 1 && a.xp === 40 && a2 === null && b.racha === 2 && b.xp === 60 && c.racha === 3 && c.xp === 80, 'reto del día: cuenta una vez por día y la racha crece día a día (40, 60, 80 XP)');
+  ok(p.rachaReto('2026-12-12').racha === 3 && p.rachaReto('2026-12-12').hoy && p.rachaReto('2026-12-13').racha === 3 && !p.rachaReto('2026-12-13').hoy && p.rachaReto('2026-12-14').racha === 0,
+    'la racha sigue en pie al día siguiente (falta el de hoy) y se apaga si pasa un día entero sin correr');
+  const viejo = p.retoHecho('2026-12-11'), d = p.retoHecho('2026-12-15');
+  ok(viejo === null && d.racha === 1 && d.mejor === 3 && p.d.stats.retos === 4 && p.d.stats.retoRacha === 3, 'un reto anterior al último no cuenta; tras saltarse días la racha vuelve a 1 y queda la mejor (3)');
+  ok(p.retoHecho('ayer') === null && p.retoHecho(undefined) === null && p.d.xp === x0, 'una fecha que no es un día no cuenta (y la experiencia la suma quien apunta la sesión)');
+  for (const f of ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23']) p.retoHecho(f);
+  const n = p.revisa().map((l) => l.id);
+  ok(P.XP_RETO(7) === 160 && P.XP_RETO(30) === 160 && n.includes('reto3') && n.includes('reto7'), 'desde el séptimo día seguido, 160 XP por reto; saltan los logros de tres y de siete días');
+  p.reemplazar(null);
+}
 if (process.argv.includes('logica')) { console.log(mal ? `\n${mal} fallos` : '\ntodo bien'); process.exit(mal ? 1 : 0); }
 
 // ---------------------------------------------------------------- 2) sesiones de verdad

@@ -5,7 +5,8 @@
 //   import { perfil, LOGROS, MEDALLAS } from './perfil.js';
 //   perfil.nivel()           { nivel, titulo, xp, desde, hasta, k }
 //   perfil.medalla(id)       0 sin medalla · 1 bronce · 2 plata · 3 oro · 4 platino (la mejor con cualquier coche)
-//   perfil.on('logro', fn)   también 'nivel', 'medalla', 'cambio'
+//   perfil.on('logro', fn)   también 'nivel', 'medalla', 'reto', 'cambio'
+//   perfil.rachaReto(hoy)    { racha, hoy, mejor }: días seguidos con el reto del día corrido
 import { registrar } from './extras.js';
 import { REFERENCIAS } from './data/referencias.js';
 
@@ -117,6 +118,8 @@ export const LOGROS = [
   { id: 'callejero', nombre: 'Callejero', desc: 'Recorre 10 km en Gavà abierta.', ico: 'libre', xp: 200, meta: 10, unidad: 'km', valor: (s) => s.libreMetros / 1000 },
   { id: 'recadero', nombre: 'Recadero de Gavà', desc: 'Completa diez pruebas de Gavà abierta.', ico: 'modo-punta', xp: 300, meta: 10, valor: (s) => s.librePruebas },
   { id: 'oroCalle', nombre: 'Oro en la calle', desc: 'Medalla de oro en cinco pruebas de Gavà abierta.', ico: 'medallas', xp: 500, meta: 5, valor: (s, p) => Object.values(p.libre || {}).filter((x) => (x.medalla || 0) >= 3).length },
+  { id: 'reto3', nombre: 'Tres de tres', desc: 'Corre el reto del día tres días seguidos.', ico: 'llama', xp: 200, meta: 3, unidad: 'días', valor: (s) => s.retoRacha },
+  { id: 'reto7', nombre: 'Semana redonda', desc: 'Corre el reto del día siete días seguidos.', ico: 'llama', xp: 500, meta: 7, unidad: 'días', valor: (s) => s.retoRacha },
   { id: 'ejemplar', nombre: 'Conductor ejemplar', desc: 'Conduce 3 km seguidos en Gavà abierta sin una sola infracción.', ico: 'guante', xp: 300, meta: 3, unidad: 'km', valor: (s) => s.libreRacha / 1000 },
 ];
 
@@ -130,10 +133,16 @@ export const STATS = {
   modos: 0, elimGanadas: 0, elimRondas: 0, derrapePuntos: 0, derrapeRecord: 0, comboMax: 0, radares: 0, radarMax: 0, puntaGanadas: 0,
   // Gavà abierta (game/libre.js): metros, pruebas con medalla, infracciones y la racha más larga sin ninguna (m)
   libreMetros: 0, librePruebas: 0, libreInfracciones: 0, libreRacha: 0,
+  // el reto del día: cuántos se han corrido y la racha más larga de días seguidos
+  retos: 0, retoRacha: 0,
 };
+// El reto del día engancha si se vuelve cada día: la primera vuelta válida del reto de cada día da experiencia, y más
+// cuantos más días seguidos se lleven (40, 60, 80… hasta 160 desde el séptimo).
+export const XP_RETO = (racha) => 40 + 20 * Math.min(Math.max(racha, 1) - 1, 6);
+const diaDe = (f) => Math.round(Date.parse(f + 'T00:00:00Z') / 864e5);
 // las que se guardan como máximo (no se suman)
-const MAXIMOS = new Set(['vmax', 'derrapeMax', 'derrapeRecord', 'comboMax', 'radarMax', 'libreRacha']);
-const nuevo = () => ({ v: 1, xp: 0, creado: Date.now(), stats: { ...STATS }, mejores: {}, medallas: {}, logros: {}, circuitos: {}, coches: {}, estimadas: {}, titulos: {}, pinturas: {}, modos: {}, libre: {}, titulo: null });
+const MAXIMOS = new Set(['vmax', 'derrapeMax', 'derrapeRecord', 'comboMax', 'radarMax', 'libreRacha', 'retoRacha']);
+const nuevo = () => ({ v: 1, xp: 0, creado: Date.now(), stats: { ...STATS }, mejores: {}, medallas: {}, logros: {}, circuitos: {}, coches: {}, estimadas: {}, titulos: {}, pinturas: {}, modos: {}, libre: {}, titulo: null, reto: { ultima: null, racha: 0, mejor: 0 } });
 
 export class Perfil {
   constructor() { this._d = null; this.subs = {}; this.cierres = []; }
@@ -144,6 +153,7 @@ export class Perfil {
     const n = nuevo();
     d = d && typeof d === 'object' ? { ...n, ...d, stats: { ...n.stats, ...(d.stats || {}) } } : n;
     for (const k of ['mejores', 'medallas', 'logros', 'circuitos', 'coches', 'estimadas', 'titulos', 'pinturas', 'modos', 'libre']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
+    if (!d.reto || typeof d.reto !== 'object') d.reto = { ultima: null, racha: 0, mejor: 0 };
     this._d = d;
     this._deRecords();
     return d;
@@ -220,6 +230,22 @@ export class Perfil {
     const m = medallaDe(ms, this.referencia(circuito, coche)), antes = d.medallas[circuito] || 0;
     if (m > antes) d.medallas[circuito] = m;
     return { medalla: m, antes, nueva: m > antes, mejora };
+  }
+  // ---- el reto del día
+  // corrido el reto de `fecha` ('AAAA-MM-DD', el día del servidor): cuenta una vez por día y alarga la racha si el
+  // anterior fue el de la víspera. Devuelve { racha, xp, mejor } la primera vez de cada día, y null si ya contaba.
+  retoHecho(fecha) {
+    const d = this.d, r = d.reto;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '') || (r.ultima && diaDe(fecha) <= diaDe(r.ultima))) return null;
+    r.racha = r.ultima && diaDe(fecha) - diaDe(r.ultima) === 1 ? r.racha + 1 : 1;
+    r.ultima = fecha; r.mejor = Math.max(r.mejor || 0, r.racha);
+    d.stats = this.suma({ retos: 1, retoRacha: r.racha });
+    return { racha: r.racha, xp: XP_RETO(r.racha), mejor: r.mejor };
+  }
+  // la racha en pie el día `hoy`: sigue viva si el último reto corrido fue el de hoy o el de ayer
+  rachaReto(hoy) {
+    const r = this.d.reto, dd = r.ultima && /^\d{4}-\d{2}-\d{2}$/.test(hoy || '') ? diaDe(hoy) - diaDe(r.ultima) : NaN;
+    return { racha: dd === 0 || dd === 1 ? r.racha : 0, hoy: dd === 0, mejor: r.mejor || 0 };
   }
   // pinturas que se pueden poner a cualquier coche (las ganadas)
   pinturasExtra() { const d = this.d; return PINTURAS.filter((p) => d.pinturas[p.id]); }
@@ -319,6 +345,12 @@ class Recolector {
     this.a.vueltas++;
     if (s.mode === 'contrarreloj' && s.record && ev.ms < s.record.ms) this.a.records++;
     const c = s.track.id, coche = s.spec.id;
+    // el reto del día: la primera vuelta válida del día (en modo fácil no, como en su clasificación)
+    const reto = s.o && s.o.reto;
+    if (reto && reto.fecha && !s.facil) {
+      const rr = perfil.retoHecho(reto.fecha);
+      if (rr) { this.xp.push([rr.racha > 1 ? `Reto del día · ${rr.racha} días seguidos` : 'Reto del día', rr.xp]); perfil.ganaXP(rr.xp, 'reto'); perfil.emit('reto', rr); }
+    }
     // un circuito que no está en la tabla de referencias: se estima con la trazada ideal (y se guarda)
     if (!perfil.referencia(c, coche)) { const e = estimarReferencia(s.auto, s.track); if (e) perfil.d.estimadas[c + '|' + coche] = e; }
     const m = perfil.vuelta(c, coche, ev.ms, !!s.facil);

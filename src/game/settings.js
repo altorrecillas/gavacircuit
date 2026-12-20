@@ -6,7 +6,7 @@ const DEF = {
   // conduccion: 'derrape' (tocar el freno girando cruza el coche) o 'agarre' (solo derrapa con el freno de mano)
   musicaCarrera: 0.6,          // cuánto suena la música durante la carrera, respecto a la del menú (0 = sin música en carrera)
   unidades: 'kmh', conduccion: 'derrape', sensibilidad: 1, fov: 0, vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
-  fantasmaPropio: true, fantasmaMundial: true, minimapa: true, minimapaGiro: false, ayudaTrazada: true, flechasCurva: true,
+  fantasmaPropio: true, fantasmaMundial: true, fantasmaRival: true, minimapa: true, minimapaGiro: false, ayudaTrazada: true, flechasCurva: true,
   facil: false,             // modo fácil: farolas y árboles no paran el coche (game/vehicle.js); sus tiempos van aparte
   rivales: 5, dificultad: 1, vueltas: 3, hora: 'tarde', desenfoque: true, resplandor: true,
   clima: 'despejado',       // el tiempo de las carreras (game/clima.js): 'despejado' | 'lluvia' | 'azar'

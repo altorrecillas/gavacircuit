@@ -9,12 +9,12 @@
    "descripcion": "La vuelta rápida: la calle de Sant Lluís, Joan Carles I, la avenida de l'Eramprunyà de punta a punta y la rotonda de la plaza de Catalunya.",
    "dificultad": 1,
    "cerrado": true,
-   "longitud": 2004,
+   "longitud": 2016,
    "vueltas": 4,
    "desnivel": 35,
    "controles": [
     {
-     "x": -1651.53,
+     "x": -1651.52,
      "z": -1745.92,
      "dx": -0.94,
      "dz": 0.34,
@@ -22,64 +22,64 @@
      "sector": false
     },
     {
-     "x": -1866.58,
-     "z": -1667.51,
+     "x": -1866.47,
+     "z": -1667.52,
      "dx": -0.94,
      "dz": 0.34,
-     "ancho": 15.25,
+     "ancho": 15.3,
      "sector": false
     },
     {
-     "x": -2051.13,
-     "z": -1766.44,
+     "x": -2050.67,
+     "z": -1766.26,
      "dx": -0.88,
      "dz": -0.47,
      "ancho": 12.55,
      "sector": false
     },
     {
-     "x": -2120.13,
-     "z": -1878.26,
+     "x": -2120.6,
+     "z": -1877.91,
      "dx": 0.8,
      "dz": -0.6,
      "ancho": 17.5,
      "sector": true
     },
     {
-     "x": -1958.35,
-     "z": -2000.16,
+     "x": -1958.9,
+     "z": -1999.76,
      "dx": 0.8,
      "dz": -0.6,
      "ancho": 16,
      "sector": false
     },
     {
-     "x": -1746.01,
-     "z": -2017.27,
+     "x": -1746.74,
+     "z": -2017.51,
      "dx": 0.96,
      "dz": 0.29,
      "ancho": 11.25,
      "sector": false
     },
     {
-     "x": -1524.46,
-     "z": -1951.38,
+     "x": -1524.18,
+     "z": -1951.29,
      "dx": 0.87,
      "dz": 0.49,
-     "ancho": 13.55,
+     "ancho": 13.5,
      "sector": true
     },
     {
-     "x": -1290.97,
-     "z": -1937.73,
-     "dx": 0.5,
-     "dz": 0.87,
+     "x": -1290.68,
+     "z": -1937.65,
+     "dx": 0.47,
+     "dz": 0.88,
      "ancho": 14.1,
      "sector": false
     },
     {
-     "x": -1432.1,
-     "z": -1825.82,
+     "x": -1432.19,
+     "z": -1825.79,
      "dx": -0.93,
      "dz": 0.36,
      "ancho": 12.25,
@@ -95,76 +95,76 @@
    "descripcion": "Dos barrios en una vuelta: la calle de la Riera de Sant Llorenç a fondo hasta las calles de los ríos de Can Tries, la bajada por la calle de Can Tries y la vuelta por la rambla de Pompeu Fabra.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 2474,
+   "longitud": 2495,
    "vueltas": 3,
    "desnivel": 33,
    "controles": [
     {
-     "x": -1549.35,
-     "z": -2253.13,
+     "x": -1549.34,
+     "z": -2253.18,
      "dx": -0.98,
      "dz": -0.18,
-     "ancho": 12.35,
+     "ancho": 12.45,
      "sector": false
     },
     {
-     "x": -1794.28,
-     "z": -2293.45,
-     "dx": -1,
-     "dz": -0.04,
-     "ancho": 9,
+     "x": -1794.42,
+     "z": -2295.15,
+     "dx": -0.99,
+     "dz": -0.17,
+     "ancho": 11.3,
      "sector": false
     },
     {
-     "x": -1968.43,
-     "z": -2323.72,
+     "x": -1967.79,
+     "z": -2323.6,
      "dx": -0.98,
      "dz": -0.2,
-     "ancho": 13.4,
+     "ancho": 13.35,
      "sector": false
     },
     {
-     "x": -2173.39,
-     "z": -2432.41,
+     "x": -2172.9,
+     "z": -2432.08,
      "dx": -0.81,
      "dz": -0.58,
-     "ancho": 13.5,
+     "ancho": 13.55,
      "sector": false
     },
     {
-     "x": -2365.99,
-     "z": -2434.59,
-     "dx": -0.77,
-     "dz": 0.63,
-     "ancho": 11.5,
+     "x": -2365.55,
+     "z": -2434.84,
+     "dx": -0.8,
+     "dz": 0.59,
+     "ancho": 12,
      "sector": true
     },
     {
-     "x": -2204.17,
-     "z": -2368.73,
-     "dx": 0.9,
-     "dz": 0.43,
-     "ancho": 13.25,
+     "x": -2204.53,
+     "z": -2368.94,
+     "dx": 0.91,
+     "dz": 0.42,
+     "ancho": 13.7,
      "sector": false
     },
     {
-     "x": -2051.04,
-     "z": -2229.04,
+     "x": -2051.32,
+     "z": -2229.32,
      "dx": 0.7,
      "dz": 0.72,
      "ancho": 13,
      "sector": false
     },
     {
-     "x": -1872.41,
-     "z": -2179.77,
+     "x": -1872.43,
+     "z": -2179.47,
      "dx": 0.31,
      "dz": -0.95,
-     "ancho": 15.1,
+     "ancho": 15.25,
      "sector": true
     },
     {
-     "x": -1689.58,
+     "x": -1689.81,
      "z": -2171.69,
      "dx": 1,
      "dz": 0,
@@ -172,19 +172,19 @@
      "sector": false
     },
     {
-     "x": -1517.99,
-     "z": -2144.81,
+     "x": -1518.08,
+     "z": -2144.96,
      "dx": 0.91,
      "dz": 0.41,
-     "ancho": 15.15,
+     "ancho": 15.2,
      "sector": false
     },
     {
-     "x": -1337.45,
-     "z": -2190.89,
-     "dx": 0.34,
-     "dz": -0.94,
-     "ancho": 9.25,
+     "x": -1337.63,
+     "z": -2190.87,
+     "dx": 0.49,
+     "dz": -0.87,
+     "ancho": 9.5,
      "sector": false
     }
    ]
@@ -197,80 +197,80 @@
    "descripcion": "La avenida de les Bòbiles, la calle de Sant Lluís cruzando Joan Carles I, la avenida Diagonal y la vuelta por la calle de Sant Pere.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 1958,
+   "longitud": 1971,
    "vueltas": 3,
    "desnivel": 28,
    "controles": [
     {
      "x": -2007.19,
-     "z": -1410.4,
+     "z": -1410.39,
      "dx": -0.84,
      "dz": -0.55,
      "ancho": 17,
      "sector": false
     },
     {
-     "x": -2187.88,
-     "z": -1529.18,
-     "dx": -0.75,
-     "dz": -0.66,
-     "ancho": 13.25,
+     "x": -2187.89,
+     "z": -1528.98,
+     "dx": -0.8,
+     "dz": -0.61,
+     "ancho": 12.75,
      "sector": false
     },
     {
-     "x": -2027.78,
-     "z": -1608.77,
+     "x": -2027.89,
+     "z": -1608.7,
      "dx": 0.94,
      "dz": -0.34,
-     "ancho": 15.35,
+     "ancho": 15.3,
      "sector": false
     },
     {
-     "x": -1809.01,
-     "z": -1687.9,
+     "x": -1809.2,
+     "z": -1687.81,
      "dx": 0.94,
      "dz": -0.34,
-     "ancho": 16.15,
+     "ancho": 16.1,
      "sector": true
     },
     {
-     "x": -1652.79,
-     "z": -1624.5,
+     "x": -1652.89,
+     "z": -1624.76,
      "dx": 0.35,
      "dz": 0.94,
-     "ancho": 13.15,
+     "ancho": 13,
      "sector": false
     },
     {
-     "x": -1534.84,
-     "z": -1467.14,
+     "x": -1534.69,
+     "z": -1467.02,
      "dx": 0.84,
      "dz": 0.54,
-     "ancho": 12.6,
+     "ancho": 12.65,
      "sector": false
     },
     {
-     "x": -1449.63,
-     "z": -1343.8,
+     "x": -1449.76,
+     "z": -1343.84,
      "dx": -0.96,
      "dz": 0.27,
-     "ancho": 14.9,
+     "ancho": 15.05,
      "sector": true
     },
     {
-     "x": -1655.84,
-     "z": -1280.46,
+     "x": -1655.89,
+     "z": -1280.43,
      "dx": -0.88,
      "dz": 0.47,
      "ancho": 17.85,
      "sector": false
     },
     {
-     "x": -1823.91,
-     "z": -1303.25,
-     "dx": -0.99,
-     "dz": -0.12,
-     "ancho": 11.3,
+     "x": -1823.92,
+     "z": -1303.15,
+     "dx": -1,
+     "dz": -0.02,
+     "ancho": 12.6,
      "sector": false
     }
    ]
@@ -283,88 +283,88 @@
    "descripcion": "Dos avenidas y dos barrios: Joan Carles I, las calles de Lluís Borrassà, Joan Maragall y Àngela Roca, y la carretera de Santa Creu de Calafell.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 2192,
+   "longitud": 2206,
    "vueltas": 3,
    "desnivel": 19,
    "controles": [
     {
-     "x": -1617.76,
-     "z": -1102.32,
-     "dx": -0.65,
-     "dz": -0.76,
-     "ancho": 13.35,
+     "x": -1618.14,
+     "z": -1102.44,
+     "dx": -0.67,
+     "dz": -0.74,
+     "ancho": 13.75,
      "sector": false
     },
     {
-     "x": -1671.77,
-     "z": -1271.67,
-     "dx": 0.92,
-     "dz": -0.4,
-     "ancho": 16.15,
+     "x": -1671.31,
+     "z": -1272.1,
+     "dx": 0.88,
+     "dz": -0.48,
+     "ancho": 16.95,
      "sector": false
     },
     {
-     "x": -1476.39,
-     "z": -1193.45,
+     "x": -1475.82,
+     "z": -1192.99,
      "dx": 0.9,
      "dz": 0.43,
+     "ancho": 12.25,
+     "sector": false
+    },
+    {
+     "x": -1287.4,
+     "z": -1225.98,
+     "dx": 1,
+     "dz": -0.09,
+     "ancho": 10.15,
+     "sector": true
+    },
+    {
+     "x": -1146.55,
+     "z": -1199.46,
+     "dx": 0.36,
+     "dz": 0.93,
+     "ancho": 11.3,
+     "sector": false
+    },
+    {
+     "x": -939.52,
+     "z": -1172.6,
+     "dx": 0.82,
+     "dz": 0.58,
      "ancho": 12.5,
      "sector": false
     },
     {
-     "x": -1286.9,
-     "z": -1228.47,
-     "dx": 0.93,
-     "dz": -0.36,
-     "ancho": 9.05,
-     "sector": true
-    },
-    {
-     "x": -1146.4,
-     "z": -1198.42,
-     "dx": 0.39,
-     "dz": 0.92,
-     "ancho": 11.5,
-     "sector": false
-    },
-    {
-     "x": -938.7,
-     "z": -1171.9,
-     "dx": 0.79,
-     "dz": 0.62,
-     "ancho": 13,
-     "sector": false
-    },
-    {
-     "x": -932.28,
-     "z": -1034.29,
+     "x": -931.56,
+     "z": -1035.22,
      "dx": -0.6,
      "dz": 0.8,
      "ancho": 16.25,
      "sector": false
     },
     {
-     "x": -1080.53,
-     "z": -887.67,
-     "dx": -0.66,
-     "dz": 0.75,
-     "ancho": 9.8,
+     "x": -1080.54,
+     "z": -886.57,
+     "dx": -0.62,
+     "dz": 0.79,
+     "ancho": 12.4,
      "sector": true
     },
     {
-     "x": -1279.64,
-     "z": -840.84,
-     "dx": -0.94,
-     "dz": -0.33,
-     "ancho": 9,
+     "x": -1279.13,
+     "z": -840.94,
+     "dx": -0.95,
+     "dz": -0.32,
+     "ancho": 9.65,
      "sector": false
     },
     {
-     "x": -1481.09,
-     "z": -950.21,
-     "dx": -0.68,
+     "x": -1481.2,
+     "z": -950.2,
+     "dx": -0.67,
      "dz": -0.74,
-     "ancho": 13.1,
+     "ancho": 13.2,
      "sector": false
     }
    ]
@@ -377,7 +377,7 @@
    "descripcion": "La recta de la avenida de Europa a toda velocidad y la vuelta entre pinos por la calle de los Tellinaires.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 2548,
+   "longitud": 2560,
    "vueltas": 3,
    "desnivel": 4,
    "controles": [
@@ -390,91 +390,91 @@
      "sector": false
     },
     {
-     "x": 610.72,
-     "z": 2412.11,
+     "x": 610.66,
+     "z": 2412.14,
      "dx": 0.99,
      "dz": -0.13,
-     "ancho": 16.35,
+     "ancho": 16.4,
      "sector": false
     },
     {
-     "x": 812.85,
-     "z": 2387,
+     "x": 812.71,
+     "z": 2387.02,
      "dx": 0.99,
      "dz": -0.11,
      "ancho": 16.5,
      "sector": false
     },
     {
-     "x": 986.06,
-     "z": 2441.54,
+     "x": 985.93,
+     "z": 2441.31,
      "dx": -0.02,
      "dz": 1,
-     "ancho": 9.8,
+     "ancho": 9.9,
      "sector": false
     },
     {
-     "x": 951.69,
-     "z": 2602.81,
-     "dx": -0.98,
-     "dz": 0.19,
-     "ancho": 11.25,
+     "x": 951.93,
+     "z": 2602.68,
+     "dx": -0.99,
+     "dz": 0.17,
+     "ancho": 11.4,
      "sector": true
     },
     {
-     "x": 716.45,
-     "z": 2589.67,
+     "x": 716.8,
+     "z": 2589.71,
      "dx": -0.99,
      "dz": -0.11,
-     "ancho": 11.35,
+     "ancho": 11.3,
      "sector": false
     },
     {
-     "x": 526.94,
-     "z": 2624.89,
+     "x": 527.33,
+     "z": 2624.77,
      "dx": -0.97,
      "dz": 0.23,
      "ancho": 12.5,
      "sector": false
     },
     {
-     "x": 339.09,
-     "z": 2660.44,
+     "x": 339.55,
+     "z": 2660.28,
      "dx": -0.99,
      "dz": 0.17,
-     "ancho": 12.3,
+     "ancho": 12.5,
      "sector": false
     },
     {
-     "x": 124.63,
-     "z": 2691.03,
+     "x": 125.2,
+     "z": 2691,
      "dx": -1,
      "dz": 0.09,
      "ancho": 16.75,
      "sector": true
     },
     {
-     "x": -56.03,
-     "z": 2660.4,
+     "x": -55.89,
+     "z": 2661.04,
      "dx": -0.08,
      "dz": -1,
-     "ancho": 12,
+     "ancho": 11.75,
      "sector": false
     },
     {
-     "x": 93.06,
-     "z": 2577.42,
+     "x": 92.35,
+     "z": 2577.34,
      "dx": 0.99,
      "dz": 0.12,
-     "ancho": 13.6,
+     "ancho": 13.55,
      "sector": false
     },
     {
-     "x": 200.05,
-     "z": 2489.74,
-     "dx": -0.01,
+     "x": 200.12,
+     "z": 2489.68,
+     "dx": -0.04,
      "dz": -1,
-     "ancho": 12.95,
+     "ancho": 12.85,
      "sector": false
     }
    ]
@@ -487,176 +487,176 @@
    "descripcion": "La vuelta entera a Gavà por sus avenidas: Joan Carles I de punta a punta, la avenida de l'Eramprunyà, la rambla de Pompeu Fabra, la riera hasta la Barceloneta y la carretera de Santa Creu de Calafell.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 4716,
+   "longitud": 4721,
    "vueltas": 2,
    "desnivel": 51,
    "controles": [
     {
-     "x": -1617,
-     "z": -1101.24,
-     "dx": -0.65,
-     "dz": -0.76,
+     "x": -1617.23,
+     "z": -1101.45,
+     "dx": -0.67,
+     "dz": -0.74,
      "ancho": 13.75,
      "sector": false
     },
     {
-     "x": -1747.87,
-     "z": -1245.32,
-     "dx": -1,
-     "dz": -0.03,
-     "ancho": 10,
+     "x": -1746.3,
+     "z": -1248.15,
+     "dx": -0.99,
+     "dz": -0.15,
+     "ancho": 13.6,
      "sector": false
     },
     {
-     "x": -1888.41,
-     "z": -1455.28,
-     "dx": -0.33,
+     "x": -1888.22,
+     "z": -1454.5,
+     "dx": -0.35,
      "dz": -0.94,
-     "ancho": 12.5,
+     "ancho": 12.45,
      "sector": false
     },
     {
-     "x": -1945.27,
-     "z": -1653.73,
-     "dx": -0.57,
-     "dz": -0.82,
-     "ancho": 9.4,
+     "x": -1944.92,
+     "z": -1652.68,
+     "dx": -0.72,
+     "dz": -0.7,
+     "ancho": 10.9,
      "sector": false
     },
     {
-     "x": -2113.54,
-     "z": -1796.08,
-     "dx": -0.91,
-     "dz": -0.42,
-     "ancho": 12.3,
+     "x": -2114.56,
+     "z": -1796.55,
+     "dx": -0.92,
+     "dz": -0.4,
+     "ancho": 11.7,
      "sector": false
     },
     {
-     "x": -2024.98,
-     "z": -1949.42,
+     "x": -2024.16,
+     "z": -1950.12,
      "dx": 0.8,
-     "dz": -0.59,
-     "ancho": 17.85,
+     "dz": -0.6,
+     "ancho": 17.95,
      "sector": false
     },
     {
-     "x": -1883.53,
-     "z": -2074.26,
-     "dx": -0.1,
-     "dz": -1,
-     "ancho": 14.05,
+     "x": -1883.83,
+     "z": -2075.29,
+     "dx": -0.11,
+     "dz": -0.99,
+     "ancho": 14.25,
      "sector": false
     },
     {
-     "x": -1689.82,
-     "z": -2171.69,
+     "x": -1688.84,
+     "z": -2171.66,
      "dx": 1,
      "dz": 0,
-     "ancho": 15.55,
+     "ancho": 15.5,
      "sector": true
     },
     {
-     "x": -1511.86,
-     "z": -2141.89,
+     "x": -1511.11,
+     "z": -2141.46,
      "dx": 0.91,
      "dz": 0.41,
-     "ancho": 15.35,
+     "ancho": 15.25,
      "sector": false
     },
     {
-     "x": -1293.1,
-     "z": -2090.86,
+     "x": -1292.3,
+     "z": -2090.69,
      "dx": 0.98,
      "dz": 0.2,
-     "ancho": 15.1,
+     "ancho": 15.15,
      "sector": false
     },
     {
-     "x": -1099.44,
-     "z": -1919.95,
-     "dx": 0.48,
-     "dz": 0.88,
-     "ancho": 10,
+     "x": -1099.19,
+     "z": -1919.29,
+     "dx": 0.46,
+     "dz": 0.89,
+     "ancho": 9.75,
      "sector": false
     },
     {
-     "x": -934.64,
-     "z": -1846.33,
-     "dx": 0.57,
-     "dz": 0.82,
-     "ancho": 11.35,
+     "x": -933.96,
+     "z": -1846.02,
+     "dx": 0.5,
+     "dz": 0.87,
+     "ancho": 11.3,
      "sector": false
     },
     {
-     "x": -823.17,
-     "z": -1699.77,
+     "x": -823.21,
+     "z": -1699.88,
      "dx": 0.72,
      "dz": 0.69,
-     "ancho": 13.1,
+     "ancho": 13,
      "sector": false
     },
     {
-     "x": -582,
-     "z": -1658.38,
+     "x": -582.18,
+     "z": -1658.37,
      "dx": 1,
      "dz": -0.06,
      "ancho": 11.5,
      "sector": false
     },
     {
-     "x": -518.9,
-     "z": -1566.01,
+     "x": -518.34,
+     "z": -1566.9,
      "dx": -0.6,
      "dz": 0.8,
      "ancho": 13,
      "sector": true
     },
     {
-     "x": -645.2,
-     "z": -1403.07,
-     "dx": -0.68,
+     "x": -645.18,
+     "z": -1402.41,
+     "dx": -0.69,
      "dz": 0.73,
-     "ancho": 9,
+     "ancho": 9.5,
      "sector": false
     },
     {
-     "x": -781.98,
-     "z": -1228.76,
+     "x": -781.49,
+     "z": -1229.36,
      "dx": -0.62,
      "dz": 0.79,
-     "ancho": 18.1,
+     "ancho": 18,
      "sector": false
     },
     {
-     "x": -931.37,
-     "z": -1035.63,
+     "x": -930.65,
+     "z": -1036.5,
      "dx": -0.6,
      "dz": 0.8,
-     "ancho": 16.5,
+     "ancho": 16.25,
      "sector": false
     },
     {
-     "x": -1079.38,
-     "z": -888.75,
-     "dx": -0.66,
-     "dz": 0.75,
-     "ancho": 10.25,
+     "x": -1079.54,
+     "z": -887.73,
+     "dx": -0.62,
+     "dz": 0.78,
+     "ancho": 12.7,
      "sector": false
     },
     {
-     "x": -1288.99,
-     "z": -844.51,
-     "dx": -0.95,
-     "dz": -0.3,
-     "ancho": 9,
+     "x": -1288.68,
+     "z": -844.44,
+     "dx": -0.94,
+     "dz": -0.34,
+     "ancho": 9.75,
      "sector": false
     },
     {
-     "x": -1447.1,
-     "z": -920.01,
+     "x": -1447.11,
+     "z": -920.1,
      "dx": -0.76,
      "dz": -0.65,
-     "ancho": 12.5,
+     "ancho": 12.55,
      "sector": false
     }
    ]
@@ -669,68 +669,68 @@
    "descripcion": "La calle del Centre, la rambla de Maria Casas entre plátanos, la riera hasta la Barceloneta y la vuelta por la carretera, las calles de les Moreres y Artur Costa y la plaza de la Iglesia.",
    "dificultad": 3,
    "cerrado": true,
-   "longitud": 2492,
+   "longitud": 2507,
    "vueltas": 3,
    "desnivel": 13,
    "controles": [
     {
-     "x": -1040.78,
-     "z": -1318.16,
+     "x": -1041.04,
+     "z": -1318.24,
      "dx": -1,
-     "dz": 0.01,
-     "ancho": 14.3,
+     "dz": 0.04,
+     "ancho": 14.35,
      "sector": false
     },
     {
-     "x": -1211.37,
-     "z": -1353.6,
+     "x": -1211.47,
+     "z": -1354.64,
      "dx": -0.35,
      "dz": -0.94,
-     "ancho": 13.9,
+     "ancho": 14.5,
      "sector": false
     },
     {
-     "x": -1179.56,
-     "z": -1534.08,
+     "x": -1178.7,
+     "z": -1534.27,
      "dx": 0.95,
      "dz": -0.32,
-     "ancho": 11.25,
+     "ancho": 11.1,
      "sector": false
     },
     {
-     "x": -975,
-     "z": -1601.61,
+     "x": -974.29,
+     "z": -1601.85,
      "dx": 0.95,
      "dz": -0.32,
      "ancho": 11.4,
      "sector": false
     },
     {
-     "x": -1008.67,
-     "z": -1746.41,
+     "x": -1008.74,
+     "z": -1746.53,
      "dx": -0.48,
      "dz": -0.88,
-     "ancho": 12.75,
+     "ancho": 12.8,
      "sector": true
     },
     {
-     "x": -935.52,
-     "z": -1833.33,
-     "dx": 0.56,
-     "dz": 0.83,
-     "ancho": 9.95,
+     "x": -935.7,
+     "z": -1833.35,
+     "dx": 0.54,
+     "dz": 0.84,
+     "ancho": 10.1,
      "sector": false
     },
     {
-     "x": -794.04,
-     "z": -1659.9,
+     "x": -794.26,
+     "z": -1660.11,
      "dx": 0.75,
      "dz": 0.66,
-     "ancho": 13.25,
+     "ancho": 13.45,
      "sector": false
     },
     {
-     "x": -576.86,
+     "x": -576.71,
      "z": -1650.37,
      "dx": 1,
      "dz": -0.04,
@@ -746,18 +746,18 @@
      "sector": false
     },
     {
-     "x": -668.22,
-     "z": -1378.8,
-     "dx": -0.7,
-     "dz": 0.72,
-     "ancho": 9,
+     "x": -666.17,
+     "z": -1378.59,
+     "dx": -0.63,
+     "dz": 0.78,
+     "ancho": 14,
      "sector": false
     },
     {
-     "x": -846.74,
-     "z": -1343.79,
+     "x": -846.84,
+     "z": -1343.69,
      "dx": -0.72,
-     "dz": 0.69,
+     "dz": 0.7,
      "ancho": 11.2,
      "sector": false
     }
@@ -771,85 +771,85 @@
    "descripcion": "La vuelta de montaña: se sube por la carretera de Begues, se baja por el camino de Ca n'Espinós y se cierra por Joan Carles I.",
    "dificultad": 3,
    "cerrado": true,
-   "longitud": 3902,
+   "longitud": 3926,
    "vueltas": 2,
-   "desnivel": 116,
+   "desnivel": 117,
    "controles": [
     {
-     "x": -2700.04,
-     "z": -1779.09,
+     "x": -2699.92,
+     "z": -1779.08,
      "dx": -1,
      "dz": -0.08,
      "ancho": 12.4,
      "sector": false
     },
     {
-     "x": -2811.8,
-     "z": -1925.22,
+     "x": -2811.71,
+     "z": -1925.12,
      "dx": -0.41,
      "dz": -0.91,
      "ancho": 11.29,
      "sector": false
     },
     {
-     "x": -2989.52,
-     "z": -1933.56,
+     "x": -2989.37,
+     "z": -1933.64,
      "dx": -0.99,
-     "dz": 0.14,
-     "ancho": 10.6,
+     "dz": 0.16,
+     "ancho": 10.8,
      "sector": false
     },
     {
-     "x": -3214.31,
-     "z": -2006.94,
+     "x": -3214.14,
+     "z": -2006.91,
      "dx": -0.96,
      "dz": -0.26,
      "ancho": 12.15,
      "sector": false
     },
     {
-     "x": -3375.99,
-     "z": -2057.36,
+     "x": -3375.82,
+     "z": -2057.32,
      "dx": -0.96,
      "dz": -0.29,
      "ancho": 12.6,
      "sector": false
     },
     {
-     "x": -3433.27,
-     "z": -1971.95,
+     "x": -3433.46,
+     "z": -1972,
      "dx": 0.97,
      "dz": 0.26,
-     "ancho": 10,
+     "ancho": 10.05,
      "sector": false
     },
     {
-     "x": -3304.63,
-     "z": -1869.14,
+     "x": -3304.79,
+     "z": -1869.29,
      "dx": 0.69,
      "dz": 0.72,
      "ancho": 13.85,
      "sector": true
     },
     {
-     "x": -3237.33,
-     "z": -1668.72,
-     "dx": 0.43,
-     "dz": 0.91,
-     "ancho": 12.3,
-     "sector": false
-    },
-    {
-     "x": -3144.6,
-     "z": -1609.05,
-     "dx": 0.5,
+     "x": -3237.28,
+     "z": -1669,
+     "dx": 0.49,
      "dz": 0.87,
-     "ancho": 11.6,
+     "ancho": 13.2,
      "sector": false
     },
     {
-     "x": -2958.68,
-     "z": -1582.5,
+     "x": -3144.26,
+     "z": -1609.47,
+     "dx": 0.49,
+     "dz": 0.87,
+     "ancho": 11.4,
+     "sector": false
+    },
+    {
+     "x": -2958.66,
+     "z": -1582.51,
      "dx": 0.96,
      "dz": -0.29,
      "ancho": 11.7,
@@ -857,14 +857,14 @@
     },
     {
      "x": -2744.25,
-     "z": -1577.73,
+     "z": -1577.7,
      "dx": 0.96,
      "dz": 0.29,
-     "ancho": 11.95,
+     "ancho": 12,
      "sector": false
     },
     {
-     "x": -2542.14,
+     "x": -2542.15,
      "z": -1554.37,
      "dx": 0.99,
      "dz": -0.15,
@@ -872,48 +872,48 @@
      "sector": false
     },
     {
-     "x": -2318.82,
-     "z": -1539.03,
+     "x": -2318.85,
+     "z": -1539.11,
      "dx": 1,
      "dz": 0.07,
-     "ancho": 12.4,
+     "ancho": 12.25,
      "sector": true
     },
     {
-     "x": -2138.48,
-     "z": -1568.4,
+     "x": -2138.52,
+     "z": -1568.38,
      "dx": 0.94,
      "dz": -0.34,
      "ancho": 14.2,
      "sector": false
     },
     {
-     "x": -1970.87,
-     "z": -1677.39,
+     "x": -1970.8,
+     "z": -1677.36,
      "dx": -0.51,
      "dz": -0.86,
-     "ancho": 10.6,
+     "ancho": 10.65,
      "sector": false
     },
     {
-     "x": -2112.88,
-     "z": -1782.56,
-     "dx": -0.92,
-     "dz": -0.4,
-     "ancho": 10.6,
+     "x": -2112.76,
+     "z": -1782.65,
+     "dx": -0.91,
+     "dz": -0.42,
+     "ancho": 11,
      "sector": false
     },
     {
      "x": -2317.88,
-     "z": -1736.18,
+     "z": -1736.28,
      "dx": -0.59,
      "dz": 0.81,
-     "ancho": 12.6,
+     "ancho": 12.7,
      "sector": false
     },
     {
-     "x": -2468.86,
-     "z": -1722.64,
+     "x": -2468.77,
+     "z": -1722.59,
      "dx": -0.82,
      "dz": -0.57,
      "ancho": 12.12,
@@ -929,117 +929,117 @@
    "descripcion": "El tramo de velocidad: sale de la ciudad por la avenida de Bertran i Güell, cruza la autopista y enfila los tres kilómetros de la avenida del Mar, recta entre campos, hasta Gavà Mar. Las rotondas son los únicos frenos.",
    "dificultad": 2,
    "cerrado": false,
-   "longitud": 3545,
+   "longitud": 3546,
    "vueltas": 1,
    "desnivel": 8,
    "controles": [
     {
-     "x": -657.23,
-     "z": -874.39,
+     "x": -657.24,
+     "z": -874.4,
      "dx": 0.52,
      "dz": 0.85,
      "ancho": 17.65,
      "sector": false
     },
     {
-     "x": -533.39,
-     "z": -667.95,
+     "x": -533.43,
+     "z": -668.01,
      "dx": 0.5,
      "dz": 0.86,
      "ancho": 17.75,
      "sector": false
     },
     {
-     "x": -444.95,
-     "z": -512.12,
-     "dx": 0.38,
-     "dz": 0.93,
-     "ancho": 15.7,
+     "x": -444.58,
+     "z": -512.32,
+     "dx": 0.39,
+     "dz": 0.92,
+     "ancho": 16.4,
      "sector": false
     },
     {
-     "x": -318.14,
-     "z": -289.66,
+     "x": -318.1,
+     "z": -289.85,
      "dx": 0.43,
      "dz": 0.9,
      "ancho": 13.4,
      "sector": false
     },
     {
-     "x": -231.61,
-     "z": -83,
+     "x": -231.68,
+     "z": -83.19,
      "dx": 0.35,
      "dz": 0.94,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": -164.02,
-     "z": 123.02,
+     "x": -164.16,
+     "z": 122.8,
      "dx": 0.25,
      "dz": 0.97,
-     "ancho": 13.05,
+     "ancho": 13.1,
      "sector": true
     },
     {
-     "x": -114.12,
-     "z": 292.41,
+     "x": -114.2,
+     "z": 292.13,
      "dx": 0.28,
      "dz": 0.96,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": -41.27,
-     "z": 539.31,
+     "x": -41.37,
+     "z": 538.98,
      "dx": 0.29,
      "dz": 0.96,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": 20.84,
-     "z": 748.57,
+     "x": 20.71,
+     "z": 748.21,
      "dx": 0.28,
      "dz": 0.96,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": 78.94,
-     "z": 944.49,
-     "dx": 0.29,
-     "dz": 0.96,
-     "ancho": 13.5,
-     "sector": false
-    },
-    {
-     "x": 137.15,
-     "z": 1140.37,
+     "x": 78.82,
+     "z": 944.08,
      "dx": 0.28,
      "dz": 0.96,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": 193.26,
-     "z": 1402.19,
+     "x": 137.02,
+     "z": 1139.92,
+     "dx": 0.28,
+     "dz": 0.96,
+     "ancho": 13.5,
+     "sector": false
+    },
+    {
+     "x": 193.23,
+     "z": 1401.64,
      "dx": 0.1,
      "dz": 1,
      "ancho": 13.5,
      "sector": true
     },
     {
-     "x": 199.76,
-     "z": 1606.72,
+     "x": 199.78,
+     "z": 1606.11,
      "dx": -0.01,
      "dz": 1,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": 198.56,
-     "z": 1796.21,
+     "x": 198.58,
+     "z": 1795.57,
      "dx": -0.01,
      "dz": 1,
      "ancho": 13.5,
@@ -1047,7 +1047,7 @@
     },
     {
      "x": 197.26,
-     "z": 2030.66,
+     "z": 2029.96,
      "dx": -0.01,
      "dz": 1,
      "ancho": 13.5,
@@ -1055,18 +1055,18 @@
     },
     {
      "x": 196.38,
-     "z": 2242.65,
+     "z": 2242.73,
      "dx": 0,
      "dz": 1,
      "ancho": 14.75,
      "sector": false
     },
     {
-     "x": 189.74,
-     "z": 2484.3,
-     "dx": 0.02,
+     "x": 189.84,
+     "z": 2484.34,
+     "dx": -0.01,
      "dz": 1,
-     "ancho": 11.35,
+     "ancho": 11.75,
      "sector": false
     }
    ]
@@ -1079,7 +1079,7 @@
    "descripcion": "Tramo cuesta arriba: sale de la ciudad a fondo por la calle de l'Argila, rodea la rotonda y trepa por la carretera de Begues, camino de Bruguers, entre curvas enlazadas, quitamiedos y nada de margen.",
    "dificultad": 3,
    "cerrado": false,
-   "longitud": 2089,
+   "longitud": 2098,
    "vueltas": 1,
    "desnivel": 116,
    "controles": [
@@ -1092,11 +1092,11 @@
      "sector": false
     },
     {
-     "x": -2287.34,
-     "z": -1380.64,
-     "dx": 0.12,
-     "dz": -0.99,
-     "ancho": 9.64,
+     "x": -2286.92,
+     "z": -1380.59,
+     "dx": 0.04,
+     "dz": -1,
+     "ancho": 10.39,
      "sector": false
     },
     {
@@ -1108,11 +1108,11 @@
      "sector": false
     },
     {
-     "x": -2168.13,
-     "z": -1814.37,
-     "dx": 0,
+     "x": -2166.82,
+     "z": -1814.33,
+     "dx": 0.06,
      "dz": -1,
-     "ancho": 11.6,
+     "ancho": 12.6,
      "sector": true
     },
     {
@@ -1173,128 +1173,128 @@
    "descripcion": "Por las carreteras del sur: baja a fondo por la carretera de Santa Creu de Calafell hasta la rotonda de los Joncs, sube por la carretera d'Enllaç y la avenida del Vuit de Març, ancha y recta, y acaba por la avenida de Joan Carles I, la de les Bòbiles y la cuesta de la calle de l'Argila, en la plaza dels Forns.",
    "dificultad": 1,
    "cerrado": false,
-   "longitud": 3109,
+   "longitud": 3117,
    "vueltas": 1,
    "desnivel": 53,
    "controles": [
     {
-     "x": -556.44,
-     "z": -1518.11,
+     "x": -556.46,
+     "z": -1518.09,
      "dx": -0.62,
      "dz": 0.79,
      "ancho": 13,
      "sector": false
     },
     {
-     "x": -707.69,
-     "z": -1324.54,
+     "x": -708.01,
+     "z": -1324.12,
      "dx": -0.61,
      "dz": 0.79,
-     "ancho": 16.6,
+     "ancho": 16.55,
      "sector": false
     },
     {
-     "x": -824.05,
-     "z": -1167.56,
-     "dx": -0.49,
-     "dz": 0.87,
-     "ancho": 11.45,
+     "x": -824.21,
+     "z": -1166.98,
+     "dx": -0.44,
+     "dz": 0.9,
+     "ancho": 11.9,
      "sector": false
     },
     {
-     "x": -969.98,
-     "z": -985.78,
+     "x": -970.23,
+     "z": -985.45,
      "dx": -0.62,
      "dz": 0.79,
      "ancho": 16.75,
      "sector": false
     },
     {
-     "x": -1113.15,
-     "z": -802.82,
-     "dx": -0.62,
-     "dz": 0.78,
-     "ancho": 18.75,
+     "x": -1113.17,
+     "z": -802.74,
+     "dx": -0.64,
+     "dz": 0.77,
+     "ancho": 18.3,
      "sector": false
     },
     {
-     "x": -1213.81,
-     "z": -666.29,
+     "x": -1213.06,
+     "z": -667.16,
      "dx": -0.68,
      "dz": 0.73,
-     "ancho": 12.75,
+     "ancho": 12.65,
      "sector": true
     },
     {
-     "x": -1403.66,
-     "z": -493.68,
+     "x": -1402.72,
+     "z": -493.5,
      "dx": -0.95,
-     "dz": -0.31,
-     "ancho": 9.75,
+     "dz": -0.32,
+     "ancho": 9,
      "sector": false
     },
     {
-     "x": -1577.32,
-     "z": -630.25,
+     "x": -1576.75,
+     "z": -629.51,
      "dx": -0.58,
      "dz": -0.82,
      "ancho": 13.3,
      "sector": false
     },
     {
-     "x": -1703.42,
+     "x": -1702.55,
      "z": -770.95,
      "dx": -1,
      "dz": -0.04,
-     "ancho": 12.8,
+     "ancho": 12.9,
      "sector": false
     },
     {
-     "x": -1728.73,
-     "z": -937.89,
+     "x": -1728.88,
+     "z": -937.16,
      "dx": 0.21,
      "dz": -0.98,
-     "ancho": 14.75,
+     "ancho": 14.7,
      "sector": true
     },
     {
-     "x": -1734.84,
-     "z": -1156.2,
+     "x": -1734.69,
+     "z": -1155.55,
      "dx": -0.18,
      "dz": -0.98,
-     "ancho": 17.8,
+     "ancho": 17.75,
      "sector": false
     },
     {
-     "x": -1891.94,
-     "z": -1334.35,
+     "x": -1891.7,
+     "z": -1334.22,
      "dx": -0.84,
-     "dz": -0.54,
-     "ancho": 16.7,
+     "dz": -0.55,
+     "ancho": 16.75,
      "sector": false
     },
     {
-     "x": -2066.58,
-     "z": -1449.63,
+     "x": -2066.52,
+     "z": -1449.36,
      "dx": -0.83,
      "dz": -0.55,
-     "ancho": 14.15,
+     "ancho": 13.75,
      "sector": false
     },
     {
-     "x": -2192.04,
-     "z": -1596.65,
+     "x": -2192.03,
+     "z": -1596.53,
      "dx": 0.19,
      "dz": -0.98,
-     "ancho": 13.65,
+     "ancho": 13.7,
      "sector": false
     },
     {
-     "x": -2165.27,
-     "z": -1810.89,
-     "dx": 0.21,
-     "dz": -0.98,
-     "ancho": 15.7,
+     "x": -2164.93,
+     "z": -1811.01,
+     "dx": 0.13,
+     "dz": -0.99,
+     "ancho": 16.25,
      "sector": false
     }
    ]
@@ -1307,7 +1307,7 @@
    "descripcion": "La riera de una punta a otra: sube a Can Tries por su calle y las de los ríos, baja a fondo por la calle de la Riera de Sant Llorenç, enlaza con la rambla de Pompeu Fabra y la avenida de la Riera y acaba en la Barceloneta, pasada la rotonda.",
    "dificultad": 2,
    "cerrado": false,
-   "longitud": 3122,
+   "longitud": 3133,
    "vueltas": 1,
    "desnivel": 50,
    "controles": [
@@ -1320,8 +1320,8 @@
      "sector": false
     },
     {
-     "x": -2122.26,
-     "z": -2302.16,
+     "x": -2122.28,
+     "z": -2302.17,
      "dx": -0.7,
      "dz": -0.72,
      "ancho": 13,
@@ -1329,106 +1329,106 @@
     },
     {
      "x": -2303.13,
-     "z": -2395.89,
+     "z": -2395.84,
      "dx": -0.82,
      "dz": 0.57,
-     "ancho": 12.95,
+     "ancho": 13.05,
      "sector": false
     },
     {
-     "x": -2281.47,
-     "z": -2495.2,
-     "dx": 0.88,
-     "dz": -0.48,
-     "ancho": 12.15,
+     "x": -2281.61,
+     "z": -2495.47,
+     "dx": 0.85,
+     "dz": -0.52,
+     "ancho": 12.3,
      "sector": false
     },
     {
-     "x": -2111.56,
-     "z": -2387.71,
+     "x": -2111.52,
+     "z": -2387.66,
      "dx": 0.81,
      "dz": 0.59,
-     "ancho": 15.15,
+     "ancho": 15.3,
      "sector": false
     },
     {
-     "x": -1878.03,
-     "z": -2305.81,
+     "x": -1877.95,
+     "z": -2305.8,
      "dx": 0.99,
      "dz": 0.17,
      "ancho": 15.25,
      "sector": true
     },
     {
-     "x": -1644.83,
-     "z": -2269.28,
+     "x": -1645.36,
+     "z": -2270.41,
+     "dx": 0.99,
+     "dz": 0.17,
+     "ancho": 13.55,
+     "sector": false
+    },
+    {
+     "x": -1445.12,
+     "z": -2234.43,
      "dx": 0.99,
      "dz": 0.17,
      "ancho": 11.5,
      "sector": false
     },
     {
-     "x": -1444.43,
-     "z": -2234.29,
-     "dx": 0.99,
-     "dz": 0.17,
-     "ancho": 11.6,
-     "sector": false
-    },
-    {
-     "x": -1373.56,
-     "z": -2128.28,
-     "dx": -0.51,
-     "dz": 0.86,
+     "x": -1373.2,
+     "z": -2128.86,
+     "dx": -0.49,
+     "dz": 0.87,
      "ancho": 9.75,
      "sector": false
     },
     {
-     "x": -1168.12,
-     "z": -2023.89,
-     "dx": 0.71,
-     "dz": 0.71,
+     "x": -1168.55,
+     "z": -2024.44,
+     "dx": 0.72,
+     "dz": 0.69,
      "ancho": 10.1,
      "sector": true
     },
     {
-     "x": -1055.2,
-     "z": -1842.54,
+     "x": -1055.67,
+     "z": -1843.04,
      "dx": 0.65,
      "dz": 0.76,
-     "ancho": 16.5,
+     "ancho": 16.45,
      "sector": false
     },
     {
-     "x": -878.31,
-     "z": -1760.44,
-     "dx": 0.61,
-     "dz": 0.79,
-     "ancho": 10.25,
+     "x": -878.74,
+     "z": -1760.94,
+     "dx": 0.6,
+     "dz": 0.8,
+     "ancho": 10.3,
      "sector": false
     },
     {
-     "x": -711.67,
-     "z": -1652.01,
+     "x": -710.59,
+     "z": -1651.86,
      "dx": 1,
      "dz": -0.03,
-     "ancho": 11,
+     "ancho": 11.25,
      "sector": false
     },
     {
-     "x": -473.54,
-     "z": -1657.36,
-     "dx": 0.71,
-     "dz": 0.7,
-     "ancho": 9,
+     "x": -512.71,
+     "z": -1662.19,
+     "dx": 1,
+     "dz": -0.04,
+     "ancho": 11.4,
      "sector": false
     },
     {
-     "x": -573.56,
-     "z": -1496.7,
+     "x": -573.85,
+     "z": -1496.6,
      "dx": -0.61,
      "dz": 0.79,
-     "ancho": 13.75,
+     "ancho": 13.6,
      "sector": false
     }
    ]
@@ -1441,52 +1441,52 @@
    "descripcion": "De la montaña al casco antiguo: baja la calle Principal de Ca n'Espinós entre curvas, sigue el camino de Ca n'Espinós hasta la plaza dels Forns, cruza la ciudad por la calle de Sant Lluís y la avenida Diagonal y acaba por la calle del Centre, estrecha y entre casas viejas, junto a la Rambla.",
    "dificultad": 3,
    "cerrado": false,
-   "longitud": 3013,
+   "longitud": 3038,
    "vueltas": 1,
    "desnivel": 128,
    "controles": [
     {
-     "x": -3362.59,
-     "z": -1936.57,
-     "dx": 0.76,
-     "dz": 0.65,
-     "ancho": 12.25,
+     "x": -3362.62,
+     "z": -1936.53,
+     "dx": 0.75,
+     "dz": 0.66,
+     "ancho": 12.2,
      "sector": false
     },
     {
-     "x": -3247.83,
-     "z": -1764.21,
-     "dx": 0.24,
-     "dz": 0.97,
-     "ancho": 14.05,
+     "x": -3247.77,
+     "z": -1764.36,
+     "dx": 0.27,
+     "dz": 0.96,
+     "ancho": 13.95,
      "sector": false
     },
     {
-     "x": -3248.87,
-     "z": -1584.97,
+     "x": -3248.98,
+     "z": -1584.58,
      "dx": 1,
-     "dz": 0,
-     "ancho": 11.25,
+     "dz": -0.08,
+     "ancho": 11.3,
      "sector": false
     },
     {
-     "x": -3099.44,
-     "z": -1567.52,
-     "dx": 0.98,
-     "dz": -0.18,
-     "ancho": 9,
+     "x": -3100.62,
+     "z": -1570.15,
+     "dx": 0.96,
+     "dz": -0.26,
+     "ancho": 13.5,
      "sector": false
     },
     {
-     "x": -2908.67,
-     "z": -1590.11,
+     "x": -2908.64,
+     "z": -1590.12,
      "dx": 0.99,
      "dz": -0.13,
      "ancho": 11.35,
      "sector": false
     },
     {
-     "x": -2652.98,
+     "x": -2653.01,
      "z": -1560.61,
      "dx": 1,
      "dz": 0.08,
@@ -1494,71 +1494,71 @@
      "sector": true
     },
     {
-     "x": -2456.66,
-     "z": -1555.71,
+     "x": -2456.72,
+     "z": -1555.79,
      "dx": 0.97,
      "dz": 0.25,
-     "ancho": 10.95,
+     "ancho": 10.85,
      "sector": false
     },
     {
-     "x": -2269.68,
-     "z": -1541.28,
+     "x": -2269.81,
+     "z": -1541.25,
      "dx": 0.99,
      "dz": -0.15,
-     "ancho": 12.25,
+     "ancho": 12.3,
      "sector": false
     },
     {
-     "x": -2051.01,
-     "z": -1600.96,
+     "x": -2051.17,
+     "z": -1600.85,
      "dx": 0.94,
      "dz": -0.33,
      "ancho": 13.9,
      "sector": false
     },
     {
-     "x": -1842.97,
-     "z": -1675.98,
+     "x": -1843.14,
+     "z": -1675.74,
      "dx": 0.94,
      "dz": -0.35,
-     "ancho": 15.1,
+     "ancho": 15.45,
      "sector": true
     },
     {
-     "x": -1666.89,
-     "z": -1662.49,
+     "x": -1666.99,
+     "z": -1662.78,
      "dx": 0.35,
      "dz": 0.94,
      "ancho": 13,
      "sector": false
     },
     {
-     "x": -1608.51,
-     "z": -1515.33,
-     "dx": 0.83,
-     "dz": 0.55,
-     "ancho": 9.15,
+     "x": -1609.16,
+     "z": -1513.76,
+     "dx": 0.84,
+     "dz": 0.54,
+     "ancho": 11.75,
      "sector": false
     },
     {
-     "x": -1420.32,
-     "z": -1453.47,
+     "x": -1420.18,
+     "z": -1453.51,
      "dx": 0.94,
      "dz": -0.35,
-     "ancho": 12.4,
+     "ancho": 12.25,
      "sector": false
     },
     {
-     "x": -1198.54,
-     "z": -1527.8,
+     "x": -1198.46,
+     "z": -1527.83,
      "dx": 0.95,
      "dz": -0.32,
      "ancho": 11.5,
      "sector": false
     },
     {
-     "x": -989.59,
+     "x": -989.56,
      "z": -1596.86,
      "dx": 0.95,
      "dz": -0.31,
@@ -1575,48 +1575,48 @@
    "descripcion": "La calle de la Riera de Sant Llorenç a fondo hasta la rotonda, el enlace por Pep Ventura y la vuelta por la rambla de Pompeu Fabra. Ancho y rápido: el mejor para empezar.",
    "dificultad": 1,
    "cerrado": true,
-   "longitud": 1189,
+   "longitud": 1199,
    "vueltas": 3,
    "desnivel": 23,
    "controles": [
     {
-     "x": -1549.35,
-     "z": -2253.12,
+     "x": -1549.34,
+     "z": -2253.17,
      "dx": -0.98,
      "dz": -0.18,
-     "ancho": 12.35,
+     "ancho": 12.45,
      "sector": false
     },
     {
-     "x": -1794.46,
-     "z": -2293.47,
-     "dx": -1,
-     "dz": -0.04,
-     "ancho": 9,
+     "x": -1794.18,
+     "z": -2295.12,
+     "dx": -0.99,
+     "dz": -0.15,
+     "ancho": 11.5,
      "sector": false
     },
     {
-     "x": -1756.49,
-     "z": -2168.44,
+     "x": -1755.55,
+     "z": -2168.61,
      "dx": 0.99,
      "dz": -0.12,
-     "ancho": 15.2,
+     "ancho": 15.3,
      "sector": true
     },
     {
-     "x": -1518.36,
-     "z": -2145.03,
+     "x": -1517.81,
+     "z": -2144.76,
      "dx": 0.91,
      "dz": 0.41,
-     "ancho": 15.15,
+     "ancho": 15.1,
      "sector": true
     },
     {
-     "x": -1335.14,
-     "z": -2194.55,
-     "dx": 0.49,
-     "dz": -0.87,
-     "ancho": 9.85,
+     "x": -1334.36,
+     "z": -2194.49,
+     "dx": 0.55,
+     "dz": -0.84,
+     "ancho": 9.8,
      "sector": false
     }
    ]
@@ -1629,7 +1629,7 @@
    "descripcion": "Un triángulo rápido: la calle de Sant Lluís, la avenida de Joan Carles I y una horquilla para volver por la avenida de les Bòbiles hasta la plaza dels Forns.",
    "dificultad": 1,
    "cerrado": true,
-   "longitud": 1054,
+   "longitud": 1065,
    "vueltas": 4,
    "desnivel": 20,
    "controles": [
@@ -1642,10 +1642,10 @@
      "sector": false
     },
     {
-     "x": -2162.31,
-     "z": -1512.28,
+     "x": -2162.24,
+     "z": -1512.34,
      "dx": -0.83,
-     "dz": -0.55,
+     "dz": -0.56,
      "ancho": 12.9,
      "sector": false
     },
@@ -1658,19 +1658,19 @@
      "sector": true
     },
     {
-     "x": -1901.58,
-     "z": -1494.44,
-     "dx": 0.32,
-     "dz": 0.95,
+     "x": -1901.59,
+     "z": -1494.47,
+     "dx": 0.33,
+     "dz": 0.94,
      "ancho": 11.3,
      "sector": true
     },
     {
-     "x": -1838.55,
-     "z": -1305.01,
+     "x": -1838.57,
+     "z": -1304.95,
      "dx": -0.96,
-     "dz": -0.29,
-     "ancho": 12.65,
+     "dz": -0.28,
+     "ancho": 12.25,
      "sector": false
     }
    ]
@@ -1683,40 +1683,40 @@
    "descripcion": "La recta de Joan Carles I entre dos rotondas y la vuelta por las calles de Joanot Martorell y Lluís Borrassà.",
    "dificultad": 1,
    "cerrado": true,
-   "longitud": 982,
+   "longitud": 979,
    "vueltas": 4,
    "desnivel": 14,
    "controles": [
     {
-     "x": -1617.78,
-     "z": -1102.33,
-     "dx": 0.65,
-     "dz": 0.76,
-     "ancho": 13.4,
+     "x": -1618.14,
+     "z": -1102.44,
+     "dx": 0.67,
+     "dz": 0.74,
+     "ancho": 13.75,
      "sector": false
     },
     {
-     "x": -1445.52,
-     "z": -1038.7,
-     "dx": 0.43,
+     "x": -1445.54,
+     "z": -1038.65,
+     "dx": 0.44,
      "dz": -0.9,
-     "ancho": 13.3,
+     "ancho": 13.25,
      "sector": true
     },
     {
-     "x": -1478.41,
-     "z": -1194.42,
+     "x": -1478.38,
+     "z": -1194.27,
      "dx": -0.9,
      "dz": -0.43,
-     "ancho": 12.5,
+     "ancho": 12.25,
      "sector": false
     },
     {
-     "x": -1726.45,
-     "z": -1247.61,
-     "dx": -0.97,
-     "dz": 0.26,
-     "ancho": 11.9,
+     "x": -1726.39,
+     "z": -1247.69,
+     "dx": -0.98,
+     "dz": 0.19,
+     "ancho": 12.75,
      "sector": true
     }
    ]
@@ -1729,9 +1729,9 @@
    "descripcion": "El más corto: la calle de la Riera, la rotonda, la carretera de Santa Creu de Calafell y la avenida del Mas Sellarès. Vueltas de medio minuto, sin respiro.",
    "dificultad": 1,
    "cerrado": true,
-   "longitud": 525,
+   "longitud": 523,
    "vueltas": 6,
-   "desnivel": 4,
+   "desnivel": 3,
    "controles": [
     {
      "x": -559.88,
@@ -1742,15 +1742,15 @@
      "sector": false
     },
     {
-     "x": -518.23,
-     "z": -1567.03,
+     "x": -518.24,
+     "z": -1567.01,
      "dx": -0.6,
      "dz": 0.8,
      "ancho": 13,
      "sector": true
     },
     {
-     "x": -605.69,
+     "x": -605.7,
      "z": -1558.83,
      "dx": -0.61,
      "dz": -0.79,
@@ -1767,40 +1767,40 @@
    "descripcion": "Calles de barrio y un tramo de carretera: Àngela Roca, Apel·les Mestres, la Riera de les Parets y la vuelta por Santa Creu de Calafell.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 812,
+   "longitud": 818,
    "vueltas": 5,
    "desnivel": 2,
    "controles": [
     {
-     "x": -977.54,
-     "z": -1202.56,
+     "x": -977.55,
+     "z": -1202.53,
      "dx": -0.8,
      "dz": -0.6,
      "ancho": 13.5,
      "sector": false
     },
     {
-     "x": -1132.54,
-     "z": -1166.79,
-     "dx": 0.36,
-     "dz": 0.93,
-     "ancho": 9.95,
+     "x": -1132.41,
+     "z": -1166.87,
+     "dx": 0.4,
+     "dz": 0.92,
+     "ancho": 10.2,
      "sector": true
     },
     {
-     "x": -1036.79,
-     "z": -973.63,
-     "dx": 0.6,
-     "dz": 0.8,
+     "x": -1036.74,
+     "z": -973.66,
+     "dx": 0.56,
+     "dz": 0.83,
      "ancho": 11.65,
      "sector": false
     },
     {
-     "x": -904.66,
-     "z": -1072.54,
-     "dx": 0.64,
+     "x": -905.05,
+     "z": -1072.67,
+     "dx": 0.63,
      "dz": -0.77,
-     "ancho": 12.75,
+     "ancho": 13.5,
      "sector": true
     }
    ]
@@ -1813,48 +1813,48 @@
    "descripcion": "La avenida Diagonal de punta a punta, la curva larga del General Moragues y la calle de Sant Pere, con una rotonda pequeña en medio.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 1111,
+   "longitud": 1120,
    "vueltas": 4,
-   "desnivel": 12,
+   "desnivel": 13,
    "controles": [
     {
-     "x": -1521.63,
-     "z": -1458.67,
+     "x": -1521.5,
+     "z": -1458.7,
      "dx": -0.85,
      "dz": -0.53,
-     "ancho": 14.25,
+     "ancho": 14.05,
      "sector": false
     },
     {
-     "x": -1711.5,
-     "z": -1579.36,
-     "dx": -0.89,
-     "dz": -0.45,
-     "ancho": 9.9,
+     "x": -1711.05,
+     "z": -1579.64,
+     "dx": -0.83,
+     "dz": -0.56,
+     "ancho": 10,
      "sector": false
     },
     {
-     "x": -1815.02,
-     "z": -1478.43,
+     "x": -1815.04,
+     "z": -1478.51,
      "dx": 0.32,
      "dz": 0.95,
      "ancho": 13.15,
      "sector": true
     },
     {
-     "x": -1690.96,
-     "z": -1294.74,
-     "dx": 0.83,
-     "dz": 0.55,
-     "ancho": 10.85,
+     "x": -1691.67,
+     "z": -1294.69,
+     "dx": 0.85,
+     "dz": 0.53,
+     "ancho": 10.5,
      "sector": true
     },
     {
-     "x": -1480.37,
-     "z": -1336.1,
+     "x": -1480.74,
+     "z": -1336.17,
      "dx": 0.97,
      "dz": -0.24,
-     "ancho": 15.25,
+     "ancho": 15.1,
      "sector": false
     }
    ]
@@ -1867,48 +1867,48 @@
    "descripcion": "La cuadrícula del barrio: Sant Lluís, Colomeres, Pi i Margall, Treball y Sant Martí. Rectas cortas, esquinas de noventa grados y cuestas.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 1078,
+   "longitud": 1092,
    "vueltas": 4,
    "desnivel": 15,
    "controles": [
     {
-     "x": -1651.55,
-     "z": -1745.91,
+     "x": -1651.54,
+     "z": -1745.92,
      "dx": 0.94,
      "dz": -0.34,
      "ancho": 15.85,
      "sector": false
     },
     {
-     "x": -1502.1,
-     "z": -1831.47,
-     "dx": -0.34,
-     "dz": -0.94,
-     "ancho": 11.95,
+     "x": -1502.28,
+     "z": -1831.32,
+     "dx": -0.37,
+     "dz": -0.93,
+     "ancho": 11.8,
      "sector": false
     },
     {
-     "x": -1670.86,
-     "z": -1837.79,
+     "x": -1670.69,
+     "z": -1837.86,
      "dx": -0.94,
      "dz": 0.34,
      "ancho": 13.5,
      "sector": true
     },
     {
-     "x": -1892.48,
-     "z": -1838.65,
+     "x": -1892.38,
+     "z": -1838.96,
      "dx": -0.35,
      "dz": 0.94,
-     "ancho": 13.45,
+     "ancho": 13.5,
      "sector": true
     },
     {
-     "x": -1846.09,
-     "z": -1732.44,
-     "dx": 0.47,
-     "dz": 0.88,
-     "ancho": 9,
+     "x": -1847.57,
+     "z": -1732.23,
+     "dx": 0.38,
+     "dz": 0.93,
+     "ancho": 15.25,
      "sector": false
     }
    ]
@@ -1921,7 +1921,7 @@
    "descripcion": "Sube junto a la riera hasta las calles de los ríos, el Ebre, el Segre, el Fluvià y el Anoia, y baja por la calle de Can Tries.",
    "dificultad": 2,
    "cerrado": true,
-   "longitud": 1407,
+   "longitud": 1420,
    "vueltas": 3,
    "desnivel": 24,
    "controles": [
@@ -1942,11 +1942,11 @@
      "sector": false
     },
     {
-     "x": -2371.22,
-     "z": -2412.57,
-     "dx": 0.52,
-     "dz": 0.85,
-     "ancho": 13.2,
+     "x": -2371.28,
+     "z": -2412.47,
+     "dx": 0.58,
+     "dz": 0.81,
+     "ancho": 14.05,
      "sector": true
     },
     {
@@ -1983,64 +1983,64 @@
    "descripcion": "La vuelta al casco antiguo: la Rambla entre plátanos y terrazas, la carretera, las calles de les Moreres y Artur Costa, la plaza de la Iglesia y la calle del Centre. Estrecho y técnico.",
    "dificultad": 3,
    "cerrado": true,
-   "longitud": 1594,
+   "longitud": 1605,
    "vueltas": 3,
    "desnivel": 8,
    "controles": [
     {
-     "x": -1039.62,
-     "z": -1318.15,
+     "x": -1039.25,
+     "z": -1318.11,
      "dx": -1,
-     "dz": 0.01,
-     "ancho": 14.35,
+     "dz": 0.04,
+     "ancho": 14.05,
      "sector": false
     },
     {
-     "x": -1211.44,
-     "z": -1354.64,
+     "x": -1211.86,
+     "z": -1355.42,
      "dx": -0.35,
      "dz": -0.94,
+     "ancho": 14.25,
+     "sector": false
+    },
+    {
+     "x": -1179.9,
+     "z": -1534.05,
+     "dx": 0.95,
+     "dz": -0.31,
+     "ancho": 11.45,
+     "sector": true
+    },
+    {
+     "x": -970.84,
+     "z": -1603.03,
+     "dx": 0.95,
+     "dz": -0.32,
+     "ancho": 11.35,
+     "sector": false
+    },
+    {
+     "x": -789.32,
+     "z": -1527.74,
+     "dx": 0.76,
+     "dz": 0.66,
+     "ancho": 11.55,
+     "sector": false
+    },
+    {
+     "x": -678.28,
+     "z": -1363.51,
+     "dx": -0.59,
+     "dz": 0.8,
      "ancho": 14.5,
-     "sector": false
-    },
-    {
-     "x": -1178.76,
-     "z": -1534.2,
-     "dx": 0.95,
-     "dz": -0.32,
-     "ancho": 11,
      "sector": true
     },
     {
-     "x": -970.05,
-     "z": -1603.31,
-     "dx": 0.95,
-     "dz": -0.32,
-     "ancho": 11.3,
-     "sector": false
-    },
-    {
-     "x": -788.72,
-     "z": -1527.13,
-     "dx": 0.75,
-     "dz": 0.67,
-     "ancho": 11.7,
-     "sector": false
-    },
-    {
-     "x": -678.24,
-     "z": -1364.63,
-     "dx": -0.53,
-     "dz": 0.85,
-     "ancho": 11.05,
-     "sector": true
-    },
-    {
-     "x": -847.82,
-     "z": -1342.76,
+     "x": -847.2,
+     "z": -1343.42,
      "dx": -0.72,
-     "dz": 0.69,
-     "ancho": 11.2,
+     "dz": 0.7,
+     "ancho": 11.05,
      "sector": false
     }
    ]

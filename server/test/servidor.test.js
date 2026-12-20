@@ -407,10 +407,11 @@ test("resumen: récord y tiempo propio de cada circuito en una sola petición", 
     circuito: principal.id,
     total: 4,
     record: { nombre: "Berta", coche: "urbano", ms: T - 3001, id: ids.berta },
-    tuyo: { ms: T - 1200, puesto: 4, coche: "garraf", id: ids.ana },
+    // (delante: quien va justo por encima; de los dos empatados a T - 3000, el que llegó después)
+    tuyo: { ms: T - 1200, puesto: 4, coche: "garraf", id: ids.ana, delante: { nombre: "Dani", ms: T - 3000 } },
   });
   const deBerta = (await get(`/api/resumen?jugador=${berta.jugador}`)).datos;
-  assert.deepEqual(deBerta.circuitos.find((c) => c.circuito === principal.id).tuyo, { ms: T - 3001, puesto: 1, coche: "urbano", id: ids.berta });
+  assert.deepEqual(deBerta.circuitos.find((c) => c.circuito === principal.id).tuyo, { ms: T - 3001, puesto: 1, coche: "urbano", id: ids.berta, delante: null });
   // Un jugador sin tiempos ve lo mismo que nadie.
   assert.deepEqual((await get(`/api/resumen?jugador=${identidadNueva().jugador}`)).datos, general);
 });
@@ -493,7 +494,7 @@ test("reto diario: sale de la fecha y tiene su propia clasificación", async () 
     ...hoy,
     total: 1,
     record: { nombre: "Gina", coche: hoy.coche, ms, id: enviado.id },
-    tuyo: { ms, puesto: 1, coche: hoy.coche, id: enviado.id },
+    tuyo: { ms, puesto: 1, coche: hoy.coche, id: enviado.id, delante: null },
   });
   assert.equal((await fetch(`${BASE}/api/fantasma/${enviado.id}`)).status, 200);
 

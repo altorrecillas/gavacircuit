@@ -37,7 +37,7 @@ export class PilotoLibre {
     const s = this.s, w = s.g.world, st = w.statics, sp = s.spec, pt = { x: 0, z: 0 };
     const free = (x, z) => { pt.x = x; pt.z = z; const h = w.heightAt(x, z); return !st.pushOut(pt, sp.hw + 0.35, h + 0.3, h + 1.3, false); };
     this.ruta = ruta;
-    this.d = new Driver(new Track(pistaDeRuta(this.red, ruta, { id: 'auto' })), sp, { skill: 0.82, seed: 7, free, alto: (x, z) => s.g.ground.level(x, z) });
+    this.d = new Driver(new Track(pistaDeRuta(this.red, ruta, { id: 'auto' })), sp, { skill: 0.82, seed: 7, free, alto: (x, z) => s.g.ground.level(x, z), circuito: false });
     this.d.useNitro = false;
     // con lluvia (game/clima.js: veh.gripMul), el plan más despacio, como el de los circuitos
     const k = Math.sqrt(s.veh.gripMul || 1);

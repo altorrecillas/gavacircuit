@@ -65,7 +65,7 @@ for (const d of lista) {
   const man = ruta.man.filter((m) => m.tipo !== 'llegada');
   const sinNombre = man.filter((m) => !m.calle).length;
   console.log(`  ${d.id} «${d.nombre}»: ${man.length} maniobras (${sinNombre} sin nombre de calle) · ${man.slice(0, 4).map((m) => m.tipo + '→' + (m.calle || '?')).join(', ')}…`);
-  const drv = new Driver(new Track(pistaDeRuta(red, ruta, { id: 'auto' })), sp, { skill: 0.82, seed: 7, free, alto: (x, z) => ground.level(x, z) });
+  const drv = new Driver(new Track(pistaDeRuta(red, ruta, { id: 'auto' })), sp, { skill: 0.82, seed: 7, free, alto: (x, z) => ground.level(x, z), circuito: false });
   drv.useNitro = false;
   const veh = new Vehicle(sp, ground, statics);
   veh.place(d.x, d.z, Math.atan2(d.hz, d.hx));

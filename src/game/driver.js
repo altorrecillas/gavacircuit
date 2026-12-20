@@ -9,8 +9,12 @@ export class Driver {
   // free(x, z): ¿cabe el coche centrado en ese punto? (opcional: la línea se comprueba contra lo sólido del mapa)
   // grip(x, z): agarre del suelo en ese punto respecto al asfalto (1 = asfalto; opcional)
   // alto(x, z): altura del suelo (opcional: en los cambios de rasante se va a la velocidad que no despega)
-  constructor(track, spec, { skill = 1, seed = 1, margin = 0.55, free = null, grip = null, alto = null } = {}) {
-    this.track = track; this.spec = spec; this.skill = skill; this.free = free; this.grip = grip; this.alto = alto;
+  // circuito: la pista es la de un circuito, con su eje liso y su pasillo medido (tools/circuitos/construye.mjs): en
+  //   las curvas lentas apunta más afuera para no atajarlas y en las horquillas frena antes (plan y control, abajo).
+  //   Por el carril de una calle (Gavà abierta: libre/piloto.js) va con false y conduce como siempre: allí cada cruce
+  //   es una esquina viva y con esos dos ajustes la ruta «De la plaça al mar» no se acababa
+  constructor(track, spec, { skill = 1, seed = 1, margin = 0.55, free = null, grip = null, alto = null, circuito = true } = {}) {
+    this.track = track; this.spec = spec; this.skill = skill; this.free = free; this.grip = grip; this.alto = alto; this.circuito = circuito;
     this.hint = -1; this.side = 0; this.stuck = 0; this.reverse = 0; this.lost = 0; this.tries = 0; this.tLast = -9; this.tNow = 0;
     this.ctl = { throttle: 0, brake: 0, angle: 0, steer: 0, handbrake: false };
     this.nOn = false; this.nFrom = 0.6; this.useNitro = true;
@@ -69,6 +73,11 @@ export class Driver {
       for (let it = 0; it < 8; it++) { const m = m0 * (1 + (gripK(vi) - 1) * ext), den = kk - m * c; vi = 0.5 * (vi + (den > 1e-5 ? Math.min(vtop, Math.sqrt(m * G / den)) : vtop)); }
       v[i] = vi;
     }
+    // horquillas (menos de 5,5 m de radio): la velocidad de paso se lleva ya 5 m antes. Frenando hasta el vértice con
+    // el volante a tope el coche no gira, se abre dos metros y se come lo que haya a la salida (el árbol de la rambla
+    // en Centre – La Barceloneta). Medido en las 88 vueltas: golpes 43 → 31, fuertes 15 → 6, +0,15 s por vuelta.
+    // (Probado y peor: desde 8 m de radio y 7 m antes limpia lo mismo y cuesta 3,5 s por vuelta en Centre)
+    if (this.circuito) { const v0 = v.slice(); for (let i = 0; i < n; i++) { if (Math.abs(k[i]) < 0.18) continue; for (let q = 1; q <= 2; q++) { if (!T.closed && i - q < 0) break; const w = T.idx(i - q); if (v0[i] < v[w]) v[w] = v0[i]; } } }
     const vg = this._vg = v.slice();            // (velocidad de paso por el agarre; velJugador, más abajo)
     // cambios de rasante: por encima de v² = g / curvatura vertical las ruedas se despegan y ni se frena ni se gira.
     // La curvatura se mide con puntos a 10 m (los baches de un palmo no cuentan) y se deja un margen del 30 %
@@ -168,9 +177,21 @@ export class Driver {
     }
     this.side += clamp(want - this.side, -2.2 * dt, 2.2 * dt);
     // punto al que apuntar
+    // (probado y descartado, 2026-12-19: acortar Ld en las curvas cerradas para atajar menos por dentro, Ld² ≤ 3,2 R.
+    // Limpia Gavà Mar y la montaña, pero en el casco antiguo el coche gira tarde: en Centre el más potente pasa de 0 a
+    // 10 golpes y todos pierden de 1 a 3 s, y en una horquilla se queda clavado. Lo que sí vale es apuntar más afuera,
+    // más abajo. Cualquier cambio aquí se mide con las 88 vueltas: tools/test/compara_vueltas.mjs)
     const Ld = clamp(4.5 + v * 0.34, 5.5, 34), tg = this._target(loc.i, loc.t, Ld, this._tg ||= {});
     this.wobble += dt * 0.7;
-    const off = this.side + (1 - this.skill) * 1.2 * Math.sin(this.wobble);
+    // persiguiendo un punto a Ld metros el coche ataja la curva por dentro Ld²·k/8 (un metro en una de 12 m de radio a
+    // 57 km/h) y pisa el bordillo interior: se apunta esa misma distancia más afuera (el 70 %, y un metro como mucho),
+    // donde la pista deja sitio (el límite del pasillo de abajo; en una calle estrecha no cambia nada).
+    // (probado y peor: darle 90 cm de margen por fuera en vez de 30; deja de arreglar la rotonda del Gran Premi)
+    let kc = 0; { const nq = Math.max(1, Math.ceil(Ld / 2.5)); for (let q = 0; q <= nq; q++) kc += this.k[T.idx(loc.i + q)]; kc /= nq + 1; }
+    // Solo en las curvas lentas, que es donde se pisa el bordillo: entera hasta 94 km/h y nada desde 137. En una recta
+    // rápida con un quiebro el coche se abría medio metro a 240 km/h y, al volver frenando, perdía la trasera.
+    const fuera = this.circuito ? clamp(0.7 * Ld * Ld * kc / 8, -1, 1) * clamp((38 - v) / 12, 0, 1) : 0;
+    const off = this.side + (1 - this.skill) * 1.2 * Math.sin(this.wobble) + fuera;
     let txx = tg.x, tzz = tg.z;
     if (off) { const i = tg.i, lim = clamp(this.o[i] + off, -Math.max(0, T.wr[i] - s.hw - 0.3), Math.max(0, T.wl[i] - s.hw - 0.3)) - this.o[i]; txx += T.tz[i] * lim; tzz -= T.tx[i] * lim; }
     const h = veh.heading, dx = txx - veh.pos.x, dz = tzz - veh.pos.z;

@@ -15,6 +15,7 @@
 //     oscurecen la cabina; la sombra basta del propio coche, no).
 // Las esferas y las pantallas se dibujan aquí (lienzos): nada se descarga.
 import * as THREE from 'three';
+import { Q } from '../core/quality.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tuneMaterial } from './carModel.js';
 import { withSSAO, ssaoUniforms } from '../render/ssao.js';
@@ -509,9 +510,12 @@ export class Cabina {
     if (!this.ready) return;
     NITIDO.value = this.dentro && this.world.post ? 0 : 1;      // (sin posproceso se dibuja directo al lienzo: alfa 1)
     const model = this.model, sp = this.spec;
-    this.group.visible = model.lod === 0;
-    for (const q of this.basto) q.visible = model.lod !== 0;
-    if (model.lod !== 0) return;
+    // desde fuera, tras los cristales tintados, de la cabina no se distingue casi nada: en calidad baja y media se
+    // queda el interior basto de la carrocería (18 llamadas de dibujo menos en cada fotograma) y la fina sale al entrar
+    const fina = model.lod === 0 && (this.dentro || (Q.tier !== 'low' && Q.tier !== 'medium'));
+    this.group.visible = fina;
+    for (const q of this.basto) q.visible = !fina;
+    if (!fina) return;
     this.t += dt;
     if (datos) Object.assign(this.datos, datos);
     const d = this.datos;

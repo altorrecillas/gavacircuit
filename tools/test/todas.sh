@@ -69,8 +69,11 @@ prueba modos         navegador node tools/test/modos.mjs
 prueba libre         navegador node tools/test/libre.mjs
 prueba libre_movil   navegador MOVIL=1 node tools/test/libre.mjs
 prueba capturas      navegador node tools/ui_capturas.mjs --base=http://127.0.0.1:8140
-# (clasif necesita además el servidor LOCAL de clasificaciones en el 8788: npm --prefix server run dev)
-if curl -s -o /dev/null http://127.0.0.1:8788/api/salud; then prueba clasif navegador node tools/test/clasif.mjs; fi
+# (clasif y rival necesitan además el servidor LOCAL de clasificaciones en el 8788: npm --prefix server run dev)
+if curl -s -o /dev/null http://127.0.0.1:8788/api/salud; then
+  prueba clasif navegador node tools/test/clasif.mjs
+  prueba rival  navegador CIRCUITO=bobiles node tools/test/rival.mjs
+fi
 prueba trafico_mapa  navegador node "$GAVANITE/tools/review/trafico/trafico.mjs" "$GAVANITE/tools/review/trafico/capturas"
 
 echo

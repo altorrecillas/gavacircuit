@@ -17,7 +17,8 @@ import { prepararCircuitos } from '../../server/src/circuitos.js';
 import { validarFantasma, LIMITES } from '../../server/src/validar.js';
 if (process.env.MARGEN) LIMITES.MARGEN_LATERAL = +process.env.MARGEN;       // (para probar otra tolerancia en los controles)
 const [cuales = 'todos', nP = '6'] = process.argv.slice(2);
-const cat = prepararCircuitos(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/game/data/circuitos.json'), 'utf8')));
+// CATALOGO=fichero: valida contra otro circuitos.json (p. ej. el del servidor publicado, para ver si hace falta actualizarlo)
+const cat = prepararCircuitos(JSON.parse(fs.readFileSync(process.env.CATALOGO || path.join(ROOT, 'src/game/data/circuitos.json'), 'utf8')));
 const { statics, ground } = await cargarMapa({ despeje: true });
 const azar = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296);
 let buenas = 0, caidas = 0; const por = {};

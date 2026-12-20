@@ -311,6 +311,11 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tj-c > span { color: var(--gris); font-size: .86rem; }
 .tj-m { display: flex; gap: 1.4rem; margin-top: .35rem; font: italic 700 condensed 1.12rem var(--f-tit); font-variant-numeric: tabular-nums; }
 .tj-m i { font: 700 condensed .7rem var(--f-tit); letter-spacing: .16em; text-transform: uppercase; color: var(--gris); margin-right: .45rem; }
+/* la racha del reto del día: la llama y los días seguidos; apagada mientras falte el de hoy */
+.tj-m .tj-racha { display: inline-flex; align-items: center; gap: .2rem; color: var(--ambar); margin-left: auto; }
+.tj-m .tj-racha .ico { width: 1.05rem; height: 1.05rem; }
+.tj-m .tj-racha.falta { color: var(--gris); animation: late 1.6s ease-in-out infinite; }
+@keyframes late { 50% { color: var(--ambar2); } }
 .tj-reto::after { background: var(--electrico); } .tj-reto .tj-c small { color: var(--electrico); }
 
 /* ---------------------------------------------------------------- pantallas con cabecera */
@@ -587,6 +592,8 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .re-comp b { font: italic 700 condensed 1.7rem var(--f-tit); color: var(--blanco); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
 .re-comp i { font: italic 700 condensed 1.3rem var(--f-tit); padding: .05rem .7rem; transform: skewX(-12deg); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .re-comp i.bien { background: var(--verde); color: #06210f; } .re-comp i.mal { background: var(--rojo); color: #fff; }
+.re-riv b { font-size: 1.25rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; } .re-riv i { font-size: 1.05rem; }
+@media (max-height: 480px) { .re-sup { display: none; } }
 .re-sec { display: flex; gap: .4rem; }
 .re-sec div { flex: 0 1 8rem; padding: .5rem .9rem; background: rgba(241, 237, 228, .06); box-shadow: inset 0 -3px 0 rgba(241, 237, 228, .35); transform: skewX(-12deg); }
 .re-sec div > * { transform: skewX(12deg); display: block; }

@@ -15,6 +15,14 @@ import { DEFINICIONES, ENLACES } from './definiciones.mjs';
 const PASO = 2.5;
 const args = process.argv.slice(2);
 const plano = args.includes('--plano');
+// Los controles ya publicados no se mueven: el servidor de clasificaciones valida las vueltas con ellos y los parciales
+// de los récords guardados se miden en ellos. Al reconstruir (porque cambia el mapa), cada control se queda donde estaba
+// mientras siga sobre la pista; solo se recolocan los que ya no caen en ella. --controles-nuevos los reparte de cero.
+const controlesNuevos = args.includes('--controles-nuevos');
+const PUBLICADOS = (() => {
+  if (controlesNuevos) return {};
+  try { return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/game/data/circuitos.json'), 'utf8')).circuitos.map((c) => [c.id, c.controles])); } catch { return {}; }
+})();
 const solo = args.filter((a) => !a.startsWith('--'));
 const redBase = cargarRed({ clases: [2, 3, 4, 5, 6, 7, 8] });   // sin calles peatonales (9): ramblas y paseos con bancos y árboles
 const redUnida = cargarRed({ clases: [2, 3, 4, 5, 6, 7, 8], unePuntas: true, enlaces: ENLACES });   // con las calles partidas por el mapa unidas (def.unePuntas)
@@ -237,6 +245,68 @@ function construye(def) {
       if (c0[i] && (!segOk(u, [x, z], lim) || !segOk([x, z], v, lim))) continue;      // ni pasa rozando uno entre dos puntos
       pts[i] = [x, z];
     }
+    // holgura con los bordillos: el suavizado tira del eje hacia el interior de las curvas, y un bordillo no es sólido
+    // (el coste no lo ve), así que el eje acababa pegado a él: el coche, que mide casi dos metros de ancho, lo pisaba a
+    // toda velocidad, saltaba y se iba contra lo que hubiera fuera (la isleta de la rotonda de Gavà Mar). Con el eje ya
+    // liso, cada punto que queda a menos de dos metros de una acera (medio coche, su margen y lo que el piloto se
+    // desvía) se aparta de ella hacia donde hay sitio, hasta el centro si la calle es estrecha.
+    // Solo cuenta la acera, que es la que tiene escalón: el borde del asfalto de una carretera de montaña, con tierra
+    // al otro lado, se puede pisar como siempre. (Probado y peor, 2026-12-19: guardar también 1,6 m con el borde del
+    // asfalto; en Ca n'Espinós los golpes pasan de 10 a 52. Se mide con tools/test/compara_vueltas.mjs y, para ver
+    // dónde corre menos el piloto, tools/circuitos/compara_ritmo.mjs)
+    if (!def.todoAsfalto && !def.sinHolgura) {
+      const HOLG = 2, MIRA = HOLG * 2, K = 4, noAcera = (x, z) => ground.surface(x, z) !== SURF.SIDEWALK;
+      // hasta dónde hay sitio a un lado: cinco cortes por punto (cada 0,6 m a lo largo), que la punta de una acera
+      // cabe entera entre dos puntos del eje
+      const sitio = (i, d, lado, vale, tope) => {
+        const [x, z] = pts[i], [dx, dz] = d[i], nx = dz * lado, nz = -dx * lado; let m = tope;
+        for (let q = -2; q <= 2; q++) {
+          const cx = x + dx * q * PASO / 4, cz = z + dz * q * PASO / 4; if (!vale(cx, cz)) continue;
+          let t = 0; while (t < m && vale(cx + nx * (t + 0.25), cz + nz * (t + 0.25))) t += 0.25;
+          m = Math.min(m, t);
+        }
+        return m;
+      };
+      for (let pasada = 0; pasada < 2; pasada++) {
+        const d = dirOf(), quiere = new Float32Array(M);
+        for (let i = 0; i < M; i++) {
+          if (!closed && (i < 2 || i >= M - 2)) continue;
+          if (!noAcera(pts[i][0], pts[i][1])) continue;             // el eje cruza una acera (un paso elevado): se deja
+          const a = sitio(i, d, 1, noAcera, MIRA), b = sitio(i, d, -1, noAcera, MIRA);
+          if (a < HOLG && b > a) quiere[i] = -Math.min(HOLG - a, (b - a) / 2);
+          else if (b < HOLG && a > b) quiere[i] = Math.min(HOLG - b, (a - b) / 2);
+        }
+        for (let ronda = 0; ronda < 4; ronda++) {
+          // de lo que pide cada punto a un desplazamiento liso: la punta de un bordillo aparta el eje lo que pide
+          // entera (un promedio la dejaba en la cuarta parte), con una rampa tanto más larga cuanto más pide (un
+          // metro en 15 m, dos en 25) para no hacer una chicane en una recta; y lo que no llega a 30 cm no cuenta,
+          // que en una calle estrecha es el diente de sierra del bordillo y hacía culebrear el eje.
+          // Los dos sentidos van por separado y se suman: entre dos puntas enfrentadas, cada una cede su parte.
+          const lado = (sg) => {
+            const pide = Array.from(quiere, (v) => (v * sg > 0.3 ? v * sg : 0)), u = new Float32Array(M);
+            for (let j = 0; j < M; j++) {
+              if (!pide[j]) continue;
+              const Kj = Math.min(10, Math.max(K, Math.ceil(pide[j] / 0.2)));
+              for (let k = -Kj; k <= Kj; k++) { if (!closed && (j + k < 0 || j + k >= M)) continue; const w = at(j + k), v = pide[j] * (1 - Math.abs(k) / (Kj + 1)); if (v > u[w]) u[w] = v; }
+            }
+            const alisa = (a) => a.map((v, i) => (closed || (i > 0 && i < M - 1) ? (a[at(i - 1)] + 2 * v + a[at(i + 1)]) / 4 : v));
+            let r = Array.from(u);
+            for (let it = 0; it < 6; it++) { r = alisa(alisa(r)); for (let i = 0; i < M; i++) if (pide[i] > r[i]) r[i] = pide[i]; }
+            return alisa(r).map((v) => v * sg);
+          };
+          const mas = lado(1), menos = lado(-1), liso = mas.map((v, i) => v + menos[i]);
+          // lo que no cabe (algo sólido más cerca que antes, o fuera de la calzada) se queda donde estaba, y se repite
+          let mal = 0;
+          const nuevo = pts.map((p, i) => {
+            if (Math.abs(liso[i]) < 0.02) return p;
+            const x = p[0] + d[i][1] * liso[i], z = p[1] - d[i][0] * liso[i], c = costAt(x, z);
+            if (c === 0 || c > Math.max(c0[i], costAt(p[0], p[1])) || !noAcera(x, z)) { for (let k = -K; k <= K; k++) if (closed || (i + k >= 0 && i + k < M)) quiere[at(i + k)] *= k ? 0.5 : 0; mal++; return null; }
+            return [x, z];
+          });
+          if (!mal || ronda === 3) { for (let i = 0; i < M; i++) if (nuevo[i]) pts[i] = nuevo[i]; break; }
+        }
+      }
+    }
     dir = dirOf();
     const acera = pts.filter((p) => !suelo(Math.round(p[0] / CELL), Math.round(p[1] / CELL))).length;
     if (acera) aviso.push(`${(acera * PASO).toFixed(0)} m por acera o fuera de la calzada`);
@@ -280,11 +350,31 @@ function construye(def) {
   const salidaS = closed ? 0 : (def.rodadura ?? 70);
   const metaS = closed ? L : L - (def.frenada ?? 90);
   const tramo = metaS - salidaS;
-  const nG = Math.max(3, Math.round(tramo / (def.cadaControl ?? 220)));
+  const nG0 = Math.max(3, Math.round(tramo / (def.cadaControl ?? 220)));
   const gates = [];
-  for (let g = 0; g < (closed ? nG : nG + 1); g++) {
+  // la cuenta de controles publicada se mantiene mientras la pista mida casi lo mismo: unos metros de más o de menos
+  // (un bordillo movido en el mapa) cambiaban el redondeo y con él todos los controles
+  const antes = PUBLICADOS[def.id], nAntes = antes ? antes.length - (closed ? 0 : 1) : 0;
+  const nG = nAntes >= 3 && Math.abs(nAntes - nG0) <= 1 ? nAntes : nG0;
+  const nGates = closed ? nG : nG + 1;
+  // el punto de la pista por el que pasaba un control publicado: a menos de 1,5 m a lo largo, con el mismo rumbo y dentro
+  // del pasillo; se busca cerca de donde tocaría por distancia (±60 m)
+  const dondeEstaba = (c, i) => {
+    let bj = -1, bt = 1.5;
+    for (let k = -24; k <= 24; k++) {
+      const j = closed ? at(i + k) : i + k;
+      if (j < 0 || j >= M) continue;
+      const ex = c.x - pts[j][0], ez = c.z - pts[j][1], t = Math.abs(ex * dirs[j][0] + ez * dirs[j][1]), n = Math.abs(ex * dirs[j][1] - ez * dirs[j][0]);
+      if (t < bt && n <= Math.max(wl[j], wr[j]) + 1.5 && dirs[j][0] * c.dx + dirs[j][1] * c.dz > 0.95) { bt = t; bj = j; }
+    }
+    return bj;
+  };
+  let conservados = 0;
+  for (let g = 0; g < nGates; g++) {
     let d = salidaS + tramo * g / nG, i = idxAt(d);
-    if (g > 0 && !(g === nG && !closed)) { let bi = i, bc = Infinity; for (let k = -10; k <= 10; k++) { const j = at(i + k); if (curv[j] < bc - 1e-6) { bc = curv[j]; bi = j; } } i = bi; }
+    const ya = antes && antes.length === nGates && g > 0 ? dondeEstaba(antes[g], i) : -1;
+    if (ya >= 0) { i = ya; conservados++; }
+    else if (g > 0 && !(g === nG && !closed)) { let bi = i, bc = Infinity; for (let k = -10; k <= 10; k++) { const j = at(i + k); if (curv[j] < bc - 1e-6) { bc = curv[j]; bi = j; } } i = bi; }
     const half = (wl[i] + wr[i]) / 2, off = (wr[i] - wl[i]) / 2;         // centro del pasillo
     const lx = dirs[i][1], lz = -dirs[i][0];
     const r = (v) => Math.round(v * 100) / 100;
@@ -292,6 +382,7 @@ function construye(def) {
   }
   const g1 = Math.round(nG / 3), g2 = Math.round(nG * 2 / 3);
   if (gates[g1]) gates[g1].sector = true; if (gates[g2]) gates[g2].sector = true;
+  if (antes && conservados < nGates - 1) console.log(`   AVISO: ${nGates - 1 - conservados} de ${nGates - 1} controles publicados ya no caen en la pista y se han recolocado`);
   // ---- 7. vallas en las bocacalles
   const enRuta = new Set(aristas), nodoRuta = new Set(nodos);
   const barreras = [];

@@ -99,6 +99,9 @@ await A.ve(() => { const g = window.__g; const iv = setInterval(() => { const s 
 let visto = null;
 for (let i = 0; i < 600; i++) { await espera(0.5); visto = (await tabla(reto.id)).find((x) => x.nombre === nA); if (visto) break; }
 ok(!!visto, `4) Ana corre el reto de hoy (${reto.circuito}, ${reto.coche}) y entra en su tabla: ${visto ? visto.ms + ' ms' : 'no está; estado ' + JSON.stringify(await A.ve(() => ({ s: window.__g.session.state, o: window.__g.session.onlineState, v: window.__g.session.me.laps })))}`);
+// (la racha del reto del día, game/perfil.js: la primera vuelta válida del reto de hoy la empieza y queda guardada)
+const racha = await A.ve(() => { const d = JSON.parse(localStorage.getItem('gavacircuit.perfil') || '{}'); return { reto: d.reto || null, retos: d.stats ? d.stats.retos : null }; });
+ok(!!racha.reto && racha.reto.ultima === reto.fecha && racha.reto.racha === 1 && racha.retos === 1, `   y empieza su racha del reto: ${JSON.stringify(racha)}`);
 f = await B.abre().then(() => B.clasif('4_reto', 0));
 ok(f.some((x) => x.includes(nA)), `   Bruno la ve en «Reto de hoy»: ${f.slice(0, 3).join(' | ')}`);
 

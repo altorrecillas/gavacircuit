@@ -80,13 +80,18 @@ export function pResultado(ui, d) {
   let titular;
   if (!carrera) {
     const dif = rec.anterior != null && mejor != null ? mejor - rec.anterior : null;
+    const mio = rec.nuevo || rec.anterior == null ? mejor : rec.anterior;        // el récord propio, como queda
     titular = h('div.re-tit' + (rec.nuevo ? '.record' : ''),
       rec.nuevo ? h('div.re-sello.an', { style: { '--i': 1 } }, icono('rayo'), 'Nuevo récord personal') : null,
       h('small.an', { style: { '--i': 2 } }, 'Mejor vuelta'),
       h('b.re-tiempo.an', { style: { '--i': 3 } }, tiempo(mejor)),
       h('p.re-comp.an', { style: { '--i': 4 } },
         rec.anterior != null ? h('span.re-par', h('span', rec.nuevo ? 'Récord anterior' : 'Tu récord'), h('b', tiempo(rec.anterior)), dif != null ? h('i.' + (dif <= 0 ? 'bien' : 'mal'), delta(dif)) : null)
-          : h('span', 'Tu primer tiempo en este circuito con este coche')));
+          : h('span', 'Tu primer tiempo en este circuito con este coche'),
+        // el rival de la clasificación mundial (game/session.js): a quién se ha superado y quién es el siguiente
+        d.batidos && d.batidos.length ? h('span.re-par.re-riv.re-sup', h('span', 'Has superado a'), h('b', d.batidos[d.batidos.length - 1] + (d.batidos.length > 1 ? ' y ' + (d.batidos.length - 1) + ' más' : ''))) : null,
+        d.rival ? h('span.re-par.re-riv', h('span', d.batidos && d.batidos.length ? 'Siguiente rival' : 'Tu rival'), h('b', d.rival.nombre),
+          mio != null ? h('i.' + (mio <= d.rival.ms ? 'bien' : 'mal'), delta(mio - d.rival.ms)) : h('i', tiempo(d.rival.ms))) : null));
   } else {
     const p = d.puesto || (yo ? d.tabla.indexOf(yo) + 1 : 0);
     const lema = abandono ? 'Abandono' : p === 1 ? '¡Victoria!' : p === 2 ? 'Segundo puesto' : p === 3 ? 'Tercer puesto' : 'Carrera terminada';

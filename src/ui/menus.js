@@ -22,7 +22,7 @@ const velocidad = (ui, kmh) => (ui.settings && ui.settings.get('unidades') === '
 // ---------------------------------------------------------------- menú principal
 export function pPrincipal(ui) {
   const OPC = [
-    ['contrarreloj', 'Contrarreloj', 'crono', 'Tú contra el crono. Persigue a tu fantasma y al récord mundial de cada circuito.'],
+    ['contrarreloj', 'Contrarreloj', 'crono', 'Tú contra el crono. Persigue a tu fantasma, a tu rival de la clasificación y al récord mundial.'],
     ['carrera', 'Carrera', 'bandera', 'Parrilla de hasta ocho coches por las calles de Gavà. Gana quien cruza primero la meta.'],
     // (ui/libre.js: conducción libre por toda la ciudad, con tráfico y pruebas)
     ['libre', 'Gavà abierta', 'libre', 'Toda la ciudad sin vallas, con tráfico: rutas de punta a punta, zonas de derrape y radares repartidos por Gavà.'],
@@ -52,12 +52,16 @@ export function pPrincipal(ui) {
     const tarjetas = [];
     if (res && res.diario && ui.circuitos.find((c) => c.id === res.diario.circuito)) {
       const d = res.diario, c = ui.circuito(d.circuito), k = ui.coche(d.coche);
+      // la racha de días seguidos con el reto corrido (game/perfil.js): si hoy falta, se dice, que es lo que hace volver
+      const rc = perfil.rachaReto(d.fecha);
       tarjetas.push(h('div.tj.tj-reto.an', { role: 'button', 'data-f': true, style: { '--i': 8 },
-        _alFoco: () => { desc.textContent = 'El reto de hoy: mismo circuito y mismo coche para todo el mundo. Clasificación propia, solo durante un día.'; },
+        _alFoco: () => { desc.textContent = rc.racha && !rc.hoy ? `Llevas ${rc.racha} ${rc.racha === 1 ? 'día' : 'días seguidos'} con el reto: corre el de hoy para no perder la racha.`
+          : 'El reto de hoy: mismo circuito y mismo coche para todo el mundo. Clasificación propia, solo durante un día.'; },
         onclick: () => ui.emit('jugar', { modo: 'contrarreloj', circuito: c.id, coche: k.id, color: ui.colorDe(k), vueltas: c.vueltas, rivales: 0, dificultad: st ? st.get('dificultad') : 1, reto: { id: d.id, fecha: d.fecha } }) },
         miniTrazado(ui, c.id),
         h('div.tj-c', h('small', icono('calendario'), 'Reto de hoy'), h('b', c.nombre), h('span', k.nombre),
-          h('div.tj-m', h('span', h('i', 'Récord'), d.record ? tiempo(d.record.ms) : '—'), h('span', h('i', 'Tú'), d.tuyo ? tiempo(d.tuyo.ms) : '—')))));
+          h('div.tj-m', h('span', h('i', 'Récord'), d.record ? tiempo(d.record.ms) : '—'), h('span', h('i', 'Tú'), d.tuyo ? tiempo(d.tuyo.ms) : '—'),
+            rc.racha ? h('span.tj-racha' + (rc.hoy ? '' : '.falta'), { title: rc.hoy ? 'Días seguidos con el reto corrido' : 'Corre el de hoy para no perder la racha' }, ico('llama'), String(rc.racha)) : null))));
     }
     if (circ) {
       const rec = ui.records ? ui.records.get(circ.id, coche.id) : null;
@@ -150,7 +154,9 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
       h('div.marca.mundial', h('small', icono('red'), 'Récord mundial'),
         h('b', mundial ? tiempo(mundial.ms) : '-:--.---'),
         h('span', r === undefined ? 'Consultando…' : r === null ? 'Sin conexión' : mundial ? mundial.nombre + ' · ' + ui.coche(mundial.coche).nombre : 'Nadie ha marcado tiempo')),
-      fila && fila.tuyo ? h('div.marca', h('small', 'Tu puesto'), h('b', fila.tuyo.puesto + '.º'), h('span', 'de ' + miles(fila.total))) : null);
+      // bajo el puesto, a quién hay que batir para subir uno y por cuánto (lo da el resumen del servidor)
+      fila && fila.tuyo ? h('div.marca', h('small', 'Tu puesto'), h('b', fila.tuyo.puesto + '.º'),
+        h('span', fila.tuyo.delante ? `a ${coma((fila.tuyo.ms - fila.tuyo.delante.ms) / 1000, 3)} s de ${fila.tuyo.delante.nombre}` : 'de ' + miles(fila.total))) : null);
   };
   function pinta() {
     const c = lista[sel];
@@ -290,6 +296,7 @@ export function pSalida(ui, { modo = 'contrarreloj', circuito, coche } = {}) {
   } else {
     filas.push(interruptor({ etiqueta: 'Tu fantasma', nota: 'Tu mejor vuelta, corriendo a tu lado', valor: st && st.get('fantasmaPropio'), alCambiar: (v) => { ui.ajuste('fantasmaPropio', v); ui._son('mover'); } }));
     filas.push(interruptor({ etiqueta: 'Fantasma del récord mundial', nota: 'La vuelta más rápida del mundo, si hay conexión', valor: st && st.get('fantasmaMundial'), alCambiar: (v) => { ui.ajuste('fantasmaMundial', v); ui._son('mover'); } }));
+    filas.push(interruptor({ etiqueta: 'Fantasma de tu rival', nota: 'Quien va justo delante de ti en la clasificación mundial', valor: st && st.get('fantasmaRival'), alCambiar: (v) => { ui.ajuste('fantasmaRival', v); ui._son('mover'); } }));
   }
   filas.push(selector({ etiqueta: 'Hora del día', opciones: ui.horas, valor: st ? st.get('hora') : ui.horas[0].v, ciclo: true, alCambiar: (v) => { ui.ajuste('hora', v); ui._son('mover'); } }));
   filas.push(selector({ etiqueta: 'Clima', nota: 'Con lluvia los neumáticos agarran menos', opciones: ui.climas, valor: (st && st.get('clima')) || 'despejado', ciclo: true, alCambiar: (v) => { ui.ajuste('clima', v); ui._son('mover'); } }));

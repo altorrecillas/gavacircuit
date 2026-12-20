@@ -1,5 +1,6 @@
 // Traza de los segundos anteriores al primer golpe (o a un tiempo dado) de una vuelta del piloto automático.
 //   node --import ./tools/test/three-hook.mjs tools/test/traza.mjs <circuito> [coche=urbano] [golpe=1] [segundos=5]
+//   Cuentan los golpes de más de 2 m/s; MINV=0 cuenta también los roces (los que suma vuelta.mjs).
 import { cargarMapa, pistas, ponPista } from './mapa.mjs';
 import { Track } from '../../src/game/track.js';
 import { Driver } from '../../src/game/driver.js';
@@ -10,7 +11,7 @@ const { statics, ground } = await cargarMapa({ despeje: true });
 const track = new Track(pistas().find((p) => p.id === id)), spec = carById(coche);
 ponPista(track, statics, ground);
 const pt = { x: 0, z: 0 }, free = (x, z) => { pt.x = x; pt.z = z; const h = ground.level(x, z); return !statics.pushOut(pt, spec.hw + 0.45, h + 0.3, h + 1.3, false); };
-const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1) });
+const veh = new Vehicle(spec, ground, statics), drv = new Driver(track, spec, { skill: 1, free, grip: (x, z) => (ground.surface(x, z) === 2 ? spec.tyre.offroad : 1), alto: (x, z) => ground.level(x, z) });   // como vuelta.mjs
 veh.place(track.grid[0].x, track.grid[0].z, track.grid[0].h);
 const log = []; let n = 0, t = 0, quieto = 0;
 while (t < 900) {
@@ -22,5 +23,5 @@ while (t < 900) {
   }
   quieto = veh.kmh < 4 && t > 6 ? quieto + STEP : 0;
   if ((quieto > 3 || drv.lost > 3 || veh.flipped > 3) && cual === "atasco") { console.log(`perdido ${drv.lost.toFixed(1)} volcado ${veh.flipped.toFixed(1)} inclinación ${(veh.tilt * 57.3).toFixed(0)}°`); console.log(log.join('\n')); console.log(`ATASCADO en (${veh.pos.x.toFixed(1)}, ${veh.pos.z.toFixed(1)}) a los ${t.toFixed(1)} s`); break; }
-  if (veh.impacts.length) { const im = veh.impacts[0]; veh.impacts.length = 0; if (im.v > 2 && ++n >= +cual) { console.log(log.join('\n')); console.log(`GOLPE a ${im.v.toFixed(1)} m/s con tipo ${im.kind} en (${im.x.toFixed(1)}, ${im.z.toFixed(1)}) a los ${t.toFixed(2)} s`); break; } }
+  if (veh.impacts.length) { const im = veh.impacts[0]; veh.impacts.length = 0; if (im.v > +(process.env.MINV ?? 2) && ++n >= +cual) { console.log(log.join('\n')); console.log(`GOLPE a ${im.v.toFixed(1)} m/s con tipo ${im.kind} en (${im.x.toFixed(1)}, ${im.z.toFixed(1)}) a los ${t.toFixed(2)} s`); break; } }
 }

@@ -24,6 +24,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _e = new THREE.Euler();
 const RAD = Math.PI / 180;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
+const crono = (ms) => { ms = Math.max(0, Math.round(ms)); return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') + '.' + String(ms % 1000).padStart(3, '0'); };
+const ROJO_RIVAL = 0xff5a6e;
 
 export class Session {
   // g: lo común del juego { scene, camera, world, ground, rig, fx, audio, ui, input, settings, records, api }
@@ -37,6 +39,7 @@ export class Session {
     this.state = 'montando';       // montando → previa → cuenta → carrera → fin
     this.t = 0; this.acc = 0; this.draftK = 0; this.count = -2; this.introT = 0; this.finT = 0;
     this.ghosts = []; this.recs = []; this.rec = null;
+    this.rival = null; this.batidos = [];            // el de delante en la clasificación, y a quién se ha superado ya
     this.prev = {}; this.st = {};
     this.paused = false;
     this.onlineState = null;       // envío del tiempo al servidor
@@ -147,26 +150,29 @@ export class Session {
     } else if (!v && this.facil) this.g.ui.hud.aviso('Reinicia para que tus tiempos cuenten en la clasificación', 'info');
   }
 
+  // un fantasma más en la pista: los bytes de una vuelta, de quién es y, si no es la propia, de qué color
+  _ghostAdd(bytes, info, tint) {
+    const p = new GhostPlay(bytes, info);
+    if (!p.ok) return null;
+    const sp = carById(info.coche) || this.spec;
+    const model = new CarModel(sp, 0xffffff, { ghost: true });
+    if (tint) for (const m of model.mats.all) if (m.name !== 'glass' && m.name !== 'tyre') m.color.setHex(tint);
+    model.group.visible = false; this.g.scene.add(model.group);
+    const gh = { play: p, model, info, alpha: 1 };
+    this.ghosts.push(gh);
+    return gh;
+  }
+
   async _loadGhosts() {
-    const { g, track, spec } = this, { settings, scene, api } = g;
-    const add = (bytes, info, tint) => {
-      const p = new GhostPlay(bytes, info);
-      if (!p.ok) return null;
-      const sp = carById(info.coche) || spec;
-      const model = new CarModel(sp, 0xffffff, { ghost: true });
-      if (tint) for (const m of model.mats.all) if (m.name !== 'glass' && m.name !== 'tyre') m.color.setHex(tint);
-      model.group.visible = false; scene.add(model.group);
-      const gh = { play: p, model, info, alpha: 1 };
-      this.ghosts.push(gh);
-      return gh;
-    };
+    const { g, track, spec } = this, { settings, api } = g;
+    const add = (bytes, info, tint) => this._ghostAdd(bytes, info, tint);
     const own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id + (this.facil ? '|facil' : '')) : null;
     if (own && own.bytes) {
       const gh = add(own.bytes, { coche: spec.id, nombre: 'Tu mejor vuelta', propio: true });
       if (gh) this.bestPace = { table: gh.play.pace(track), ms: gh.play.ms };
     }
     // el mejor tiempo del mundo en este circuito (con cualquier coche): llega cuando conteste el servidor
-    if (settings.get('fantasmaMundial') && api) (async () => {
+    if (settings.get('fantasmaMundial') && api) this._mundial = (async () => {
       const tabla = await api.clasificacion(track.id, { limite: 1 });
       const top = tabla && tabla.tiempos && tabla.tiempos[0];
       if (!top || this.disposed) return;
@@ -175,11 +181,68 @@ export class Session {
       const bytes = await api.fantasma(top.id);
       if (bytes && !this.disposed) add(bytes, { coche: top.coche, nombre: top.nombre, mundial: true }, 0xffc24a);
     })();
+    if (settings.get('fantasmaRival') && api && !this.facil) this._buscaRival();
+  }
+
+  // El rival: quien va justo delante en la clasificación mundial de este circuito (o en la del reto de hoy), o el último
+  // de la tabla mientras no se tenga tiempo en ella. Su vuelta corre al lado como un fantasma rojo; al batirla y entrar
+  // la vuelta en la clasificación se busca el siguiente. Cuando el de delante es el del récord mundial, que ya corre en
+  // dorado, ese mismo fantasma es el rival. Solo lee la clasificación: no envía nada.
+  async _buscaRival(espera = 0) {
+    const { g, track } = this, { api } = g, reto = this.o.reto, destino = reto && reto.id ? reto.id : track.id;
+    const turno = this._rivalTurno = (this._rivalTurno || 0) + 1, sigue = () => !this.disposed && turno === this._rivalTurno;
+    try {
+      await this._mundial;
+      const c = await api.cerca(destino, undefined, 1);
+      if (!c || !sigue()) return;
+      let fila = null, mio = null;
+      if (c.tiempos && c.tiempos.length) {
+        const i = c.tiempos.findIndex((f) => f.id === c.tuyo);
+        mio = i >= 0 ? c.tiempos[i] : null; fila = i > 0 ? c.tiempos[i - 1] : null;
+      } else {
+        const t = await api.clasificacion(destino, { limite: 1 });
+        const u = t && t.total > 1 ? await api.clasificacion(destino, { limite: 1, desde: t.total - 1 }) : t;
+        fila = (u && u.tiempos && u.tiempos[0]) || null;
+        if (!sigue()) return;
+      }
+      this._quitaRival();
+      if (!fila) return;                             // nadie delante: se es el primero, o todavía no hay tiempos
+      const rival = this.rival = { id: fila.id, nombre: fila.nombre || 'Piloto', coche: fila.coche, ms: fila.ms, puesto: fila.puesto, mio: mio ? mio.ms : null, batido: false, fantasma: false, dicho: false };
+      let gh = null;
+      const oro = fila.puesto === 1 ? this.ghosts.find((x) => x.info.mundial) : null;
+      if (oro && this.worldBest && this.worldBest.id === fila.id) { gh = oro; gh.info.rival = true; }
+      else {
+        const bytes = await api.fantasma(fila.id);
+        if (!sigue()) return;
+        if (bytes && oro) {
+          // el récord mundial ha cambiado desde que se cargó el dorado: pasa a ser esa vuelta (uno solo, no dos del mismo)
+          this.ghosts.splice(this.ghosts.indexOf(oro), 1); oro.model.dispose(); this.worldBest = fila;
+          gh = this._ghostAdd(bytes, { coche: fila.coche, nombre: rival.nombre, mundial: true, rival: true }, 0xffc24a);
+        } else if (bytes) gh = this._ghostAdd(bytes, { coche: fila.coche, nombre: rival.nombre, rival: true }, ROJO_RIVAL);
+      }
+      rival.fantasma = !!gh;
+      if (espera) setTimeout(() => { if (sigue()) this._diRival(); }, espera * 1000); else this._diRival();
+    } catch (e) { console.warn('rival', e); }
+  }
+  _quitaRival() {
+    this.rival = null;
+    const i = this.ghosts.findIndex((x) => x.info.rival);
+    if (i < 0) return;
+    const gh = this.ghosts[i];
+    if (gh.info.mundial) gh.info.rival = false; else { this.ghosts.splice(i, 1); gh.model.dispose(); }
+  }
+  // el cartel del rival, una vez, con el HUD ya en pantalla (al empezar la cuenta atrás o en cuanto conteste el servidor)
+  _diRival() {
+    const r = this.rival;
+    if (!r || r.dicho || r.batido || (this.state !== 'cuenta' && this.state !== 'carrera')) return;
+    r.dicho = true;
+    const dif = r.mio != null ? r.mio - r.ms : null;
+    this.g.ui.hud.aviso(dif != null && dif >= 0 ? `Tu rival: ${r.nombre} (${r.puesto}.º), a ${(dif / 1000).toFixed(2)} s` : `Tu rival: ${r.nombre} (${r.puesto}.º) · ${crono(r.ms)}`, 'info');
   }
 
   get startPos() { const s = this.track.grid[Math.min(this.me.slot, this.track.grid.length - 1)]; return s; }
 
-  begin() { this.race.start(3.6); this.state = 'cuenta'; this.g.rig.snap = true; }
+  begin() { this.race.start(3.6); this.state = 'cuenta'; this.g.rig.snap = true; this._diRival(); }
 
   // ---- un paso de física para todos
   _substep(ctl) {
@@ -277,7 +340,9 @@ export class Session {
           this.refSectors = L.sectors.slice();
           g.records.set(this.track.id, this.spec.id, this.record, this.facil);
           this.newRecord = true;
-          ui.hud.aviso(old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
+          const rv = this.rival && !this.rival.batido && L.ms < this.rival.ms ? this.rival : null;
+          if (rv) { rv.batido = true; this.batidos.push(rv.nombre); }
+          ui.hud.aviso(rv ? `¡Has superado a ${rv.nombre}!` : old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
         } else {
           if (ev.improved) this.refSectors = this.refSectors || ev.sectors.slice();
           audio.aviso('vuelta');
@@ -325,6 +390,8 @@ export class Session {
       if (!r) pon({ estado: 'pendiente' });
       else if (r.aceptado) {
         pon({ estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora, ms: ev.ms });
+        // con la vuelta ya en la tabla, el rival es el siguiente de delante (su cartel, después del del puesto)
+        if (destino === (reto && reto.id ? reto.id : track.id) && this.mode === 'contrarreloj' && !this.online && !this.disposed && g.settings.get('fantasmaRival')) this._buscaRival(3);
         if (r.puesto && !this.disposed && this.state !== 'fin') ui.hud.aviso(r.puesto === 1 ? (esReto ? '¡Mejor tiempo del reto de hoy!' : '¡Récord del mundo!') : `${esReto ? 'Reto de hoy' : 'Clasificación mundial'}: ${r.puesto}.º de ${r.total}`, r.puesto <= 3 ? 'record' : 'info');
       } else pon({ estado: 'rechazado', error: r.error, detalle: r.detalle });
     }
@@ -422,7 +489,7 @@ export class Session {
     // modelos y efectos
     const cam = g.camera.position;
     for (const e of this.entries) {
-      if (e.remote) { e.model.syncSample(e.view, this.paused ? 0 : dt); e.model.setLod(e.model.group.position.distanceToSquared(cam) > 45 * 45 ? 1 : 0); continue; }
+      if (e.remote) { e.model.syncSample(e.view, this.paused ? 0 : dt); e.model.lodA(e.model.group.position.distanceToSquared(cam)); continue; }
       e.model.syncVehicle(e.veh, cam, dt);
       if (e === me) {
         const cb = this.cabina;
@@ -488,7 +555,7 @@ export class Session {
     for (const gh of this.ghosts) {
       if (!gh.model.group.visible) continue;
       const c = L[n] || (L[n] = {}); n++; const p = gh.play.pose;
-      c.x = p.x; c.z = p.z; c.h = p.yaw; c.yo = false; c.color = gh.info.mundial ? 0xffc24a : 0x7fd8ff; c.fantasma = true;
+      c.x = p.x; c.z = p.z; c.h = p.yaw; c.yo = false; c.color = gh.info.mundial ? 0xffc24a : gh.info.rival ? ROJO_RIVAL : 0x7fd8ff; c.fantasma = true;
     }
     L.length = n;
     llamar(this.extras, 'hud', hud);
@@ -528,6 +595,7 @@ export class Session {
       mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
       record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
       puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: this.onlineState || this._puestoActual(),
+      rival: this.rival && !this.rival.batido ? { nombre: this.rival.nombre, ms: this.rival.ms, puesto: this.rival.puesto } : null, batidos: this.batidos.slice(),
     };
     llamar(this.extras, 'resultados', r);
     return r;

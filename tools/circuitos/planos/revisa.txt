@@ -1,0 +1,596 @@
+
+angelaroca · 812 m · calzada media 5.5 m, mínima 1.5 m · eje fuera de la calzada 0 m (0.0 %) · 10 estrecho
+      88 m  estrecho (-1045.2, -1249.3)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+     140 m  estrecho (-1085, -1218.9)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     208 m  estrecho (-1134.4, -1179)  73 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.6 m)
+     268 m  estrecho (-1117.2, -1128.2)  25 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+     355 m  estrecho (-1093.8, -1054.4)  55 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.9 m)
+     380 m  estrecho (-1080.8, -1035.2)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+     423 m  estrecho (-1057.8, -1002.4)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.3 m)
+     443 m  estrecho (-1046.6, -987.1)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     485 m  estrecho (-1021.4, -956.5)  40 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 3.0 m)
+     730 m  estrecho (-878.5, -1124)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+
+ausiasmarch · 982 m · calzada media 5.0 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 2 lengua, 12 estrecho
+      15 m  estrecho (-1609.3, -1090.5)  25 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     123 m  estrecho (-1539.2, -1012.2)  48 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.0 m)
+     190 m  estrecho (-1488.7, -975.7)  48 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+     330 m  lengua   (-1426.1, -1083.1)  acera que entra 1.5 m en la calzada por la derecha, 2.5 m de largo; queda a 0.0 m del eje
+     330 m  estrecho (-1426.1, -1083.1)  30 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.8 m)
+     385 m  estrecho (-1403.2, -1128.5)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+     393 m  estrecho (-1400.6, -1134.8)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     415 m  estrecho (-1397, -1152.8)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.3 m)
+     430 m  estrecho (-1408.3, -1159.8)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.4 m)
+     700 m  estrecho (-1633.3, -1266.6)  30 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+     813 m  estrecho (-1731.1, -1247.2)  10 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+     938 m  estrecho (-1693.9, -1187.2)  70 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1040 m  lengua   (-1628.1, -1112.5)  acera que entra 1.5 m en la calzada por la derecha, 2.5 m de largo; queda a 0.0 m del eje
+    1040 m  estrecho (-1628.1, -1112.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.3 m)
+
+ausiasmarch-angelaroca · 2192 m · calzada media 5.3 m, mínima 1.0 m · eje fuera de la calzada 43 m (1.8 %) · 4 eje, 4 lengua, 24 estrecho, 2 salto
+      15 m  lengua   (-1628.1, -1112.5)  acera que entra 1.5 m en la calzada por la izquierda, 2.5 m de largo; queda a 0.0 m del eje
+      15 m  estrecho (-1628.1, -1112.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.3 m)
+     118 m  lengua   (-1693.9, -1187.3)  acera que entra 1.5 m en la calzada por la izquierda, 2.5 m de largo; queda a 0.0 m del eje
+     118 m  estrecho (-1693.9, -1187.3)  28 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 3.0 m)
+     263 m  estrecho (-1648.5, -1272)  30 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+     550 m  estrecho (-1407.3, -1161.5)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     585 m  estrecho (-1384.1, -1169.8)  35 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+     640 m  estrecho (-1352.1, -1205.3)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.0 m)
+     728 m  estrecho (-1275.8, -1232)  43 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     738 m  eje      (-1267.1, -1235)  el eje va 8 m fuera de la calzada (acera 8 m)
+     743 m  estrecho (-1262.8, -1236.7)  25 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     785 m  estrecho (-1225.2, -1248.6)  35 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+     843 m  estrecho (-1175.6, -1264.2)  85 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.9 m)
+     945 m  estrecho (-1135.3, -1183.5)  70 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.9 m)
+    1010 m  estrecho (-1085.6, -1218.4)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1058 m  estrecho (-1049.6, -1246)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    1270 m  estrecho (-887.8, -1132.3)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1528 m  estrecho (-1021.3, -953.1)  30 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.5 m)
+    1633 m  estrecho (-1087.2, -880.5)  43 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1723 m  estrecho (-1142, -816.9)  28 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.4 m)
+    1735 m  eje      (-1152.6, -816.5)  el eje va 5 m fuera de la calzada (acera 5 m)
+    1740 m  estrecho (-1157.5, -816.6)  33 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1810 m  lengua   (-1223.7, -825.8)  acera que entra 1.5 m en la calzada por la izquierda, 10.0 m de largo; queda a 1.0 m del eje
+    1813 m  lengua   (-1225.8, -826.7)  acera que entra 0.5 m en la calzada por la derecha, 5.0 m de largo; queda a 1.0 m del eje
+    1815 m  estrecho (-1227.9, -827.6)  8 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1823 m  eje      (-1234.2, -830.4)  el eje va 10 m fuera de la calzada (acera 10 m)
+    1830 m  estrecho (-1240.7, -832.6)  45 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1883 m  eje      (-1288.3, -843.9)  el eje va 20 m fuera de la calzada (acera 20 m)
+    1883 m  salto    (-1288.3, -843.9)  cambio de rasante: la pendiente cambia 12 puntos en 10 m
+    1895 m  estrecho (-1298.7, -848.3)  60 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1905 m  salto    (-1307.4, -851.2)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    2140 m  estrecho (-1492.1, -965.8)  5 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    2165 m  estrecho (-1508.2, -982.5)  55 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    2295 m  estrecho (-1594.7, -1074.1)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+
+avmar · 3545 m · calzada media 6.7 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 2 lengua, 9 estrecho
+     138 m  lengua   (-627, -824.3)  acera que entra 1.5 m en la calzada por la derecha, 12.5 m de largo; queda a 2.5 m del eje
+     233 m  estrecho (-575.3, -751.9)  8 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.8 m)
+     273 m  estrecho (-559.4, -719.7)  25 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+     543 m  estrecho (-436.5, -500.6)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+     748 m  lengua   (-340.8, -335.3)  acera que entra 1.5 m en la calzada por la izquierda, 12.5 m de largo; queda a 3.5 m del eje
+    1145 m  estrecho (-187.2, -3.6)  55 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+    1200 m  estrecho (-170.5, 38.9)  20 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1355 m  estrecho (-147.4, 181.2)  13 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1598 m  estrecho (-83.5, 397)  38 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    3778 m  estrecho (189.1, 2451.8)  13 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+    3798 m  estrecho (187.9, 2470)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+
+barceloneta · 525 m · calzada media 5.7 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 3 estrecho
+     120 m  estrecho (-464.9, -1631.6)  85 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     468 m  estrecho (-644.3, -1645.4)  40 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.4 m)
+     520 m  estrecho (-594, -1649.5)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+
+barceloneta-bobiles · 3109 m · calzada media 6.5 m, mínima 1.0 m · eje fuera de la calzada 20 m (0.6 %) · 2 eje, 6 lengua, 23 estrecho, 3 salto
+     195 m  estrecho (-624.6, -1423.9)  55 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     265 m  estrecho (-671.4, -1376.5)  30 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     538 m  estrecho (-824.7, -1167.9)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     955 m  lengua   (-1075.6, -855.6)  acera que entra 1.5 m en la calzada por la izquierda, 10.0 m de largo; queda a 1.0 m del eje
+     960 m  estrecho (-1079.1, -852.2)  13 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     970 m  eje      (-1085.7, -846.3)  el eje va 10 m fuera de la calzada (acera 10 m)
+     978 m  estrecho (-1088.4, -840)  13 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     985 m  lengua   (-1091.6, -833.9)  acera que entra 0.0 m en la calzada por la derecha, 5.0 m de largo; queda a 1.0 m del eje
+     988 m  lengua   (-1092.7, -831.9)  acera que entra 0.0 m en la calzada por la izquierda, 10.0 m de largo; queda a 1.0 m del eje
+    1058 m  estrecho (-1128.6, -778.4)  48 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1308 m  estrecho (-1280.8, -600.5)  78 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+    1508 m  estrecho (-1428.8, -504.2)  53 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.4 m)
+    1520 m  eje      (-1438.9, -509.9)  el eje va 10 m fuera de la calzada (acera 10 m)
+    1528 m  estrecho (-1445, -513.3)  18 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1535 m  lengua   (-1451.1, -516.6)  acera que entra 0.0 m en la calzada por la izquierda, 2.5 m de largo; queda a 1.0 m del eje
+    1565 m  salto    (-1475, -531.5)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1570 m  salto    (-1478.8, -534.2)  badén: la pendiente cambia 15 puntos en 10 m
+    1578 m  salto    (-1484.6, -538.4)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1843 m  estrecho (-1632.4, -737.4)  35 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.4 m)
+    1883 m  estrecho (-1657, -762.8)  25 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+    1980 m  estrecho (-1748.5, -775.1)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.2 m)
+    1990 m  estrecho (-1752.4, -782.1)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.0 m)
+    2450 m  estrecho (-1748.8, -1210.4)  13 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+    2503 m  estrecho (-1767.4, -1254.9)  50 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2550 m  estrecho (-1796.5, -1289.5)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+    2585 m  estrecho (-1824.5, -1304)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    2690 m  lengua   (-1911.6, -1347.1)  acera que entra 1.5 m en la calzada por la derecha, 12.5 m de largo; queda a 1.0 m del eje
+    2988 m  lengua   (-2145.1, -1501.5)  acera que entra 1.5 m en la calzada por la izquierda, 2.5 m de largo; queda a 0.5 m del eje
+    2988 m  estrecho (-2145.1, -1501.5)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    3048 m  estrecho (-2190.4, -1534.4)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.4 m)
+    3055 m  estrecho (-2194.7, -1539.6)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.2 m)
+    3323 m  estrecho (-2176.6, -1792.5)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+    3360 m  estrecho (-2165.8, -1825.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    3380 m  estrecho (-2161.4, -1843.4)  10 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.8 m)
+
+bobiles · 1054 m · calzada media 6.2 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 1 lengua, 6 estrecho
+     178 m  estrecho (-2146.5, -1502.3)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     540 m  estrecho (-1947.2, -1620)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.2 m)
+     643 m  estrecho (-1914.6, -1531.5)  48 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.0 m)
+     745 m  estrecho (-1883.2, -1442.1)  25 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.1 m)
+     823 m  estrecho (-1855.2, -1376.3)  25 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+     895 m  estrecho (-1821, -1318.3)  33 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1018 m  lengua   (-1911.2, -1346.8)  acera que entra 1.5 m en la calzada por la derecha, 12.5 m de largo; queda a 1.0 m del eje
+
+bobiles-diagonal · 1958 m · calzada media 6.4 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 2 lengua, 13 estrecho
+     180 m  estrecho (-2148.6, -1503.6)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.8 m)
+     523 m  estrecho (-1961.2, -1639)  23 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.8 m)
+     550 m  estrecho (-1941.2, -1650.1)  15 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.8 m)
+    1000 m  estrecho (-1637.8, -1583.3)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1085 m  estrecho (-1617.4, -1520.7)  98 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1173 m  estrecho (-1548.6, -1476)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.0 m)
+    1260 m  estrecho (-1478.5, -1435.4)  55 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1305 m  estrecho (-1438.9, -1439.6)  30 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.6 m)
+    1395 m  estrecho (-1414.1, -1362)  28 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.8 m)
+    1563 m  lengua   (-1559.1, -1318.7)  acera que entra 1.5 m en la calzada por la izquierda, 2.5 m de largo; queda a 0.5 m del eje
+    1563 m  estrecho (-1559.1, -1318.7)  18 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    1808 m  estrecho (-1767.3, -1256.7)  38 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.3 m)
+    1860 m  estrecho (-1801.1, -1294.1)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    1888 m  estrecho (-1823.8, -1304)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    1993 m  lengua   (-1911.1, -1346.8)  acera que entra 1.5 m en la calzada por la derecha, 12.5 m de largo; queda a 1.0 m del eje
+
+bruguers · 2089 m · calzada media 4.8 m, mínima 1.0 m · eje fuera de la calzada 3 m (0.1 %) · 1 eje, 20 estrecho, 12 salto
+     263 m  estrecho (-2289.1, -1363.9)  15 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.4 m)
+     273 m  eje      (-2288, -1373.5)  el eje va 3 m fuera de la calzada (acera 3 m)
+     275 m  estrecho (-2287.8, -1375.8)  10 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     463 m  estrecho (-2218.3, -1530.8)  20 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.7 m)
+     500 m  estrecho (-2198.7, -1551.4)  35 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.3 m)
+     755 m  estrecho (-2176.3, -1793.1)  48 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.1 m)
+     785 m  estrecho (-2169.4, -1819)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+     813 m  estrecho (-2186.4, -1833.5)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+     823 m  estrecho (-2195.3, -1832.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+     918 m  estrecho (-2273.1, -1793.3)  50 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.7 m)
+    1025 m  salto    (-2336.9, -1713.4)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    1035 m  estrecho (-2343.6, -1706.8)  65 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.4 m)
+    1038 m  salto    (-2345.3, -1705.2)  cambio de rasante: la pendiente cambia 19 puntos en 10 m
+    1048 m  salto    (-2352.7, -1699.7)  badén: la pendiente cambia 14 puntos en 10 m
+    1058 m  salto    (-2360.7, -1695.2)  badén: la pendiente cambia 16 puntos en 10 m
+    1063 m  salto    (-2365.1, -1693.8)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    1130 m  estrecho (-2427, -1699.8)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.3 m)
+    1135 m  salto    (-2431.4, -1701.4)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+    1140 m  salto    (-2435.6, -1703.2)  badén: la pendiente cambia 9 puntos en 10 m
+    1145 m  estrecho (-2439.8, -1705.1)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1145 m  salto    (-2439.8, -1705.1)  cambio de rasante: la pendiente cambia 10 puntos en 10 m
+    1150 m  salto    (-2444, -1707.2)  badén: la pendiente cambia 10 puntos en 10 m
+    1155 m  salto    (-2448, -1709.5)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    1160 m  salto    (-2452, -1711.9)  badén: la pendiente cambia 8 puntos en 10 m
+    1465 m  salto    (-2727.6, -1783.3)  badén: la pendiente cambia 7 puntos en 10 m
+    1470 m  estrecho (-2732.1, -1784.3)  58 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+    1580 m  estrecho (-2796.3, -1858.3)  13 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1623 m  estrecho (-2804.4, -1897.5)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    1673 m  estrecho (-2824.1, -1936.1)  58 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 4.0 m)
+    1755 m  estrecho (-2886.5, -1892.6)  65 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+    1823 m  estrecho (-2940.2, -1911.9)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1883 m  estrecho (-2988.7, -1933.8)  80 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    2003 m  estrecho (-3074.5, -1987)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.9 m)
+
+canespinos · 3902 m · calzada media 4.4 m, mínima 1.0 m · eje fuera de la calzada 8 m (0.2 %) · 1 eje, 2 lengua, 59 estrecho, 19 salto
+      33 m  estrecho (-2730.8, -1784)  60 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+     143 m  estrecho (-2795.9, -1857)  13 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+     173 m  estrecho (-2802.2, -1884.4)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.9 m)
+     178 m  estrecho (-2802.9, -1889.1)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     200 m  estrecho (-2807.3, -1909.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.9 m)
+     225 m  estrecho (-2815.6, -1931)  55 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.9 m)
+     318 m  estrecho (-2885.3, -1893.4)  65 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+     385 m  estrecho (-2939.1, -1910.8)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+     448 m  estrecho (-2989.5, -1933.7)  83 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+     568 m  estrecho (-3075, -1987.6)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.9 m)
+     623 m  estrecho (-3123.7, -1999.8)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+     995 m  salto    (-3456.2, -2092.6)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1040 m  estrecho (-3478.1, -2070.2)  143 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.5 m)
+    1190 m  estrecho (-3430.9, -1971.8)  43 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1190 m  salto    (-3430.9, -1971.8)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1210 m  estrecho (-3413.1, -1966.4)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1218 m  estrecho (-3406.7, -1963.8)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1220 m  salto    (-3404.6, -1962.8)  badén: la pendiente cambia 7 puntos en 10 m
+    1240 m  estrecho (-3388.4, -1953.8)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    1295 m  estrecho (-3350.6, -1919.8)  53 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.2 m)
+    1345 m  salto    (-3318.7, -1883.2)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1355 m  salto    (-3311.7, -1876.1)  badén: la pendiente cambia 7 puntos en 10 m
+    1503 m  salto    (-3247.7, -1755.2)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+    1518 m  salto    (-3247.8, -1740.8)  badén: la pendiente cambia 9 puntos en 10 m
+    1543 m  estrecho (-3250.7, -1717.7)  50 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1780 m  estrecho (-3201, -1594.2)  108 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.5 m)
+    1808 m  estrecho (-3178.8, -1606.7)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1815 m  estrecho (-3172.9, -1610.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.4 m)
+    1823 m  estrecho (-3167, -1614.2)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1843 m  estrecho (-3150.5, -1616)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    1855 m  estrecho (-3144.6, -1606.5)  18 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+    1895 m  estrecho (-3148, -1571.9)  50 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1953 m  lengua   (-3111.7, -1565.3)  acera que entra 0.0 m en la calzada por la derecha, 2.5 m de largo; queda a 1.5 m del eje
+    1965 m  estrecho (-3100.1, -1567.5)  18 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1970 m  eje      (-3095.5, -1568.3)  el eje va 8 m fuera de la calzada (acera 8 m)
+    1975 m  estrecho (-3090.8, -1569.2)  25 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1988 m  lengua   (-3080.2, -1573.3)  acera que entra 0.0 m en la calzada por la izquierda, 2.5 m de largo; queda a 1.0 m del eje
+    2030 m  estrecho (-3041.1, -1576.3)  35 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    2105 m  estrecho (-2969.9, -1579.5)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    2130 m  estrecho (-2947.6, -1586)  30 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    2158 m  estrecho (-2921.1, -1588.4)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    2165 m  estrecho (-2914, -1589.3)  20 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    2190 m  estrecho (-2890.7, -1591.8)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    2213 m  estrecho (-2869.8, -1590.1)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.4 m)
+    2225 m  estrecho (-2858.4, -1588)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2265 m  estrecho (-2820.7, -1584)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    2278 m  estrecho (-2808.7, -1584.8)  73 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.1 m)
+    2453 m  estrecho (-2646.4, -1560.5)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2478 m  estrecho (-2622.5, -1557.8)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    2485 m  estrecho (-2615.5, -1556.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2498 m  estrecho (-2603.9, -1554.6)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2503 m  estrecho (-2599.2, -1553.9)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2560 m  estrecho (-2544.5, -1553.9)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+    2638 m  estrecho (-2469.1, -1557.9)  68 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.7 m)
+    2655 m  salto    (-2452.8, -1555.1)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    2718 m  estrecho (-2394.3, -1548)  43 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.3 m)
+    2865 m  estrecho (-2254.3, -1544.1)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    2898 m  estrecho (-2225.4, -1541.9)  30 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.8 m)
+    2913 m  estrecho (-2214.5, -1533.9)  8 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+    2938 m  estrecho (-2196, -1541.7)  30 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.1 m)
+    3225 m  estrecho (-1960, -1647.9)  198 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 3.3 m)
+    3443 m  estrecho (-2106.8, -1779.2)  68 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    3513 m  estrecho (-2169.5, -1794.7)  18 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.7 m)
+    3538 m  estrecho (-2193.1, -1795.4)  23 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.6 m)
+    3570 m  estrecho (-2210.4, -1816.3)  10 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.4 m)
+    3583 m  estrecho (-2216.7, -1824.6)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    3650 m  estrecho (-2270.4, -1795.8)  48 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.8 m)
+    3755 m  salto    (-2332.8, -1717.8)  cambio de rasante: la pendiente cambia 10 puntos en 10 m
+    3768 m  salto    (-2340.9, -1709.2)  cambio de rasante: la pendiente cambia 16 puntos en 10 m
+    3773 m  estrecho (-2344.3, -1706)  65 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.5 m)
+    3780 m  salto    (-2349.7, -1701.5)  cambio de rasante: la pendiente cambia 19 puntos en 10 m
+    3785 m  salto    (-2353.5, -1699)  badén: la pendiente cambia 15 puntos en 10 m
+    3795 m  salto    (-2361.7, -1694.9)  badén: la pendiente cambia 15 puntos en 10 m
+    3800 m  salto    (-2366.1, -1693.5)  cambio de rasante: la pendiente cambia 16 puntos en 10 m
+    3865 m  estrecho (-2425.8, -1699.5)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.3 m)
+    3873 m  salto    (-2432.3, -1701.8)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    3878 m  salto    (-2436.6, -1703.6)  badén: la pendiente cambia 9 puntos en 10 m
+    3883 m  salto    (-2440.8, -1705.6)  cambio de rasante: la pendiente cambia 7 puntos en 10 m
+    3885 m  estrecho (-2442.8, -1706.6)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    3888 m  salto    (-2444.9, -1707.7)  badén: la pendiente cambia 8 puntos en 10 m
+    3893 m  salto    (-2448.9, -1710)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+
+canespinos-centre · 3013 m · calzada media 5.1 m, mínima 1.0 m · eje fuera de la calzada 18 m (0.5 %) · 3 eje, 3 lengua, 51 estrecho, 7 salto
+       8 m  estrecho (-3416.6, -1968.8)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+      20 m  salto    (-3406.1, -1964)  badén: la pendiente cambia 8 puntos en 10 m
+      38 m  estrecho (-3391.9, -1956)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+      63 m  estrecho (-3372.6, -1942.7)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+      83 m  estrecho (-3358.5, -1930.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.5 m)
+      95 m  estrecho (-3351.7, -1921.3)  25 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.5 m)
+     145 m  salto    (-3320.1, -1884.6)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+     305 m  salto    (-3247.6, -1754.6)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+     320 m  salto    (-3247.8, -1740.2)  badén: la pendiente cambia 10 puntos en 10 m
+     343 m  estrecho (-3250.4, -1719.4)  15 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.4 m)
+     510 m  estrecho (-3267.1, -1587.6)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.3 m)
+     523 m  estrecho (-3255.9, -1586.2)  83 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.9 m)
+     613 m  estrecho (-3176.3, -1608.4)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     618 m  estrecho (-3172.4, -1610.9)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.4 m)
+     628 m  estrecho (-3164.5, -1615.9)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.0 m)
+     628 m  salto    (-3164.5, -1615.9)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+     655 m  estrecho (-3145.4, -1607.9)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.0 m)
+     698 m  estrecho (-3148.2, -1571.3)  40 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+     753 m  lengua   (-3113.3, -1564.9)  acera que entra 0.5 m en la calzada por la derecha, 5.0 m de largo; queda a 1.5 m del eje
+     758 m  lengua   (-3108.7, -1565.8)  acera que entra 0.0 m en la calzada por la izquierda, 5.0 m de largo; queda a 1.0 m del eje
+     765 m  estrecho (-3101.8, -1567.1)  13 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     770 m  eje      (-3097.1, -1567.9)  el eje va 10 m fuera de la calzada (acera 10 m)
+     778 m  estrecho (-3090.3, -1569.5)  3 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     780 m  eje      (-3088.1, -1570.4)  el eje va 3 m fuera de la calzada (acera 3 m)
+     783 m  estrecho (-3086.1, -1571.3)  10 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     785 m  lengua   (-3084, -1572.2)  acera que entra 0.0 m en la calzada por la izquierda, 10.0 m de largo; queda a 1.0 m del eje
+     833 m  estrecho (-3040.4, -1576.2)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.7 m)
+     908 m  estrecho (-2969.2, -1579.6)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     938 m  estrecho (-2942, -1586.3)  28 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+     978 m  estrecho (-2904, -1590.6)  23 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    1015 m  estrecho (-2869.2, -1590)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1023 m  estrecho (-2862.3, -1588.8)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1090 m  estrecho (-2798.4, -1585.7)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    1135 m  estrecho (-2756.7, -1582)  15 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.9 m)
+    1185 m  estrecho (-2712, -1569.4)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1253 m  estrecho (-2648.1, -1560.6)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1258 m  estrecho (-2643.3, -1560.2)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1263 m  estrecho (-2638.5, -1559.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1283 m  estrecho (-2619.5, -1557.2)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1300 m  estrecho (-2603.2, -1554.4)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1305 m  estrecho (-2598.5, -1553.6)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1363 m  estrecho (-2543.7, -1554.1)  20 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1438 m  estrecho (-2470.8, -1558)  65 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    1458 m  salto    (-2452.1, -1554.8)  cambio de rasante: la pendiente cambia 14 puntos en 10 m
+    1463 m  salto    (-2447.6, -1553.6)  badén: la pendiente cambia 11 puntos en 10 m
+    1520 m  estrecho (-2393.6, -1548)  40 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1660 m  estrecho (-2260.4, -1543.3)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1665 m  estrecho (-2255.8, -1543.9)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1700 m  estrecho (-2224.8, -1541.4)  8 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.6 m)
+    1738 m  estrecho (-2197.1, -1540.7)  18 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.1 m)
+    2015 m  estrecho (-1962, -1637.9)  20 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.8 m)
+    2043 m  estrecho (-1942.6, -1650.2)  15 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.2 m)
+    2495 m  estrecho (-1637.5, -1582.3)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2570 m  estrecho (-1623.8, -1525.6)  98 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.4 m)
+    2665 m  estrecho (-1549.7, -1476.6)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    2755 m  estrecho (-1477.4, -1435.5)  45 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2780 m  estrecho (-1455.1, -1441.1)  28 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+    2865 m  estrecho (-1381, -1467.3)  93 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 3.0 m)
+    3113 m  estrecho (-1163.4, -1539.6)  205 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.8 m)
+    3163 m  estrecho (-1119.4, -1554)  28 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    3198 m  estrecho (-1088.6, -1564.3)  68 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+    3278 m  estrecho (-1018.2, -1587.5)  45 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    3395 m  estrecho (-914.7, -1621.3)  80 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.4 m)
+    3405 m  eje      (-905.7, -1623.9)  el eje va 5 m fuera de la calzada (acera 5 m)
+
+cantintorer · 1189 m · calzada media 5.7 m, mínima 1.0 m · eje fuera de la calzada 13 m (1.0 %) · 2 eje, 2 lengua, 11 estrecho
+      48 m  estrecho (-1593.7, -2260.7)  25 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     103 m  estrecho (-1645, -2269.8)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     170 m  estrecho (-1708, -2280.7)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+     250 m  lengua   (-1782.8, -2292.8)  acera que entra 0.5 m en la calzada por la derecha, 5.0 m de largo; queda a 1.5 m del eje
+     255 m  estrecho (-1787.5, -2293.2)  13 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     263 m  eje      (-1794.5, -2293.5)  el eje va 10 m fuera de la calzada (acera 10 m)
+     270 m  estrecho (-1801.4, -2293.7)  8 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     278 m  eje      (-1807.9, -2295.1)  el eje va 3 m fuera de la calzada (acera 3 m)
+     280 m  estrecho (-1810.1, -2295.7)  10 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     283 m  lengua   (-1812.2, -2295.5)  acera que entra 0.0 m en la calzada por la derecha, 10.0 m de largo; queda a 1.0 m del eje
+     438 m  estrecho (-1813, -2182.4)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+     453 m  estrecho (-1803.6, -2171.8)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.0 m)
+     898 m  estrecho (-1392.6, -2110.7)  160 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1085 m  estrecho (-1379.1, -2223.3)  33 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1238 m  estrecho (-1521.4, -2248.1)  28 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+
+cantries · 1407 m · calzada media 6.3 m, mínima 3.5 m · eje fuera de la calzada 0 m (0.0 %) · 4 estrecho, 3 salto
+     358 m  estrecho (-2291.5, -2487.5)  23 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     440 m  estrecho (-2355, -2442.2)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+     455 m  estrecho (-2366.2, -2433.3)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     460 m  salto    (-2369.9, -2430.3)  badén: la pendiente cambia 8 puntos en 10 m
+     468 m  salto    (-2373.9, -2425.2)  badén: la pendiente cambia 7 puntos en 10 m
+     473 m  salto    (-2374.5, -2421.2)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+    1105 m  estrecho (-1909.8, -2130.5)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.1 m)
+
+cantries-barceloneta · 3122 m · calzada media 5.5 m, mínima 1.0 m · eje fuera de la calzada 8 m (0.2 %) · 1 eje, 1 lengua, 25 estrecho, 3 salto
+     643 m  salto    (-2374.5, -2422.2)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+     650 m  estrecho (-2372.5, -2427.9)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     650 m  salto    (-2372.5, -2427.9)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+     665 m  estrecho (-2361.7, -2437)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     753 m  estrecho (-2294.6, -2485.6)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.3 m)
+    1295 m  estrecho (-1841.2, -2299)  8 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.6 m)
+    1330 m  estrecho (-1809.7, -2295.5)  25 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1345 m  eje      (-1796.4, -2293.5)  el eje va 8 m fuera de la calzada (acera 8 m)
+    1350 m  estrecho (-1791.8, -2293.4)  15 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1358 m  lengua   (-1784.7, -2292.9)  acera que entra 0.0 m en la calzada por la izquierda, 5.0 m de largo; queda a 1.5 m del eje
+    1420 m  estrecho (-1726.4, -2283.8)  20 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1500 m  estrecho (-1651.8, -2271)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1540 m  estrecho (-1614.5, -2264.4)  43 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1615 m  estrecho (-1544.5, -2252.3)  25 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1765 m  estrecho (-1404.8, -2227.7)  30 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1965 m  estrecho (-1379.7, -2116.3)  143 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.3 m)
+    1998 m  estrecho (-1360.4, -2102.2)  28 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+    2033 m  estrecho (-1328, -2096.4)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    2220 m  estrecho (-1170.2, -2025.2)  28 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.3 m)
+    2290 m  estrecho (-1129.5, -1972.5)  25 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    2378 m  estrecho (-1089.1, -1901.7)  53 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.9 m)
+    2498 m  salto    (-1013.9, -1836.3)  badén: la pendiente cambia 12 puntos en 10 m
+    2585 m  estrecho (-938.2, -1849.4)  5 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.8 m)
+    2605 m  estrecho (-928.1, -1834.4)  33 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.7 m)
+    2695 m  estrecho (-881.7, -1763.9)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    2745 m  estrecho (-849.4, -1728.5)  30 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    2845 m  estrecho (-778.6, -1662.3)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.2 m)
+    2855 m  estrecho (-770.5, -1657.7)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    3175 m  estrecho (-467.3, -1651.3)  343 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    3473 m  estrecho (-623.6, -1424.9)  18 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+
+centre · 1594 m · calzada media 4.1 m, mínima 1.0 m · eje fuera de la calzada 360 m (21.2 %) · 4 eje, 3 lengua, 16 estrecho
+      18 m  lengua   (-1056.5, -1317.9)  acera que entra 2.0 m en la calzada por la derecha, 2.5 m de largo; queda a 0.0 m del eje
+      18 m  estrecho (-1056.5, -1317.9)  3 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.7 m)
+      45 m  estrecho (-1082.7, -1316.4)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     140 m  estrecho (-1166.4, -1289.5)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.1 m)
+     165 m  estrecho (-1186.1, -1293.4)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.3 m)
+     293 m  estrecho (-1228.2, -1402.7)  115 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.1 m)
+     508 m  estrecho (-1163.5, -1539.6)  160 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.8 m)
+     558 m  estrecho (-1119.5, -1553.9)  160 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     793 m  estrecho (-912.6, -1621.5)  80 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     895 m  eje      (-838.6, -1574)  el eje va 193 m fuera de la calzada (acera 15 m, plataforma 178 m)
+     993 m  estrecho (-767.5, -1517.1)  10 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1060 m  eje      (-718.8, -1473)  el eje va 118 m fuera de la calzada (acera 3 m, plataforma 115 m)
+    1120 m  estrecho (-683.5, -1430.7)  3 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 4.3 m)
+    1143 m  eje      (-667.6, -1415.3)  el eje va 43 m fuera de la calzada (plataforma 35 m, acera 8 m)
+    1165 m  lengua   (-652.7, -1399.5)  acera que entra 0.0 m en la calzada por la izquierda, 5.0 m de largo; queda a 1.0 m del eje
+    1165 m  estrecho (-652.7, -1399.5)  15 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1198 m  estrecho (-671.5, -1376.5)  33 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1290 m  lengua   (-725.9, -1308.2)  acera que entra 0.5 m en la calzada por la izquierda, 7.5 m de largo; queda a 1.0 m del eje
+    1293 m  estrecho (-727.8, -1306.6)  8 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1298 m  eje      (-731.3, -1306.8)  el eje va 8 m fuera de la calzada (acera 8 m)
+    1303 m  estrecho (-734.7, -1310.4)  150 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1488 m  estrecho (-862.5, -1330.1)  63 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.9 m)
+    1588 m  estrecho (-946.9, -1292.6)  145 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.2 m)
+
+centre-barceloneta · 2492 m · calzada media 4.5 m, mínima 1.0 m · eje fuera de la calzada 263 m (9.9 %) · 4 eje, 2 lengua, 25 estrecho, 1 salto
+      15 m  estrecho (-1055.3, -1317.9)  3 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.7 m)
+      43 m  estrecho (-1081.5, -1316.4)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     138 m  estrecho (-1165.4, -1289.8)  33 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.2 m)
+     163 m  estrecho (-1185.7, -1292.5)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.3 m)
+     293 m  estrecho (-1228.6, -1403.9)  113 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.2 m)
+     505 m  estrecho (-1164.2, -1539.3)  160 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.9 m)
+     558 m  estrecho (-1118, -1554.4)  158 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     790 m  estrecho (-913.7, -1622.7)  83 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     825 m  eje      (-917.8, -1644.1)  el eje va 55 m fuera de la calzada (acera 8 m, plataforma 48 m)
+     933 m  eje      (-992.5, -1718)  el eje va 153 m fuera de la calzada (plataforma 148 m, acera 5 m)
+    1010 m  estrecho (-1027.2, -1781.1)  5 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1038 m  eje      (-1032, -1803.9)  el eje va 48 m fuera de la calzada (acera 8 m, plataforma 40 m)
+    1063 m  estrecho (-1039.4, -1824.8)  20 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1065 m  lengua   (-1037.4, -1825.8)  acera que entra 0.0 m en la calzada por la izquierda, 7.5 m de largo; queda a 1.0 m del eje
+    1088 m  estrecho (-1018.8, -1833.9)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1095 m  salto    (-1012.4, -1836.5)  badén: la pendiente cambia 12 puntos en 10 m
+    1163 m  estrecho (-953.5, -1854)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1205 m  estrecho (-929.9, -1826.3)  58 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.5 m)
+    1368 m  estrecho (-838.9, -1702)  20 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    1450 m  estrecho (-779.4, -1647.5)  38 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.5 m)
+    1490 m  estrecho (-743.5, -1638.8)  5 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.8 m)
+    1523 m  estrecho (-713, -1641)  68 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.1 m)
+    1783 m  estrecho (-463.6, -1646.6)  90 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2073 m  estrecho (-623.5, -1425.2)  55 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2145 m  estrecho (-672.1, -1376.3)  33 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    2235 m  lengua   (-724.5, -1309.6)  acera que entra 0.5 m en la calzada por la izquierda, 7.5 m de largo; queda a 1.0 m del eje
+    2240 m  estrecho (-728.1, -1307)  10 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2245 m  eje      (-731.9, -1307.8)  el eje va 8 m fuera de la calzada (acera 8 m)
+    2250 m  estrecho (-735.3, -1311.3)  148 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    2433 m  estrecho (-861.4, -1331)  63 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.8 m)
+    2535 m  estrecho (-947.7, -1291.9)  115 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.3 m)
+    2613 m  estrecho (-1011.9, -1317.8)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.5 m)
+
+colomeres · 1078 m · calzada media 5.7 m, mínima 1.0 m · eje fuera de la calzada 8 m (0.6 %) · 1 eje, 3 lengua, 8 estrecho
+     160 m  estrecho (-1513, -1797.5)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     185 m  estrecho (-1496.6, -1809.8)  38 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.1 m)
+     270 m  estrecho (-1522.3, -1882.6)  38 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.8 m)
+     335 m  estrecho (-1575.2, -1872.7)  43 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.7 m)
+     663 m  estrecho (-1858.5, -1875.1)  15 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     865 m  estrecho (-1879.8, -1760.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+     918 m  lengua   (-1848.2, -1736.5)  acera que entra 0.0 m en la calzada por la izquierda, 2.5 m de largo; queda a 1.5 m del eje
+     928 m  estrecho (-1844, -1728.4)  13 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     933 m  eje      (-1841.6, -1724.5)  el eje va 8 m fuera de la calzada (acera 8 m)
+     938 m  estrecho (-1839.7, -1720.6)  18 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     950 m  lengua   (-1836.8, -1709.4)  acera que entra 0.0 m en la calzada por la derecha, 2.5 m de largo; queda a 1.0 m del eje
+     955 m  lengua   (-1835.3, -1705.2)  acera que entra 0.0 m en la calzada por la derecha, 2.5 m de largo; queda a 3.0 m del eje
+
+colomeres-perebori · 2004 m · calzada media 6.5 m, mínima 1.0 m · eje fuera de la calzada 0 m (0.0 %) · 1 lengua, 11 estrecho
+     338 m  estrecho (-1944.6, -1655.3)  83 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.8 m)
+     615 m  estrecho (-2144.7, -1811.9)  48 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 4.0 m)
+     653 m  estrecho (-2163.6, -1837)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.5 m)
+     658 m  estrecho (-2162.7, -1841.3)  13 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.8 m)
+    1103 m  estrecho (-1808.3, -2036)  163 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.3 m)
+    1283 m  estrecho (-1646.3, -1992.9)  28 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.1 m)
+    1345 m  estrecho (-1589.2, -1982.2)  58 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1378 m  estrecho (-1561.2, -1971.5)  15 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.6 m)
+    1503 m  lengua   (-1458.8, -1918.5)  acera que entra 1.5 m en la calzada por la derecha, 12.5 m de largo; queda a 1.0 m del eje
+    1503 m  estrecho (-1458.8, -1918.5)  28 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1663 m  estrecho (-1315.5, -1948.5)  43 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+    1820 m  estrecho (-1367.9, -1852)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+
+diagonal · 1111 m · calzada media 5.0 m, mínima 1.0 m · eje fuera de la calzada 5 m (0.4 %) · 2 eje, 2 lengua, 13 estrecho
+      23 m  estrecho (-1539.4, -1470)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+     123 m  estrecho (-1616.7, -1520.7)  220 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     388 m  estrecho (-1833.7, -1537.1)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.3 m)
+     475 m  estrecho (-1808.4, -1461.1)  25 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+     523 m  estrecho (-1791.4, -1420.7)  35 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     593 m  estrecho (-1760.6, -1363.6)  15 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+     595 m  eje      (-1760.5, -1361.1)  el eje va 3 m fuera de la calzada (acera 3 m)
+     598 m  estrecho (-1758.8, -1360)  30 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     688 m  estrecho (-1696.3, -1299.5)  48 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 4.1 m)
+     845 m  estrecho (-1560.5, -1318.4)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    1003 m  lengua   (-1418.8, -1354.7)  acera que entra 1.0 m en la calzada por la derecha, 5.0 m de largo; queda a 1.0 m del eje
+    1005 m  estrecho (-1416.8, -1355.6)  10 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    1008 m  eje      (-1415.3, -1357)  el eje va 3 m fuera de la calzada (acera 3 m)
+    1010 m  estrecho (-1413.8, -1358.5)  23 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1013 m  lengua   (-1414, -1360.7)  acera que entra 1.0 m en la calzada por la derecha, 7.5 m de largo; queda a 1.0 m del eje
+    1105 m  estrecho (-1439.4, -1440.1)  30 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.6 m)
+    1143 m  estrecho (-1472.5, -1436.4)  55 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+
+gava · 4716 m · calzada media 6.1 m, mínima 1.0 m · eje fuera de la calzada 38 m (0.8 %) · 4 eje, 3 lengua, 40 estrecho, 3 salto
+     120 m  lengua   (-1694.7, -1188.1)  acera que entra 1.5 m en la calzada por la izquierda, 2.5 m de largo; queda a 0.0 m del eje
+     120 m  estrecho (-1694.7, -1188.1)  48 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     165 m  estrecho (-1718.9, -1222.8)  15 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+     238 m  estrecho (-1768.3, -1257.8)  45 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.3 m)
+     315 m  estrecho (-1816.8, -1314.9)  58 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.1 m)
+     378 m  estrecho (-1848.7, -1364.2)  25 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.8 m)
+     453 m  estrecho (-1877.8, -1427.2)  25 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.0 m)
+     555 m  estrecho (-1909.1, -1516.7)  48 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     680 m  estrecho (-1942, -1625.7)  33 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.3 m)
+     713 m  estrecho (-1944, -1651.8)  93 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.4 m)
+     993 m  estrecho (-2144.4, -1811.7)  48 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.9 m)
+    1030 m  estrecho (-2163.6, -1836.7)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.5 m)
+    1040 m  estrecho (-2160.3, -1844.6)  10 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.5 m)
+    1470 m  estrecho (-1884.7, -2114)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    2013 m  estrecho (-1393.7, -2107.3)  25 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.6 m)
+    2048 m  estrecho (-1361, -2101.6)  28 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.8 m)
+    2083 m  estrecho (-1328.2, -2096.3)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    2270 m  estrecho (-1170.3, -2025.3)  28 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+    2340 m  estrecho (-1129.5, -1972.5)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+    2428 m  estrecho (-1089.2, -1901.8)  53 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    2548 m  salto    (-1013.9, -1836.3)  badén: la pendiente cambia 12 puntos en 10 m
+    2635 m  estrecho (-938.2, -1849.3)  5 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.8 m)
+    2655 m  estrecho (-928.1, -1834.3)  33 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.7 m)
+    2745 m  estrecho (-881.7, -1763.8)  20 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.5 m)
+    2795 m  estrecho (-849.3, -1728.5)  30 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    2895 m  estrecho (-778.5, -1662.3)  18 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.2 m)
+    2933 m  estrecho (-745.9, -1650.7)  248 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.4 m)
+    3230 m  estrecho (-464.1, -1648)  90 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    3523 m  estrecho (-623.8, -1424.7)  38 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    3548 m  eje      (-640.3, -1408.4)  el eje va 3 m fuera de la calzada (acera 3 m)
+    3550 m  estrecho (-641.9, -1406.6)  15 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    3593 m  estrecho (-670.4, -1376.6)  30 m con menos de 4.5 m de calzada (mínimo 1.5 m; pasillo libre 2.0 m)
+    3868 m  estrecho (-825.3, -1166.6)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.2 m)
+    4178 m  estrecho (-1022.1, -953.1)  30 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.6 m)
+    4283 m  estrecho (-1088, -880.5)  43 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    4375 m  estrecho (-1145, -816.4)  28 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    4385 m  eje      (-1153.5, -816.5)  el eje va 5 m fuera de la calzada (acera 5 m)
+    4390 m  estrecho (-1158.4, -816.6)  30 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    4458 m  lengua   (-1222.4, -825.2)  acera que entra 0.5 m en la calzada por la derecha, 5.0 m de largo; queda a 1.5 m del eje
+    4460 m  lengua   (-1224.5, -826.1)  acera que entra 1.0 m en la calzada por la izquierda, 7.5 m de largo; queda a 1.0 m del eje
+    4463 m  estrecho (-1226.6, -827)  10 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    4473 m  eje      (-1235.1, -830.5)  el eje va 8 m fuera de la calzada (acera 8 m)
+    4478 m  estrecho (-1239.4, -832.3)  45 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    4533 m  eje      (-1289, -844.5)  el eje va 23 m fuera de la calzada (acera 23 m)
+    4533 m  salto    (-1289, -844.5)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+    4545 m  estrecho (-1299.7, -848.3)  60 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    4555 m  salto    (-1308.3, -851.4)  cambio de rasante: la pendiente cambia 11 puntos en 10 m
+    4790 m  estrecho (-1492.8, -966.5)  8 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.0 m)
+    4815 m  estrecho (-1509, -983.1)  53 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    4943 m  estrecho (-1593.8, -1073.1)  25 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+
+gavamar · 2548 m · calzada media 6.4 m, mínima 1.0 m · eje fuera de la calzada 23 m (0.8 %) · 3 eje, 6 lengua, 15 estrecho
+     483 m  lengua   (858.3, 2381.9)  acera que entra 0.0 m en la calzada por la izquierda, 12.5 m de largo; queda a 1.0 m del eje
+     483 m  lengua   (858.3, 2381.9)  acera que entra 0.0 m en la calzada por la derecha, 12.5 m de largo; queda a 1.0 m del eje
+     483 m  estrecho (858.3, 2381.9)  10 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     498 m  eje      (872.6, 2380.4)  el eje va 18 m fuera de la calzada (acera 18 m)
+     508 m  estrecho (882.2, 2379.4)  8 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     510 m  lengua   (884.6, 2379.1)  acera que entra 0.0 m en la calzada por la izquierda, 10.0 m de largo; queda a 1.0 m del eje
+     510 m  lengua   (884.6, 2379.1)  acera que entra 0.0 m en la calzada por la derecha, 10.0 m de largo; queda a 1.0 m del eje
+     615 m  lengua   (984, 2375.3)  acera que entra 1.0 m en la calzada por la izquierda, 5.0 m de largo; queda a 1.0 m del eje
+     615 m  estrecho (984, 2375.3)  10 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     620 m  eje      (985.4, 2379.3)  el eje va 3 m fuera de la calzada (acera 3 m)
+     623 m  estrecho (985.5, 2381.7)  15 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     625 m  lengua   (985.7, 2384)  acera que entra 1.0 m en la calzada por la izquierda, 7.5 m de largo; queda a 1.0 m del eje
+     668 m  estrecho (986.3, 2424.8)  108 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 2.8 m)
+     838 m  estrecho (981.8, 2589.7)  28 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.1 m)
+     850 m  eje      (974.4, 2597.4)  el eje va 3 m fuera de la calzada (acera 3 m)
+     853 m  estrecho (972.4, 2598.3)  148 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    1063 m  estrecho (769.5, 2600.1)  115 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 3.0 m)
+    1670 m  estrecho (207.4, 2685.8)  18 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+    1693 m  estrecho (188.3, 2689.3)  20 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    1945 m  estrecho (-51.6, 2700.7)  30 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.9 m)
+    2063 m  estrecho (-61.9, 2588.7)  58 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.5 m)
+    2148 m  estrecho (10.6, 2572.2)  50 m con menos de 4.5 m de calzada (mínimo 2.5 m; pasillo libre 3.0 m)
+    2310 m  estrecho (168.5, 2581.7)  23 m con menos de 4.5 m de calzada (mínimo 3.0 m; pasillo libre 3.1 m)
+    2343 m  estrecho (198.1, 2575.8)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+
+tintorer-tries · 2474 m · calzada media 5.9 m, mínima 1.0 m · eje fuera de la calzada 8 m (0.3 %) · 1 eje, 1 lengua, 15 estrecho, 3 salto
+      43 m  estrecho (-1589, -2259.9)  30 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     103 m  estrecho (-1644.9, -2269.8)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     170 m  estrecho (-1707.9, -2280.7)  43 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.3 m)
+     250 m  lengua   (-1782.6, -2292.7)  acera que entra 0.5 m en la calzada por la derecha, 5.0 m de largo; queda a 1.5 m del eje
+     255 m  estrecho (-1787.3, -2293.2)  15 m con menos de 4.5 m de calzada (mínimo 2.0 m; pasillo libre 2.0 m)
+     265 m  eje      (-1796.6, -2293.5)  el eje va 8 m fuera de la calzada (acera 8 m)
+     270 m  estrecho (-1801.2, -2293.7)  25 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+     315 m  estrecho (-1841.3, -2299.1)  8 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 3.6 m)
+     853 m  estrecho (-2290.8, -2488)  20 m con menos de 4.5 m de calzada (mínimo 3.5 m; pasillo libre 4.2 m)
+     938 m  estrecho (-2356.2, -2441.3)  10 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+     950 m  estrecho (-2365.4, -2433.9)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+     960 m  salto    (-2372.6, -2427.8)  cambio de rasante: la pendiente cambia 8 puntos en 10 m
+     968 m  salto    (-2374.5, -2422)  cambio de rasante: la pendiente cambia 9 puntos en 10 m
+    1600 m  estrecho (-1910.8, -2130.3)  5 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.8 m)
+    1735 m  salto    (-1850.4, -2226.5)  badén: la pendiente cambia 9 puntos en 10 m
+    1798 m  estrecho (-1812.7, -2181.8)  8 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.7 m)
+    1813 m  estrecho (-1803.2, -2171.3)  3 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 5.0 m)
+    2258 m  estrecho (-1392.4, -2110.9)  160 m con menos de 4.5 m de calzada (mínimo 1.0 m; pasillo libre 2.0 m)
+    2448 m  estrecho (-1381.6, -2223.7)  30 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.5 m)
+    2595 m  estrecho (-1519.1, -2247.7)  30 m con menos de 4.5 m de calzada (mínimo 4.0 m; pasillo libre 4.6 m)
+
+548 hallazgos
+(node:5592) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

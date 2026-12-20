@@ -32,6 +32,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       interruptor({ etiqueta: 'Minimapa giratorio', nota: 'Gira con el coche y se acerca; si no, el circuito entero con el norte arriba', valor: g('minimapaGiro'), alCambiar: pon('minimapaGiro') }),
       interruptor({ etiqueta: 'Tu fantasma', nota: 'Tu mejor vuelta en contrarreloj', valor: g('fantasmaPropio'), alCambiar: pon('fantasmaPropio') }),
       interruptor({ etiqueta: 'Fantasma del récord mundial', valor: g('fantasmaMundial'), alCambiar: pon('fantasmaMundial') }),
+      interruptor({ etiqueta: 'Fantasma de tu rival', nota: 'Quien va justo delante de ti en la clasificación mundial de cada circuito', valor: g('fantasmaRival'), alCambiar: pon('fantasmaRival') }),
       interruptor({ etiqueta: 'Ayuda de trazada', nota: 'Línea ideal y zonas de frenada sobre el asfalto', valor: g('ayudaTrazada'), alCambiar: pon('ayudaTrazada') }),
       interruptor({ etiqueta: 'Flechas en las curvas', nota: 'Líneas de luz en el suelo y paneles en cada curva hacia donde gira: amarillo, ámbar o rojo según cuánto hay que frenar', valor: g('flechasCurva') !== false, alCambiar: pon('flechasCurva') }),
     ] },

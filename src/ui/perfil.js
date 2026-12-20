@@ -32,6 +32,7 @@ const I = {
   luna: T('<path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6 6 0 0 0 9.6 9.6z"/><path d="M17.5 4.2v2.6M16.2 5.5h2.6" stroke-width="1.2"/>'),
   lluvia: T('<path d="M7 13.6a3.5 3.5 0 1 1 .9-6.9A5 5 0 0 1 17.5 5.9a3.6 3.6 0 0 1 .4 7.2z"/><path d="M8.3 16.6l-1.2 2.8M12.3 16.6l-1.2 2.8M16.3 16.6l-1.2 2.8"/>'),
   golpe: T('<path d="M12 3l1.8 4.5L18 5l-1.5 4.5L21 11l-4.2 2 2.2 4.5-4.7-1.3L12 21l-2.3-4.8L5 17.5 7.2 13 3 11l4.5-1.5L6 5l4.2 2.5z"/>'),
+  llama: T('<path d="M12 21c-3.600 0-6.300-2.600-6.300-6.100 0-2.500 1.400-4.300 2.900-6.100 1.200-1.500 2.400-3 2.400-5.300 3.500 1.900 7.300 5.700 7.300 10.700 0 3.900-2.700 6.800-6.300 6.800z"/><path d="M12 21c-1.500 0-2.600-1.100-2.600-2.700 0-1.600 1.300-2.500 2.600-4.500 1.300 2 2.600 2.900 2.600 4.500 0 1.600-1.100 2.700-2.600 2.700z" stroke-width="1.2"/>'),
   estrella: T('<path d="M12 3.4l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.7l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/>'),
   cronorec: T('<circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 2.8h5M12 2.8V6M9.2 14.4l2.8-2.8 2.8 2.8M12 11.6V17"/>'),
   paleta: T('<path d="M12 3a9 9 0 0 0 0 18c1.6 0 2-1.2 1.4-2.3-.7-1.2.1-2.5 1.5-2.5H17a4 4 0 0 0 4-4c0-5-4-9.2-9-9.2z"/><circle cx="7.6" cy="11" r="1.2"/><circle cx="10.4" cy="7" r="1.2"/><circle cx="15" cy="7.4" r="1.2"/>'),
@@ -110,6 +111,7 @@ export function pPiloto(ui, { pest = 'resumen' } = {}) {
       ['adelanta', 'Adelantamientos', miles(st.adelantamientos), 'puestos ganados en carrera'],
       ['crono', 'Vueltas rápidas', miles(st.vueltasRapidas), 'la mejor vuelta de la carrera'],
       ['cronorec', 'Récords batidos', miles(st.records), 'en contrarreloj'],
+      ['llama', 'Retos del día', miles(st.retos), st.retoRacha > 1 ? 'mejor racha: ' + miles(st.retoRacha) + ' días seguidos' : 'uno nuevo cada día'],
       ['rayo', 'Nitro', duracion(st.nitro), 'a fondo con el nitro'],
       ['golpe', 'Golpes', miles(st.golpes), 'contra muros, vallas y rivales'],
       ['trofeo', 'Copas', miles(st.copas), miles(st.copasGanadas) + ' ganadas · ' + miles(st.pruebasGanadas) + ' pruebas'],
@@ -234,6 +236,8 @@ export function instalarPiloto(ui) {
   const pon = (f) => { cola.push(f); if (cola.length > 6) cola.shift(); siguiente(); };
   perfil.on('logro', (l) => pon(() => h('div.cartel.c-logro', h('i.cartel-i', ico(l.ico)), h('div', h('small', 'Logro conseguido'), h('b', l.nombre), h('span', l.desc)), h('em', '+' + l.xp + ' XP'))));
   perfil.on('medalla', (m) => pon(() => h('div.cartel.c-medalla.m' + m.n, h('i.cartel-i', medallaSVG(m.n)), h('div', h('small', 'Medalla de ' + MEDALLAS[m.n].nombre.toLowerCase()), h('b', m.nombre || ''), h('span', 'Vuelta de ' + tiempo(m.ms))), h('em', '+' + MEDALLAS.slice(m.antes + 1, m.n + 1).reduce((t, x) => t + x.xp, 0) + ' XP'))));
+  perfil.on('reto', (r) => pon(() => h('div.cartel.c-logro', h('i.cartel-i', ico('llama')), h('div', h('small', 'Reto del día'),
+    h('b', r.racha > 1 ? r.racha + ' días seguidos' : 'Hecho'), h('span', r.racha > 1 ? 'Vuelve mañana para alargar la racha.' : 'Vuelve mañana y empieza una racha.')), h('em', '+' + r.xp + ' XP'))));
   perfil.on('nivel', (n) => pon(() => h('div.cartel.c-nivel', insignia(n.nivel), h('div', h('small', '¡Subes de nivel!'), h('b', 'Nivel ' + n.nivel), h('span', n.titulo)))));
   ui.cartel = (o) => pon(() => h('div.cartel' + (o.clase ? '.' + o.clase : ''), h('i.cartel-i', ico(o.ico || 'estrella')), h('div', h('small', o.sub || ''), h('b', o.titulo || ''), o.texto ? h('span', o.texto) : null), o.xp ? h('em', '+' + o.xp + ' XP') : null));
   return capa;

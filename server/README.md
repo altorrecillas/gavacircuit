@@ -102,7 +102,7 @@ Todo es JSON salvo el fantasma. Los errores son `{ "error": "codigo", "detalle":
 
 - **`clasificacion`**: `limite` de 1 a 100 (50 por defecto). Con `coche=ID` solo salen los tiempos hechos con ese coche, y `puesto` y `total` cuentan entre ellos (cada jugador tiene una sola fila por circuito, con el coche de su mejor vuelta). `circuito` puede ser el id de un reto diario (`diario-AAAA-MM-DD`).
 - **`cerca`**: la fila del jugador con `radio` filas (0 a 25) por encima y por debajo. `tuyo` es el `id` de su fila y `puesto`, su puesto. Si no tiene tiempo en ese circuito: `{ circuito, puesto: null, tuyo: null, tiempos: [] }`.
-- **`resumen`**: una entrada por cada circuito de `circuitos.json`, en su orden, más el reto de hoy. `record` es `{ nombre, coche, ms, id }` o `null`; `tuyo` es `{ ms, puesto, coche, id }` o `null` (siempre `null` sin `jugador`).
+- **`resumen`**: una entrada por cada circuito de `circuitos.json`, en su orden, más el reto de hoy. `record` es `{ nombre, coche, ms, id }` o `null`; `tuyo` es `{ ms, puesto, coche, id, delante }` o `null` (siempre `null` sin `jugador`); `delante` es quien va justo por encima en ese circuito, `{ nombre, ms }`, o `null` si el jugador es el primero: el menú lo enseña como el rival a batir.
 - **`fantasma`**: se puede guardar en caché un año (`immutable`): un fantasma guardado no cambia nunca. Si el jugador mejora, el `id` antiguo da 404.
 - **`diario`**: `fecha` es el día en UTC. Ver «Reto diario».
 

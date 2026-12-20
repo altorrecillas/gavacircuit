@@ -15,34 +15,34 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 
   | Circuito | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
-  | Les Colomeres – Can Pere Bori | Sant Lluís, Joan Carles I, avenida de l'Eramprunyà entera y plaza de Catalunya | 2,00 km | fácil |
-  | Can Tintorer – Can Tries | calle de la Riera hasta las calles de los ríos, Can Tries y rambla de Pompeu Fabra | 2,47 km | media |
-  | Les Bòbiles – Diagonal | avenida de les Bòbiles, Sant Lluís, avenida Diagonal, calle del Centre y Sant Pere | 1,96 km | media |
-  | Ausiàs March – Àngela Roca | Joan Carles I, Lluís Borrassà, Àngela Roca y la carretera de Santa Creu de Calafell | 2,19 km | media |
-  | Gavà Mar | avenida de Europa y calle de los Tellinaires | 2,55 km | media |
+  | Les Colomeres – Can Pere Bori | Sant Lluís, Joan Carles I, avenida de l'Eramprunyà entera y plaza de Catalunya | 2,02 km | fácil |
+  | Can Tintorer – Can Tries | calle de la Riera hasta las calles de los ríos, Can Tries y rambla de Pompeu Fabra | 2,50 km | media |
+  | Les Bòbiles – Diagonal | avenida de les Bòbiles, Sant Lluís, avenida Diagonal, calle del Centre y Sant Pere | 1,97 km | media |
+  | Ausiàs March – Àngela Roca | Joan Carles I, Lluís Borrassà, Àngela Roca y la carretera de Santa Creu de Calafell | 2,21 km | media |
+  | Gavà Mar | avenida de Europa y calle de los Tellinaires | 2,56 km | media |
   | Gran Premi de Gavà | la vuelta a la ciudad: Joan Carles I, Eramprunyà, rambla de Pompeu Fabra, la Riera y la carretera | 4,72 km | media |
-  | Centre – La Barceloneta | Generalitat, Sant Joan, calle del Centre, la Rambla, la Riera, la Barceloneta y la carretera | 2,49 km | difícil |
-  | Ca n'Espinós | carretera de Begues, calle Principal y camino de Ca n'Espinós | 3,90 km | difícil |
+  | Centre – La Barceloneta | Generalitat, Sant Joan, calle del Centre, la Rambla, la Riera, la Barceloneta y la carretera | 2,51 km | difícil |
+  | Ca n'Espinós | carretera de Begues, calle Principal y camino de Ca n'Espinós | 3,92 km | difícil |
 
   | Tramo | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
-  | Avinguda del Mar | de la ciudad a la playa: Bertran i Güell, bajo la autopista, la avenida del Mar recta entre campos y el puente sobre la autovía | 3,54 km | media |
-  | Bruguers | de la ciudad a la montaña: calle de l'Argila y subida por la carretera de Begues | 2,09 km | difícil |
-  | La Barceloneta – Les Bòbiles | por las carreteras del sur: carretera de Santa Creu de Calafell, rotonda de los Joncs, carretera d'Enllaç, Vuit de Març, Joan Carles I, Bòbiles y l'Argila | 3,11 km | fácil |
-  | Can Tries – La Barceloneta | la riera de punta a punta: Can Tries, las calles de los ríos, la Riera de Sant Llorenç, la rambla de Pompeu Fabra y la avenida de la Riera | 3,12 km | media |
-  | Ca n'Espinós – Centre | de la montaña al casco antiguo: calle Principal, camino de Ca n'Espinós, Sant Lluís, avenida Diagonal y calle del Centre | 3,01 km | difícil |
+  | Avinguda del Mar | de la ciudad a la playa: Bertran i Güell, bajo la autopista, la avenida del Mar recta entre campos y el puente sobre la autovía | 3,55 km | media |
+  | Bruguers | de la ciudad a la montaña: calle de l'Argila y subida por la carretera de Begues | 2,10 km | difícil |
+  | La Barceloneta – Les Bòbiles | por las carreteras del sur: carretera de Santa Creu de Calafell, rotonda de los Joncs, carretera d'Enllaç, Vuit de Març, Joan Carles I, Bòbiles y l'Argila | 3,12 km | fácil |
+  | Can Tries – La Barceloneta | la riera de punta a punta: Can Tries, las calles de los ríos, la Riera de Sant Llorenç, la rambla de Pompeu Fabra y la avenida de la Riera | 3,13 km | media |
+  | Ca n'Espinós – Centre | de la montaña al casco antiguo: calle Principal, camino de Ca n'Espinós, Sant Lluís, avenida Diagonal y calle del Centre | 3,04 km | difícil |
 
   | Sprint | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
-  | Can Tintorer | calle de la Riera de Sant Llorenç, Pep Ventura y rambla de Pompeu Fabra | 1,19 km | fácil |
-  | Les Bòbiles | Sant Lluís, Joan Carles I y avenida de les Bòbiles | 1,05 km | fácil |
+  | Can Tintorer | calle de la Riera de Sant Llorenç, Pep Ventura y rambla de Pompeu Fabra | 1,20 km | fácil |
+  | Les Bòbiles | Sant Lluís, Joan Carles I y avenida de les Bòbiles | 1,06 km | fácil |
   | Ausiàs March | Joan Carles I, Joanot Martorell y Lluís Borrassà | 0,98 km | fácil |
-  | La Barceloneta | la Riera, carretera de Santa Creu de Calafell y avenida del Mas Sellarès | 0,53 km | fácil |
-  | Àngela Roca | Àngela Roca, Apel·les Mestres, Riera de les Parets y la carretera | 0,81 km | media |
-  | Diagonal | avenida Diagonal, General Moragues, Sant Pere y Montflorit | 1,11 km | media |
-  | Les Colomeres | Sant Lluís, Colomeres, Pi i Margall, Treball y Sant Martí | 1,08 km | media |
-  | Can Tries | calle de la Riera, las calles de los ríos y Can Tries | 1,41 km | media |
-  | Centre | la Rambla, la carretera, Moreres, Artur Costa, plaza de la Iglesia y calle del Centre | 1,59 km | difícil |
+  | La Barceloneta | la Riera, carretera de Santa Creu de Calafell y avenida del Mas Sellarès | 0,52 km | fácil |
+  | Àngela Roca | Àngela Roca, Apel·les Mestres, Riera de les Parets y la carretera | 0,82 km | media |
+  | Diagonal | avenida Diagonal, General Moragues, Sant Pere y Montflorit | 1,12 km | media |
+  | Les Colomeres | Sant Lluís, Colomeres, Pi i Margall, Treball y Sant Martí | 1,09 km | media |
+  | Can Tries | calle de la Riera, las calles de los ríos y Can Tries | 1,42 km | media |
+  | Centre | la Rambla, la carretera, Moreres, Artur Costa, plaza de la Iglesia y calle del Centre | 1,60 km | difícil |
 
   Se definen en `tools/circuitos/definiciones.mjs` (tipo, puntos de paso sobre el mapa y el orden del menú) y
   `tools/circuitos/construye.mjs` genera de ahí `src/game/data/pistas/*.json` y el índice
@@ -51,8 +51,46 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   deja sin tocarse (puentes, huecos de pocos metros). Herramientas para trazar, todas en `tools/circuitos/`:
   `barrios.mjs` (plano con los barrios y los circuitos encima), `calles.mjs` (calles de una zona), `calzadas.mjs`
   (cada trozo de una calle con su rumbo, ancho y nudos), `cortes.mjs` (dónde se corta una calle y qué enlace hace
-  falta), `ruta.mjs` (ruta entre dos puntos, tramo a tramo), `estrechos.mjs` (dónde le queda poco ancho a un circuito)
-  y `lupa.mjs` (plano de detalle: suelo, obstáculos, eje y vallas).
+  falta), `ruta.mjs` (ruta entre dos puntos, tramo a tramo), `estrechos.mjs` (dónde le queda poco ancho a un circuito),
+  `lupa.mjs` (plano de detalle: suelo, obstáculos, eje y vallas) y `revisa.mjs [circuito|todos]` (auditoría del
+  recorrido contra el mapa: eje sobre acera o fuera de la calzada, lenguas de acera que se meten en la pista, pasos de
+  menos de 2 m libres y objetos fijos dentro del carril, con sus coordenadas para mirarlos con la lupa).
+  Al regenerar, `construye.mjs` **conserva los puntos de control ya publicados** (los que siguen cayendo sobre el
+  recorrido nuevo se quedan donde estaban, y la cuenta de controles no cambia aunque la pista mida unos metros más o
+  menos), para que las vueltas y los fantasmas de la clasificación sigan valiendo cuando el mapa base mueve un bordillo.
+  **El eje guarda holgura con los bordillos**: una vez alisado, cada punto que queda a menos de dos metros de una
+  acera (medio coche, su margen y lo que el piloto se desvía) se aparta de ella hacia donde hay sitio, hasta el centro
+  si la calle es estrecha. La distancia se mide en cinco cortes por punto, porque la punta de una acera cabe entera
+  entre dos puntos del eje; el desplazamiento llega entero a esa punta y se reparte con una rampa tanto más larga
+  cuanto más pide (un metro en 15 m), para no hacer una chicane en una recta, y lo que no llega a 30 cm se ignora (en
+  una calle estrecha es el diente de sierra del bordillo y hacía culebrear el eje). Antes el suavizado dejaba el eje
+  pegado al bordillo en el vértice de las curvas y el coche, que mide casi dos metros de ancho, lo pisaba a toda
+  velocidad y saltaba: en la rotonda de Gavà Mar los coches del piloto automático perdían el control y se iban contra
+  los árboles de fuera. Solo cuenta la acera, que es la que tiene escalón: el borde del asfalto de una carretera de
+  montaña se sigue pudiendo pisar (probado: guardar distancia también ahí sube los golpes de Ca n'Espinós de 10 a 52).
+  **El piloto automático apunta más afuera en las curvas lentas** (`src/game/driver.js`): persiguiendo un punto por
+  delante ataja la curva por dentro (un metro en una de 12 m de radio a 57 km/h); ahora apunta esa distancia más
+  afuera donde la pista deja sitio, entera hasta 94 km/h y nada desde 137 (a 240 km/h, abrirse medio metro en un
+  quiebro le hacía perder la trasera al frenar). **Y en las horquillas frena antes**: donde la trazada gira con menos
+  de 5,5 m de radio lleva ya la velocidad de paso 5 m antes del vértice; frenando hasta él con el volante a tope el
+  coche no giraba, se abría dos metros y se comía el árbol de la salida (la rambla de Maria Casas en Centre – La
+  Barceloneta). Los dos ajustes son para las pistas de circuito, con su eje liso y su pasillo medido (opción
+  `circuito` del piloto, activada por defecto); el piloto de pruebas de Gavà abierta (`src/game/libre/piloto.js`), que
+  va por el carril de cada calle, conduce como antes: con ellos no acababa la ruta «De la plaça al mar»
+  (`tools/test/libre_logica.mjs`).
+  Todo junto y con las jardineras nuevas del mapa, medido con las 88 vueltas de prueba (22 circuitos × 4 coches,
+  `tools/test/compara_vueltas.mjs`): los golpes bajan de 95 a 31, los fuertes de 41 a 6 y el tiempo fuera del asfalto
+  de 340 a 87 s, a cambio de cuatro décimas más por vuelta de media (ya no se ataja por las aceras); 18 de los 22
+  circuitos quedan sin un solo golpe y Gavà Mar pasa de 19 a ninguno y es 4 s más rápido. Los que quedan están en la
+  montaña (Bruguers y Ca n'Espinós, árboles y biondas al borde del asfalto) y en el casco antiguo.
+  Después, el mapa base allanó el suelo bajo las calzadas (el relieve de fuera del LiDAR venía en metros enteros y la
+  subida de Begues era una escalera con un badén cada 20 m que hacía despegar los coches). Con las mismas 88 vueltas:
+  golpes 31 → 25, fuertes 6 → 4, una décima más rápido por vuelta de media (−0,31 s) y fuera del asfalto 87 → 94 s.
+  Bruguers pasa de 9 golpes (2 fuertes) a ninguno; Ca n'Espinós ya no choca en la subida de Begues pero sigue con 9
+  (sus tramos estrechos con talud al borde, ahora en otros sitios) y 6 s más fuera del asfalto; con el coche Marina,
+  Àngela Roca roza 4 veces una valla en la curva cerrada de (−1134, −1170), a menos de 5 m/s.
+  `tools/circuitos/compara_ritmo.mjs <carpeta de pistas de antes>` dice en qué tramos prevé el piloto correr menos que
+  antes, para ver si un cambio ha metido una curva donde había una recta.
   **La Sentiu no tiene circuito todavía**: el barrio queda fuera del mapa (acaba 400 m antes) y su carretera cruza una
   zona sin detalle, sin calzada ni arbolado dibujados; hay que ampliar antes el mapa base. Tampoco Mas Bruguers (a
   Bruguers llega la subida); Can Serra Balet, Santa Teresa y Can Ribes solo figuran como barrio en OpenStreetMap.
@@ -149,13 +187,23 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   salen los mejores tiempos de todos y, al acabar, el puesto mundial; el reto del día tiene además su propia tabla. Si no hay conexión
   al acabar la vuelta, queda guardada y se envía sola más tarde, aunque se cierre el juego (`src/game/envios.js`).
   Prueba de punta a punta con varios pilotos contra el servidor local: `tools/test/clasif.mjs`.
+- **Tu rival**: en contrarreloj corre contigo, en dorado, el fantasma de quien tienes **justo delante en la
+  clasificación mundial** de ese circuito (o del reto de hoy); si aún no tienes tiempo, el del último de la tabla. El
+  HUD dice a quién persigues y a cuánto vas de su vuelta, los resultados a quién has superado y quién es el siguiente, y
+  el panel del circuito, bajo tu puesto, «a 0,460 s de Nil»: siempre hay alguien al alcance, no solo el récord del
+  mundo. Se apaga en Ajustes → Juego → «Fantasma de tu rival». Al superarlo, la siguiente vuelta ya persigue al de
+  delante (`src/game/session.js`; prueba con tres pilotos contra el servidor local: `tools/test/rival.mjs`).
+- **Racha del reto del día**: la primera vuelta válida del reto de cada día da experiencia, y más cuantos más días
+  seguidos se lleven (40, 60, 80… hasta 160 XP desde el séptimo). La tarjeta «Reto de hoy» enseña la llama con los
+  días seguidos (apagada y latiendo mientras falta el de hoy), al completarlo sale un cartel, y hay dos logros (tres y
+  siete días). Un día sin correrlo y la racha vuelve a empezar (`retoHecho` y `rachaReto` en `src/game/perfil.js`).
 - **Perfil del piloto** (se abre con la ficha del piloto del menú principal): todo se guarda en el dispositivo. Cuenta
   carreras, victorias, podios, kilómetros, tiempo al volante, velocidad máxima, metros derrapando (y el derrape más
   largo), adelantamientos, vueltas rápidas, récords batidos, nitro y golpes, mientras se corre y sin tocar la carrera
   (se engancha con `src/game/extras.js`). **Medallas por circuito** de bronce, plata, oro y platino: se comparan con la
   vuelta lanzada del mejor piloto automático con el mismo coche (`src/game/data/referencias.js`, que genera
   `tools/circuitos/referencias.mjs`), con un 12, 6 y 2 % de margen para bronce, plata y oro y un 1 % por debajo para el
-  platino; sirve la mejor vuelta válida de contrarreloj o de carrera. **32 logros** con nombre e icono propios (la
+  platino; sirve la mejor vuelta válida de contrarreloj o de carrera. **44 logros** con nombre e icono propios (la
   primera carrera, ganar desde el fondo, cien kilómetros, 250 km/h, cinco kilómetros derrapando, platino, ganar de noche
   o con lluvia…) que salen con un cartel en el HUD, igual que las medallas nuevas y las subidas de nivel. **Nivel y
   experiencia** (30 niveles) con títulos de «Novato de barrio» a «Leyenda de Gavà», barra de progreso en el menú y en los
@@ -446,7 +494,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.15.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.16.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -550,6 +598,25 @@ circuito (lado, ángulo, radio, velocidad de llegada y de paso, metros de frenad
 cámara de juego a 70, 40 y 15 m de cada curva y a su entrada (`MOVIL=1` en un teléfono, `SIN=1` con la ayuda apagada,
 `HORA=`, `CAM=`); avisa de los paneles que no caben. `tools/test/flechas_coste.mjs` cuenta lo que cuesta dibujarla
 (llamadas de dibujo y triángulos de un fotograma con la ayuda encendida y apagada) y crearla.
+`tools/test/llamadas.mjs ["q=medium"] [circuito] [ancho] [alto]` cuenta las llamadas de dibujo de un fotograma por
+pasada (imagen, sombras, reflejo) y por objeto (`MODO=carrera` con siete rivales, `FILAS=` cuántas filas enseña), y
+`tools/test/parrilla.mjs [nombre] [calidad] [circuito]` saca la foto de la parrilla parada con su cuenta: son la vara
+de medir del dibujo cuando la máquina está ocupada y los milisegundos no son de fiar.
+`tools/test/compara_vueltas.mjs <antes.log> <despues.log>` compara dos tandas de `vuelta.mjs todos todos 2` (88 vueltas
+de prueba del piloto automático): por circuito y en total, la mejor vuelta, los golpes, los golpes fuertes y el tiempo
+fuera del asfalto. Es la vara de medir de cualquier cambio en el mapa, en el generador de circuitos o en el piloto.
+`tools/test/recorre.mjs <circuito> [paso=60]` coloca el coche cada tantos metros de la pista y junta las fotos de la
+cámara de carrera en hojas numeradas, para repasar el mapa calle a calle sin conducir (`ALTO=1` añade la vista cenital).
+
+**Lo que cuesta dibujar los coches.** Cada coche son muchas piezas, y cada pieza es una llamada de dibujo en la imagen
+y otra en las sombras; con siete rivales los coches eran más de la mitad de las llamadas del fotograma. Ahora
+(`src/game/carModel.js`): en las sombras solo entran la carrocería, las ruedas y el alerón (cristales, faros y cromados
+no dan una sombra que se distinga); lo menudo de las ruedas (pinzas, tornillos, tapacubos) solo se dibuja cerca, y el
+modelo sencillo entra antes según la calidad (`FINO` y `LEJOS`: a 11 y 24 m en baja, 16 y 34 en media, 28 y 45 en alta;
+el alerón se queda hasta los 45 m en todas); la cabina detallada solo se dibuja desde fuera en alta y ultra (desde
+dentro, siempre). Medido en carrera en Les Bòbiles con siete rivales (`MODO=carrera tools/test/llamadas.mjs`, imagen +
+sombras): en baja, de 535 + 279 a 410 + 165 llamadas (−29 %); en media, de 536 + 288 a 437 + 187 (−24 %); en alta, la
+parrilla entera pasa de 932 a 721. La foto de la parrilla es la misma.
 `CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
 (circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).
 `CIRCUITO=cantintorer tools/test/repeticion.mjs [rivales=3]` corre una carrera de una vuelta con el piloto

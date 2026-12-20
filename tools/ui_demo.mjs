@@ -90,6 +90,9 @@ else if (!localStorage.getItem('gavacircuit.perfil')) {
   Object.assign(d.stats, { carreras: 46, victorias: 14, podios: 29, abandonos: 3, sesiones: 21, vueltas: 312, metros: 418600, tiempo: 4 * 3600 + 1220, vmax: 241.6, derrape: 7350, derrapeMax: 118,
     adelantamientos: 187, vueltasRapidas: 11, records: 17, nitro: 640, golpes: 233, victoriasFondo: 3, victoriasLimpias: 2, victoriasNoche: 1 });
   d.xp = 5200;
+  // el reto del día: cuatro días seguidos hasta ayer (falta el de hoy: la llama de la tarjeta sale apagada y latiendo)
+  d.reto = { ultima: new Date(Date.now() - 864e5).toISOString().slice(0, 10), racha: 4, mejor: 6 };
+  Object.assign(d.stats, { retos: 9, retoRacha: 6 });
   const MARCAS = { cantintorer: ['urbano', 0.985], bobiles: ['urbano', 1.01], ausiasmarch: ['urbano', 1.017], centre: ['rambla', 1.04], diagonal: ['rambla', 1.05], 'tintorer-tries': ['rambla', 1.035],
     colomeres: ['urbano', 1.09], barceloneta: ['urbano', 1.11], gavamar: ['garraf', 1.1], angelaroca: ['urbano', 1.16] };
   for (const [c, [k, f]] of Object.entries(MARCAS)) {
@@ -145,7 +148,7 @@ const apiMock = {
   },
   async resumen() {
     await espera(320);
-    const fila = (id) => { const f = tablaDe(id), m = f.find((x) => x.mio); return { circuito: id, total: f.length, record: { nombre: f[0].nombre, coche: f[0].coche, ms: f[0].ms, id: f[0].id }, tuyo: m ? { ms: m.ms, puesto: m.puesto, coche: m.coche, id: m.id } : null }; };
+    const fila = (id) => { const f = tablaDe(id), m = f.find((x) => x.mio); return { circuito: id, total: f.length, record: { nombre: f[0].nombre, coche: f[0].coche, ms: f[0].ms, id: f[0].id }, tuyo: m ? { ms: m.ms, puesto: m.puesto, coche: m.coche, id: m.id, delante: m.puesto > 1 ? { nombre: f[m.puesto - 2].nombre, ms: f[m.puesto - 2].ms } : null } : null }; };
     const hoy = new Date().toISOString().slice(0, 10), d = tablaDe('diario-' + hoy);
     return { circuitos: circuitos.map((c) => fila(c.id)),
       diario: { fecha: hoy, circuito: circuitos[2].id, coche: CARS[Math.min(2, CARS.length - 1)].id, id: 'diario-' + hoy, total: 41, record: { nombre: d[0].nombre, coche: d[0].coche, ms: d[0].ms, id: d[0].id }, tuyo: null } };
@@ -431,6 +434,8 @@ function resultados(extra) {
   estado = 'resultado'; pausado = false;
   const r = { ...sim.resultados(), ...(extra || {}) };
   if (sim.modo) sim.modo.resultados(r);
+  // el rival de la clasificación mundial (game/session.js): uno superado y el siguiente, a tres décimas
+  if (sim.tt && r.rival === undefined && RED !== 'off' && r.mejor) { r.rival = { nombre: 'Laia Ferrer', ms: r.mejor - 312, puesto: 13 }; r.batidos = ['Pau Vidal']; }
   // lo que el perfil (game/perfil.js) y el campeonato añaden a los resultados de una sesión de verdad
   if (sim.o.campeonato) { const ses = sim._ses || (sim._ses = { o: sim.o }); for (const f of perfilPiloto.cierres) f(ses, r, { xp: () => {} }); }
   if (!r.piloto) {

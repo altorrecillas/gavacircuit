@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FlakesTexture } from 'three/addons/textures/FlakesTexture.js';
+import { Q } from '../core/quality.js';
 
 const lib = { ready: false, cars: {}, blob: null, uv: false };
 // brillo de cada luz (HDR: por encima de ~3 deslumbra con el resplandor)
@@ -793,6 +794,17 @@ function geoPieza(id, pz) {
 // de los «extras» ([delante, lateral, alto], como en Blender) al sistema del juego (x delante, y arriba, z lateral)
 const v3 = (a, o = 0) => new THREE.Vector3(a[o], a[o + 2], -a[o + 1]);
 const GHOST = { glass: 0.1, lightglass: 0.0, def: 0.28 };
+// Cada pieza de un coche es una llamada de dibujo, y en una carrera de ocho los coches eran más de la mitad de las del
+// fotograma (tools/test/llamadas.mjs). Dos ahorros que no se ven:
+// · La sombra la dan las piezas grandes: carrocería, bajos y fibra, y el neumático y la llanta de cada rueda. Lo menudo
+//   (faros, pilotos, rejilla, cromados, escapes, disco) cae dentro de esa misma sombra, y dibujarlo en el mapa de
+//   sombras eran 23 de las 35 llamadas de cada coche cercano.
+// · A partir de cierta distancia de la cámara el coche pasa a su modelo sencillo (LEJOS, en metros), y antes de eso
+//   deja de llevar lo que ya no se distingue (FINO): las pinzas de freno y los tornillos y el tapacubos de cada rueda.
+//   En un móvil, con la pantalla pequeña y el procesador justo, las dos distancias son más cortas.
+const SOMBRA_CUERPO = new Set(['paint', 'carbon', 'trim']), SOMBRA_RUEDA = new Set(['tyre', 'rim']);
+const MENUDO_RUEDA = new Set(['trim', 'chrome']);
+export const LEJOS = { low: 24, medium: 34, high: 45, ultra: 45 }, FINO = { low: 11, medium: 16, high: 28, ultra: 45 };
 
 export class CarModel {
   constructor(spec, color = 0xcc2222, { ghost = false, world = null } = {}) {
@@ -838,18 +850,22 @@ export class CarModel {
     const inst = (o, shadow, cuerpo = false) => {
       const c = o.clone(true);
       c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1);
+      const opacas = [];
       c.traverse((q) => {
         if (!q.isMesh) return;
         q.material = Array.isArray(q.material) ? q.material.map((x) => own(x, cuerpo)) : own(q.material, cuerpo);
         const tr = q.material.transparent;
-        q.castShadow = shadow && !ghost && !tr; q.receiveShadow = !ghost && !tr;
+        q.castShadow = (shadow === true || (!!shadow && shadow.has(q.material.name))) && !ghost && !tr; q.receiveShadow = !ghost && !tr;
+        if (!tr) opacas.push(q);
         if (ghost) q.renderOrder = 5; else if (tr) q.renderOrder = q.material.name === 'lightglass' ? 4 : 3;
       });
+      // un modelo sin esas piezas (uno nuevo con otros nombres) da sombra entero, como siempre
+      if (shadow && shadow !== true && !ghost && !opacas.some((q) => q.castShadow)) for (const q of opacas) q.castShadow = true;
       return c;
     };
     // carrocería: dos niveles de detalle
     this.body = new THREE.Group();
-    this.bodyLod = [inst(src.body[0], true, true), src.body[1] && src.body[1] !== src.body[0] ? inst(src.body[1], true, true) : null];
+    this.bodyLod = [inst(src.body[0], SOMBRA_CUERPO, true), src.body[1] && src.body[1] !== src.body[0] ? inst(src.body[1], SOMBRA_CUERPO, true) : null];
     this.body.add(this.bodyLod[0]); if (this.bodyLod[1]) { this.body.add(this.bodyLod[1]); this.bodyLod[1].visible = false; }
     this.group.add(this.body);
     const ex = src.extras || {};
@@ -867,7 +883,10 @@ export class CarModel {
     const pos = [[spec.wb / 2, -spec.trackF / 2], [spec.wb / 2, spec.trackF / 2], [-spec.wb / 2, -spec.trackR / 2], [-spec.wb / 2, spec.trackR / 2]];
     for (let i = 0; i < 4; i++) {
       const pivot = new THREE.Group(), spin = new THREE.Group();
-      const lods = [inst(src.wheel[0], true), src.wheel[1] && src.wheel[1] !== src.wheel[0] ? inst(src.wheel[1], false) : null];
+      const lods = [inst(src.wheel[0], SOMBRA_RUEDA), src.wheel[1] && src.wheel[1] !== src.wheel[0] ? inst(src.wheel[1], false) : null];
+      // lo menudo de la rueda (solo si la rueda tiene además neumático y llanta: la de cajas no lleva nada de esto)
+      const menudo = [];
+      lods[0].traverse((q) => { if (q.isMesh && MENUDO_RUEDA.has(q.material.name)) menudo.push(q); });
       for (const l of lods) if (l) { if (i & 1) l.rotation.y = Math.PI; spin.add(l); }
       if (lods[1]) lods[1].visible = false;
       pivot.add(spin);
@@ -875,7 +894,7 @@ export class CarModel {
       if (src.caliper[0]) { cal = inst(src.caliper[0], false); if (i & 1) cal.rotation.x = Math.PI; pivot.add(cal); }
       this.group.add(pivot);
       pivot.position.set(pos[i][0], spec.wheelR, pos[i][1]);
-      this.wheels.push({ pivot, spin, lods, cal, right: !!(i & 1) });
+      this.wheels.push({ pivot, spin, lods, cal, menudo, right: !!(i & 1) });
     }
     // dónde están las cosas, en el sistema del coche (para las llamas del nitro y las estelas de los pilotos)
     const L = spec.hl;
@@ -892,7 +911,7 @@ export class CarModel {
       blob.rotation.x = -Math.PI / 2; blob.position.y = 0.055; blob.renderOrder = 2;
       this.blob = blob; this.group.add(blob);
     }
-    this.lod = 0; this.brakeOn = -1; this.revOn = -1;
+    this.lod = 0; this.fino = true; this.ala = true; this.brakeOn = -1; this.revOn = -1;
     this.setColor(color);
   }
 
@@ -935,7 +954,7 @@ export class CarModel {
     U.uDanoP.value[k] = pz.min ? falta : 0;
     let hay = 0; for (let i = 0; i < 8; i++) if (U.uDanoP.value[i] > 0) hay = 1;
     U.uDanoK.value.y = hay;
-    if (pz.objeto && this.wing) { this.wingFuera = falta > 0.5; this.wing.visible = !this.wingFuera && (this.lod === 0 || !this.bodyLod[1]); }
+    if (pz.objeto && this.wing) { this.wingFuera = falta > 0.5; this.wing.visible = !this.wingFuera && (this.ala || !this.bodyLod[1]); }
     this.danos.piezas[pz.nombre] = falta > 0.5;
   }
   // faros y pilotos rotos (se apagan)
@@ -958,7 +977,7 @@ export class CarModel {
     U.uDanoL.value.set(0, 0, 0, 0); U.uDanoK.value.set(0, 0, 0, U.uDanoK.value.w);
     const d = this.danos; d.morro = d.trasera = d.izq = d.der = d.techo = 0; d.farosRotos[0] = d.farosRotos[1] = d.pilotosRotos[0] = d.pilotosRotos[1] = false;
     d.piezas = {}; d.cristales.fill(0);
-    if (this.wing) { this.wingFuera = false; this.wing.visible = this.lod === 0 || !this.bodyLod[1]; }
+    if (this.wing) { this.wingFuera = false; this.wing.visible = this.ala || !this.bodyLod[1]; }
   }
   // el cristal también por dentro (la vista interior ve las grietas del parabrisas): solo en el coche que se conduce
   cristalPorDentro() {
@@ -995,12 +1014,23 @@ export class CarModel {
   }
   setOpacity(a) { if (this.ghost) for (const m of this.mats.all) m.opacity = (GHOST[m.name] ?? GHOST.def) * a; }
 
-  setLod(l) {
-    if (l === this.lod) return;
-    this.lod = l;
+  // l: 0 el modelo completo, 1 el sencillo; fino: con lo menudo de las ruedas (pinzas, tornillos y tapacubos);
+  // ala: con el alerón (el modelo sencillo no lo lleva, y a menos de 45 m se echa de menos)
+  setLod(l, fino = l === 0, ala = l === 0) {
+    if (l === this.lod && fino === this.fino && ala === this.ala) return;
+    this.lod = l; this.fino = fino; this.ala = ala;
     if (this.bodyLod[1]) { this.bodyLod[0].visible = l === 0; this.bodyLod[1].visible = l === 1; }
-    for (const w of this.wheels) { if (w.lods[1]) { w.lods[0].visible = l === 0; w.lods[1].visible = l === 1; } if (w.cal) w.cal.visible = l === 0; }
-    if (this.wing && this.bodyLod[1]) this.wing.visible = l === 0 && !this.wingFuera;
+    for (const w of this.wheels) {
+      if (w.lods[1]) { w.lods[0].visible = l === 0; w.lods[1].visible = l === 1; }
+      if (w.cal) w.cal.visible = l === 0 && fino;
+      for (const q of w.menudo) q.visible = fino;
+    }
+    if (this.wing && this.bodyLod[1]) this.wing.visible = ala && !this.wingFuera;
+  }
+  // el nivel que toca a esta distancia de la cámara (al cuadrado), según la calidad
+  lodA(d2) {
+    const a = LEJOS[Q.tier] ?? LEJOS.high, b = FINO[Q.tier] ?? FINO.high;
+    this.setLod(d2 > a * a ? 1 : 0, d2 < b * b, d2 <= 45 * 45);
   }
 
   // el alerón: sube al frenar fuerte yendo deprisa (freno aerodinámico)
@@ -1025,7 +1055,7 @@ export class CarModel {
     const braking = v.brake > 0.05 && !v.reverse || (v.reverse && v.throttle < 0.05 && v.brake > 0.05);
     this.lights(braking, v.reverse);
     this._wing(braking && v.brake > 0.35 && v.speed > 22 ? 1 : 0, dt);
-    if (camPos) this.setLod(camPos.distanceToSquared(g.position) > 45 * 45 ? 1 : 0);
+    if (camPos) this.lodA(camPos.distanceToSquared(g.position));
   }
 
   // desde una muestra (fantasma, rival en línea): posición del origen del modelo ya en el suelo

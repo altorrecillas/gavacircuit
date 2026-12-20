@@ -161,7 +161,8 @@ async function cerca(url, env) {
 
 // GET /api/resumen → { circuitos: [ { circuito, total, record, tuyo } ], diario: { fecha, circuito, coche, id, total, record, tuyo } }
 // Todo lo que enseña el menú en una sola petición: de cada circuito de circuitos.json (y
-// del reto de hoy), cuántos tiempos hay, el récord y, si se da `jugador`, su tiempo y su puesto.
+// del reto de hoy), cuántos tiempos hay, el récord y, si se da `jugador`, su tiempo, su puesto
+// y quién va justo delante (`tuyo.delante`: el rival a batir que enseña el menú).
 // Son dos o tres consultas en un solo viaje a D1, todas por índice.
 async function resumen(url, env) {
   const jugador = (url.searchParams.get("jugador") || "").toLowerCase();
@@ -186,8 +187,11 @@ async function resumen(url, env) {
     if (jugador) {
       lote.push(
         DB.prepare(
+          // (dn, dms: quién va justo delante y con qué tiempo, por el mismo índice que el puesto, hacia atrás)
           `SELECT yo.circuito, yo.id, yo.coche, yo.ms,
-                  (SELECT COUNT(*) FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha)) + 1 AS puesto
+                  (SELECT COUNT(*) FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha)) + 1 AS puesto,
+                  (SELECT t.nombre FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha) ORDER BY t.ms DESC, t.fecha DESC LIMIT 1) AS dn,
+                  (SELECT t.ms FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha) ORDER BY t.ms DESC, t.fecha DESC LIMIT 1) AS dms
            FROM tiempos yo WHERE yo.jugador = ?1 AND yo.circuito IN (${trozo.map((_, k) => `?${k + 2}`).join(", ")})`,
         ).bind(jugador, ...trozo),
       );
@@ -202,7 +206,7 @@ async function resumen(url, env) {
       const c = porCircuito.get(f.circuito);
       if (i % porTrozo === 0) c.total = f.total;
       else if (i % porTrozo === 1) c.record = { nombre: f.nombre, coche: f.coche, ms: f.ms, id: f.id };
-      else c.tuyo = { ms: f.ms, puesto: f.puesto, coche: f.coche, id: f.id };
+      else c.tuyo = { ms: f.ms, puesto: f.puesto, coche: f.coche, id: f.id, delante: f.dms == null ? null : { nombre: f.dn, ms: f.dms } };
     }
   });
   const { total, record, tuyo } = porCircuito.get(hoy.id);
