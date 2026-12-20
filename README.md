@@ -165,6 +165,13 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   volante empieza suave y acelera (`src/game/volante.js`): un toque corrige y mantener pulsado lo lleva a fondo en unas dos
   décimas. Pruebas: `tools/test/giro.mjs` (cuánto tarda y cuánta calle ocupa girar, por coche y velocidad),
   `toque.mjs` (lo que se mueve con un toque corto en recta) y `derrape.mjs`.
+- **Giro del coche** (Ajustes › Juego, de ×0,6 a ×1,6; se nota al momento, también en pausa): escala en el coche del
+  jugador el agarre lateral de más (`GIRO.lado`), lo que giran las ruedas a cada velocidad, su tope a poca velocidad
+  (de 34° hasta 44°, para las horquillas) y lo deprisa que el morro coge el giro (`giroAjuste` en
+  `src/game/vehicle.js`). Con el coche Urbano y gas a fondo, una esquina de 90° a 50 km/h ocupa 10,3 m a ×0,6, 8,3 m a
+  ×1 y 6,5 m a ×1,6; a 90 km/h, 30,6, 24,9 y 19,1 m; el radio más cerrado a 30 km/h, 4,8, 4,0 y 3,0 m. Es como la
+  puesta a punto del coche: lo tiene quien quiera y los tiempos cuentan igual. `GIRO=1.6 node … tools/test/giro.mjs`
+  mide con otro valor (ni a ×0,6 ni a ×1,6 hace trompos ningún coche).
 - **Modo fácil** (Ajustes › Juego, y en la pantalla de salida): las farolas, los semáforos y los árboles no paran el
   coche, pasa a través (`veh.facil`, con `omit` en las colisiones del mapa). Edificios, muros, vallas y coches siguen
   siendo sólidos. Los récords y fantasmas del modo fácil se guardan aparte y no van a la clasificación mundial; en las
@@ -494,7 +501,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.17.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.18.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.

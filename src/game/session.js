@@ -100,7 +100,7 @@ export class Session {
     }
     const veh = this.veh = new Vehicle(spec, ground, st);
     // el coche que se conduce lleva el derrape asistido (game/vehicle.js); con conducción «Agarre», solo con el freno de mano
-    veh.assist = { brake: settings.get('conduccion') !== 'agarre' };
+    veh.assist = { brake: settings.get('conduccion') !== 'agarre', giro: settings.get('giro') || 1 };
     veh.facil = this.facil;                       // (modo fácil: farolas y árboles no paran el coche)
     this.derrapeM = 0; this.derrapeT = 0;
     const me = this.me = race.add(veh, { name: settings.get('nombre') || 'Piloto', player: true, color: o.color, coche: spec.id, slot: this.online ? (o.slot || 0) : nRiv });

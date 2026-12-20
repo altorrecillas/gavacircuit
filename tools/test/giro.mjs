@@ -4,6 +4,7 @@
 // manteniendo la velocidad, con el gas a fondo (lo normal con teclado o en el móvil) y soltándolo.
 //   node --import ./tools/test/three-hook.mjs tools/test/giro.mjs [coche|todos] [json]
 //   CHIVATO=1: falla si algún coche se pasa de vueltas (trompo) o no se endereza al soltar el volante
+//   GIRO=1.4: con el ajuste «Giro del coche» en ese valor (de serie, 1)
 import fs from 'node:fs';
 import { Vehicle, STEP } from '../../src/game/vehicle.js';
 import { CARS } from '../../src/game/cars.js';
@@ -16,7 +17,7 @@ const [cual = 'todos', json] = process.argv.slice(2);
 const G = 57.2958, salida = {};
 let mal = 0;
 const lanza = (spec, kmh, asistido = true) => {
-  const v = new Vehicle(spec, flat, statics); v.assist = asistido ? { brake: true } : null; v.place(0, 0, 0);
+  const v = new Vehicle(spec, flat, statics); v.assist = asistido ? { brake: true, giro: +process.env.GIRO || 1 } : null; v.place(0, 0, 0);
   for (let i = 0; i < 60 / STEP && v.kmh < kmh; i++) v.step({ throttle: 1, brake: 0, steer: 0 });
   return v;
 };

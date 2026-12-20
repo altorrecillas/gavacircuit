@@ -211,7 +211,8 @@ ui.on('ajuste', ({ clave, valor }) => {
   else if (clave === 'facil' && session && session.veh) { if (session.ponFacil) session.ponFacil(!!valor); else session.veh.facil = !!valor; }
   else if (clave === 'flechasCurva' && session && session.flechas) session.flechas.visible = !!valor;
   else if (clave === 'inclinar') input.enableTilt(!!valor);
-  else if (clave === 'conduccion') { if (session) session.veh.assist = { brake: valor !== 'agarre' }; }
+  else if (clave === 'conduccion') { if (session) session.veh.assist = { ...(session.veh.assist || {}), brake: valor !== 'agarre' }; }
+  else if (clave === 'giro') { if (session && session.veh && session.veh.assist) session.veh.assist.giro = +valor || 1; }
   else if (clave === 'calidad') { if (state !== 'juego') setTimeout(() => location.reload(), 250); }
 });
 // sin imagen: el sistema puede quitarle el contexto gráfico al navegador (un móvil justo de memoria, un controlador que

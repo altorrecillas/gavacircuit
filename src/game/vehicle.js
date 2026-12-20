@@ -41,6 +41,11 @@ export const DRIFT = { vMin: 9, vBrake: 13, rear: 0.64, front: 1.08, ang: [0.27,
 //   agarre lateral, respecto a lo normal · morro: lo deprisa que el coche coge el giro que piden las ruedas (1/s) ·
 //   dir: lo deprisa que giran las ruedas delanteras, respecto a lo normal
 export const GIRO = { lado: [0.55, 0.25], v0: 22, v1: 62, gas: 0.35, morro: 7, dir: 2 };
+// El ajuste «Giro del coche» (veh.assist.giro, de 0,6 a 1,6; 1 = lo de arriba) escala, en el coche del jugador, el agarre
+// lateral de más, lo que giran las ruedas a cada velocidad, el tope de las ruedas a poca velocidad (hasta 44°, para las
+// horquillas) y lo deprisa que el morro coge el giro. Es como la puesta a punto de un coche: lo tiene todo el que quiera
+// y los tiempos cuentan igual.
+export const giroAjuste = (as) => clamp((as && as.giro) || 1, 0.6, 1.6);
 export const giroK = (v) => { const t = clamp((v - GIRO.v0) / (GIRO.v1 - GIRO.v0), 0, 1); return 1 + lerp(GIRO.lado[0], GIRO.lado[1], t * t * (3 - 2 * t)); };
 // Modo fácil (veh.facil): los árboles y los postes (farolas, semáforos) no paran el coche, pasa a través. Lo demás
 // (edificios, muros, vallas, coches) sigue siendo sólido.
@@ -203,10 +208,12 @@ export class Vehicle {
 
     // ---- dirección: cuanto más rápido, menos giro (lo justo para pasar algo del pico de agarre), más el contravolante.
     // El jugador llega hasta el pico de agarre de las ruedas delanteras; los rivales se quedan un poco antes.
-    const gi = as ? 1 + (giroK(vAbs) - 1) * (1 - D) : 1;      // (el giro de más del jugador)
+    const ga = giroAjuste(as);                                  // (el ajuste «Giro del coche»)
+    const gi = as ? 1 + (giroK(vAbs) - 1) * (1 - D) * ga : 1;  // (el giro de más del jugador)
     const amax = s.tyre.mu * gk * gi * G * 1.1;
-    let lim = Math.atan(s.wb * amax / Math.max(vAbs, 5) ** 2) * (as ? 1.5 : 1.35) + (as ? 0.135 : 0.085);
-    lim = Math.min(s.steer.lock, lim + Math.abs(this.slipAngle) * 0.9);
+    const lock = as ? s.steer.lock * clamp(ga, 0.85, 1.3) : s.steer.lock;
+    let lim = Math.atan(s.wb * amax / Math.max(vAbs, 5) ** 2) * (as ? 1.5 * ga : 1.35) + (as ? 0.135 * ga : 0.085);
+    lim = Math.min(lock, lim + Math.abs(this.slipAngle) * 0.9);
     // (un piloto automático manda el ángulo: ctl.angle, en radianes, positivo a la derecha)
     let target = ctl.angle !== undefined && ctl.steer === undefined ? clamp(ctl.angle, -lim, lim) : sIn * lim;
     // derrapando: las ruedas apuntan hacia donde va el coche (contravolante) más lo que haga falta para llevarlo al
@@ -216,11 +223,11 @@ export class Vehicle {
       const into = this.drifting ? clamp(sIn * this.driftDir, -1, 1) : 0;
       driftGoal = this.drifting ? this.driftDir * clamp(DRIFT.ang[0] + DRIFT.ang[1] * into, 0.06, 0.62) : 0;
       const u = clamp((driftGoal - cross) * 1.15, -0.22, 0.26);
-      target += (clamp(-cross + u, -s.steer.lock, s.steer.lock) - target) * D;
+      target += (clamp(-cross + u, -lock, lock) - target) * D;
     }
     const rate = s.steer.rate * (as ? Math.max(GIRO.dir, 1.3 + 1.5 * D) : 1) * dt;
     this.steerAngle += clamp(target - this.steerAngle, -rate, rate);
-    this.steer = this.steerAngle / s.steer.lock;
+    this.steer = clamp(this.steerAngle / lock, -1, 1);
 
     // ---- motor y cambio
     const ratio = this.reverse ? -s.reverse : s.gears[this.gear - 1];
@@ -411,7 +418,7 @@ export class Vehicle {
     if (as && ground >= 2 && vF > 3 && !handLock && D < 1) {
       // el morro va a por el giro que piden las ruedas, hasta donde da el agarre (y al soltar el volante, se endereza)
       const pide = clamp(vF * Math.tan(this.steerAngle) / s.wb, -amax * this.gripMul / vAbs, amax * this.gripMul / vAbs);
-      _T.addScaledVector(_u, -this.I.y * clamp(GIRO.morro * (pide + this.ang.dot(_u)), -9, 9) * (1 - D) * Math.min(1, (vF - 3) / 3));
+      _T.addScaledVector(_u, -this.I.y * clamp(GIRO.morro * Math.sqrt(ga) * (pide + this.ang.dot(_u)), -9, 9) * (1 - D) * Math.min(1, (vF - 3) / 3));
     }
     if (s.esc && ground >= 2 && vAbs > 8 && !this.handbrake && D < 0.05) {
       const yaw = this.ang.dot(_u), lim = 1.2 * s.tyre.mu * gk * gi * G / vAbs, ex = Math.abs(yaw) - lim;
