@@ -132,7 +132,7 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
   const weather = new Weather(renderer, scene, { atmo, terrain, props, autoExp });
   weather.patch(water.material, { wet: false });
   weather.patchScene(scene);
-  let nWx = 0;
+  let nWx = 0, nLm = -1;
 
   // pérdida del contexto WebGL: como en Gavá City (src/render/contextLoss.js)
   let ctxLost = false;
@@ -169,7 +169,10 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
       cars.update(cam);
       props.update(cam);
       landmarks.update(cam);
-      if ((++nWx & 63) === 0) weather.patchScene(landmarks.group);      // (los edificios singulares se hacen al acercarse)
+      // los edificios singulares se hacen al acercarse: el clima se les engancha en cuanto aparece uno, antes de
+      // dibujarlo (si no, sus sombreadores se compilaban dos veces, sin él al verse y con él un segundo después: en la
+      // previa de la carrera, o en plena carrera al llegar a uno)
+      if (landmarks.group.children.length !== nLm || (++nWx & 63) === 0) { nLm = landmarks.group.children.length; weather.patchScene(landmarks.group); }
       weather.update(dt, cam);
       treeUniforms.uTime.value = t;
       treeUniforms.uSunDir.value.copy(atmo.sunDir);
@@ -200,7 +203,9 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
     // (KHR_parallel_shader_compile). Si no, el primer fotograma los compila todos de golpe: 1,2 s de pantalla quieta
     // con el procesador de un móvil (tools/test/fluidez.mjs). Se compilan con el mismo destino que el dibujo de
     // verdad (el búfer del posproceso: sin curva de tono ni paso a sRGB), o no servirían. Como mucho espera `ms`.
-    async compila(ms = 6000) {
+    // partes: además, un primer dibujo por partes (al arrancar el juego); al empezar una carrera (main.js, play) no
+    // hace falta: solo son nuevos los coches, que se compilan aunque aún no estén en su sitio ni a la vista
+    async compila(ms = 6000, { partes: porPartes = true } = {}) {
       if (ctxLost || typeof renderer.compileAsync !== 'function') return false;
       // y antes, las texturas de los materiales (coches, árboles, mobiliario…), unas pocas cada vez
       const texs = new Set();
@@ -229,9 +234,18 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
       catch (e) { console.warn('sin compilar de antemano:', e); devuelve(); return false; }
       finally { renderer.setRenderTarget(antes); }
       const ok = await Promise.race([prom.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
+      // y lo que three hace la primera vez que dibuja con cada programa: mirar que enlazó y preguntar a la gráfica por
+      // sus uniformes y atributos, llamadas que esperan la respuesta (al empezar una carrera, 0,1 s en el primer
+      // fotograma con los programas de los coches: tools/test/arranque.mjs). Unos pocos cada vez
+      t0 = performance.now();
+      for (const pr of [...(renderer.info.programs || [])]) {
+        if (ctxLost) break;
+        pr.getUniforms(); pr.getAttributes();
+        if (performance.now() - t0 > 30) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
+      }
       // y un primer dibujo por partes (al búfer del posproceso, que no se ve): cada grupo de la escena sube su
       // geometría y termina de montar sus sombreadores en su propio paso, en vez de todo junto en el primer fotograma
-      if (p && !ctxLost) {
+      if (p && !ctxLost && porPartes) {
         const partes = scene.children.filter((o) => o.visible && !o.isLight), vis = partes.map(() => true);
         for (let i = 0; i < partes.length; i++) {
           if (ctxLost) break;

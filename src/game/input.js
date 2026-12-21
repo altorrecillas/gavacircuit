@@ -1,6 +1,6 @@
 // Mandos: teclado, mando (gamepad) y táctil, mezclados en un solo estado.
 //   acelerar  W / ↑ / gatillo derecho / pedal táctil      frenar y marcha atrás  S / ↓ / gatillo izquierdo
-//   girar     A D / ← → / palanca izquierda / flechas     derrape (freno de mano) Espacio / A (mando) / botón
+//   girar     A D / ← → / palanca izquierda / deslizar el dedo     derrape (freno de mano) Espacio / A (mando) / botón
 //   nitro     Mayús izquierda o N / RB / botón táctil
 //   volver a la pista  R / Y      cámara  C / X      mirar atrás  B / botón B      pausa  Esc o P / Start
 //   girar la cabeza (vista interior)  Q E / palanca derecha
@@ -12,6 +12,18 @@ const DEF_KEYS = {
   hand: ['Space'], nitro: ['ShiftLeft', 'KeyN'], reset: ['KeyR'], camera: ['KeyC'], back: ['KeyB'], pause: ['Escape', 'KeyP'], horn: ['KeyH'],
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// Girar con el dedo (móvil y tableta): se toca en cualquier sitio de la pantalla que no sea un botón y se desliza a
+// izquierda o derecha. Es como una palanca que sale donde se pone el dedo: el volante va con lo que se ha movido el dedo
+// desde ahí y llega a fondo con «recorrido» de la pantalla (su lado corto, entre min y max px); si el dedo se pasa, el
+// punto de partida lo sigue, así que al volver hacia el otro lado gira en el acto. Los primeros «muerto» px no giran
+// (el dedo tiembla al apoyarlo) y la «curva» afina las correcciones pequeñas. Al levantar el dedo vuelve al centro.
+export const DEDO = { recorrido: 0.25, min: 70, max: 150, muerto: 4, curva: 1.25 };
+export function radioDedo(w, h) { return clamp(Math.min(w, h) * DEDO.recorrido, DEDO.min, DEDO.max); }
+// dx: lo que se ha movido el dedo (px), r: el recorrido hasta girar a fondo → volante de −1 a 1 (derecha +)
+export function giroDedo(dx, r) {
+  const a = Math.min(Math.abs(dx), r);
+  return a <= DEDO.muerto ? 0 : Math.sign(dx) * Math.pow((a - DEDO.muerto) / (r - DEDO.muerto), DEDO.curva);
+}
 
 export class Input {
   constructor(settings) {
@@ -19,7 +31,7 @@ export class Input {
     this.keys = new Set();
     this.map = JSON.parse(JSON.stringify(DEF_KEYS));
     this.steer = 0;                    // suavizado del teclado
-    this.touch = { left: false, right: false, gas: false, brake: false, hand: false, nitro: false, steer: 0, active: false };
+    this.touch = { gas: false, brake: false, hand: false, nitro: false, swipe: 0, swipeOn: false, active: false };
     this.edges = { reset: false, camera: false, pause: false };
     this.pad = null; this.padPrev = [];
     this.kind = 'keyboard';            // último mando usado: keyboard | gamepad | touch
@@ -34,13 +46,14 @@ export class Input {
       if (this.map.pause.includes(e.code)) this.edges.pause = true;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.sueltaDedo(); });
     addEventListener('gamepadconnected', () => { this.kind = 'gamepad'; });
   }
   _is(code) { for (const k in this.map) if (this.map[k].includes(code)) return true; return false; }
   _down(name) { for (const c of this.map[name]) if (this.keys.has(c)) return true; return false; }
 
-  // botones táctiles: elementos con data-ctl="left|right|gas|brake|hand|reset|camera|pause"
+  // botones táctiles: elementos con data-ctl="gas|brake|hand|nitro|reset|camera"; y la zona para girar con el dedo, el
+  // elemento con data-desliza (toda la pantalla, por debajo de los botones)
   bindTouch(root) {
     const set = (name, v) => {
       this.touch.active = true; this.kind = 'touch';
@@ -55,7 +68,43 @@ export class Input {
       el.addEventListener('lostpointercapture', off);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
     }
+    const zona = root.querySelector('[data-desliza]');
+    if (zona) this._dedo(zona);
   }
+  _dedo(zona) {
+    const dedos = new Map();           // los dedos apoyados en la zona: id → [x, y]
+    let id = null, x0 = 0;             // el que gira y dónde empezó
+    const empieza = (pid, x) => { id = pid; x0 = x; this.touch.swipe = 0; this.touch.swipeOn = true; };
+    const mueve = (x) => {
+      const r = radioDedo(innerWidth, innerHeight);
+      if (x - x0 > r) x0 = x - r; else if (x - x0 < -r) x0 = x + r;
+      this.touch.swipe = giroDedo(x - x0, r);
+    };
+    zona.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.touch.active = true; this.kind = 'touch';
+      try { zona.setPointerCapture(e.pointerId); } catch (_) {}
+      dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (id === null) empieza(e.pointerId, e.clientX);
+    });
+    zona.addEventListener('pointermove', (e) => {
+      if (!dedos.has(e.pointerId)) return;
+      dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (e.pointerId === id) { e.preventDefault(); mueve(e.clientX); }
+    });
+    const suelta = (e) => {
+      if (!dedos.delete(e.pointerId) || e.pointerId !== id) return;
+      id = null; this.touch.swipe = 0; this.touch.swipeOn = false;
+      const otro = dedos.entries().next().value;          // si queda otro dedo en la zona, ese gira desde donde está
+      if (otro) empieza(otro[0], otro[1][0]);
+    };
+    zona.addEventListener('pointerup', suelta); zona.addEventListener('pointercancel', suelta);
+    zona.addEventListener('lostpointercapture', suelta);
+    zona.addEventListener('contextmenu', (e) => e.preventDefault());
+    this._sueltaZona = () => { dedos.clear(); id = null; this.touch.swipe = 0; this.touch.swipeOn = false; };
+  }
+  // olvida el dedo que giraba (al pausar o al irse de la ventana: el levantarlo puede no llegar)
+  sueltaDedo() { if (this._sueltaZona) this._sueltaZona(); }
   // inclinar el teléfono para girar (opcional)
   enableTilt(on) {
     this.tiltOn = on;
@@ -101,12 +150,14 @@ export class Input {
     const out = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false, reset: e.reset, camera: e.camera, pause: e.pause, back: false, look: 0, lookUp: 0 };
     e.reset = e.camera = e.pause = false;
     if (!this.enabled) { this.steer = 0; return out; }
-    // teclado y botones táctiles: el volante gira poco a poco (más despacio cuanto más rápido se va) y vuelve solo
-    const l = this._down('left') || this.touch.left, r = this._down('right') || this.touch.right;
+    // teclado: el volante gira poco a poco (más despacio cuanto más rápido se va) y vuelve solo
+    const l = this._down('left'), r = this._down('right');
     const tgt = (r ? 1 : 0) - (l ? 1 : 0);
     const sens = this.settings.get('sensibilidad');
     this.steer = rampaVolante(this.steer, tgt, speed, sens, dt);
     out.steer = this.steer;
+    // el dedo: analógico, como la palanca del mando; al levantarlo el volante vuelve al centro como al soltar una tecla
+    if (this.touch.swipeOn) { out.steer = clamp(this.touch.swipe * sens, -1, 1); this.steer = out.steer; }
     out.throttle = this._down('gas') || this.touch.gas ? 1 : 0;
     out.brake = this._down('brake') || this.touch.brake ? 1 : 0;
     out.handbrake = this._down('hand') || this.touch.hand;

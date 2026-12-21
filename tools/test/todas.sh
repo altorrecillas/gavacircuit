@@ -17,7 +17,7 @@ declare -a NOMBRES=() ESTADOS=() TIEMPOS=()
 prueba() {
   local nombre=$1 tipo=$2; shift 2
   if [ -n "$SOLO" ] && [[ " $SOLO " != *" $nombre "* ]]; then return; fi
-  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil negro pwa audio_motores " != *" $nombre "* ]]; then return; fi
+  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil deslizar negro pwa audio_motores " != *" $nombre "* ]]; then return; fi
   local t0=$SECONDS
   printf '%-22s ' "$nombre"
   if [ "$tipo" = navegador ]; then
@@ -51,6 +51,7 @@ prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
 # con navegador: las de siempre
 prueba flujo         navegador node tools/test/flujo.mjs
 prueba movil         navegador PANTALLAS=1 node tools/test/movil.mjs movil
+prueba deslizar      navegador node tools/test/deslizar.mjs movil
 prueba negro         navegador node tools/test/negro.mjs medium
 prueba tope_fps      navegador node tools/test/tope_fps.mjs low
 prueba pwa           navegador node tools/test/pwa.mjs

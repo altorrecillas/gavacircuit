@@ -302,12 +302,26 @@ async function play(o) {
   const t0 = performance.now();
   await new Promise((res) => { wait = () => { if (world.readyAround(p.x, p.z, 240) || performance.now() - t0 > 20000) { wait = null; res(); } }; });
   if (session !== s) return;
+  // lo que pedirían los primeros fotogramas de la previa, aún con la pantalla de carga delante (tools/test/arranque.mjs):
+  // los sombreadores de los coches y de su interior (cada modelo trae los suyos, unos 50 programas que, compilados de
+  // golpe al verse por primera vez, paraban la imagen 0,3–0,5 s al empezar) y el plano del minimapa con el HUD montado
+  // (0,2 s con el procesador de un móvil)
+  ui.loading(0.85, info.nombre, fase);
+  const datosHud = hudData();
+  if (s.danos && s.danos.listo) await Promise.race([s.danos.listo, new Promise((r) => setTimeout(r, 5000))]);   // (las piezas que se sueltan en los golpes)
+  if (session !== s) return;
+  try { if (audio && audio.prepara) audio.prepara(s.entries.map((e) => ({ yo: e === s.me, coche: e.coche }))); } catch (e) { console.warn('sonido', e); }   // (los motores)
+  if (session !== s) return;
+  await world.compila(5000, { partes: false });
+  if (session !== s) return;
+  if (ui.hud.prepara) await ui.hud.prepara(datosHud, p);
+  if (session !== s) return;
   ui.loading(1, info.nombre, fase);
   rig.snap = true;
   state = 'juego';
   if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel
   audio.musica('carrera');
-  ui.show('hud', hudData());
+  ui.show('hud', datosHud);
   if (params.has('directo')) s.introT = 2;
   if (s.online) o.sala.cargadoYa();
 }

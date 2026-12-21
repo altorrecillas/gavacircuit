@@ -82,17 +82,20 @@ export class HUD {
     this.elAviso = h('div.h-aviso', h('span', this.tAviso));
     this.elContra = h('div.h-contra', icono('x'), h('span', 'Dirección contraria'));
 
+    this.elTl = h('div.h-tl', this.carrera ? this.elPos : null, this.elVta);
+    this.elCentro = h('div.h-centro', this.elSem, this.elParcial, this.elAviso, this.elContra);
     const raiz = h('div.hud', { dataset: { modo } },
-      h('div.h-tl', this.carrera ? this.elPos : null, this.elVta),
+      this.elTl,
       h('div.h-tc', h('div.h-crono', this.tCrono), this.elDelta, h('div.h-sec', this.chips)),
       h('div.h-tr', mejor.el, ultima.el, this.carrera ? total.el : null),
       this.elMapa,
       this.elVel,
-      h('div.h-centro', this.elSem, this.elParcial, this.elAviso, this.elContra));
+      this.elCentro);
     if (this.raiz) this.raiz.remove();
     this.raiz = raiz;
     this.capa.insertBefore(raiz, this.capa.firstChild);
     if (this.ui.tactil) this._tactil();
+    this._colocaVel();
     this.elMapa.classList.toggle('no', !this.verMapa || !(this.ruta || this.libre));
     this.elMapa.classList.toggle('giro', this.giro);
     this.elMapa.classList.toggle('plano', !!this.plano);
@@ -114,8 +117,10 @@ export class HUD {
     this.elTcNitro = b('nitro', 'rayo', 'tc-nitro.tc-txt', 'Nitro');
     const pausa = h('div.tc.tc-mini', { 'aria-label': 'Pausa' }, icono('pausa'));
     pausa.addEventListener('pointerdown', (e) => { e.preventDefault(); this.ui.pedirPausa(); });
-    this.elTactil = h('div.tactil',
-      h('div.tc-izq', b('left', 'izq', 'tc-dir', 'Izquierda'), b('right', 'der', 'tc-dir', 'Derecha')),
+    // girar: se desliza el dedo a izquierda o derecha en cualquier sitio que no sea un botón (game/input.js, DEDO).
+    // La zona ocupa toda la pantalla por debajo de los botones y no se ve
+    this.elZona = h('div.tc-zona', { 'data-desliza': true });
+    this.elTactil = h('div.tactil', this.elZona,
       h('div.tc-der', b('hand', 'frenomano', 'tc-mano', 'Derrape'), this.elTcNitro, b('brake', 'abajo', 'tc-freno.tc-txt', 'Freno'), b('gas', 'arriba', 'tc-gas.tc-txt', 'Gas')),
       h('div.tc-arr', b('reset', 'reiniciar', 'tc-mini', 'Volver a la pista'), b('camera', 'camara', 'tc-mini', 'Cámara'), pausa));
     this.capa.appendChild(this.elTactil);
@@ -123,13 +128,38 @@ export class HUD {
     if (inp && inp.bindTouch) inp.bindTouch(this.elTactil);
     this._ajusteTactil();
   }
+  // en el móvil y la tableta el velocímetro va arriba, al lado de las vueltas (abajo queda sitio para el pulgar que
+  // desliza para girar); en el ordenador, abajo a la derecha
+  _colocaVel() {
+    if (!this.elVel || !this.elTl || !this.raiz) return;
+    if (this.ui.tactil) { if (this.elVel.parentNode !== this.elTl) this.elTl.appendChild(this.elVel); }
+    else if (this.elVel.parentNode !== this.raiz) this.raiz.insertBefore(this.elVel, this.elCentro);
+  }
   _ajusteTactil() {
     const st = this.ui.settings;
     if (!this.elTactil || !st) return;
     this.elTactil.classList.toggle('autogas', !!st.get('autoGas'));
     this.elTactil.classList.toggle('inclinar', !!st.get('inclinar'));
   }
-  alTactil() { if (this.montado) { this._tactil(); this._medir(); } }
+  alTactil() { if (this.montado) { this._tactil(); this._colocaVel(); this._medir(); } }
+  // Con la pantalla de carga aún delante (main.js, play): el HUD montado sin verse y el plano del minimapa hecho
+  // alrededor de la salida (yo: { x, z, h }). Si no, el plano se construía en los primeros fotogramas de la previa:
+  // unos 0,2 s con el procesador de un móvil (tools/test/arranque.mjs). ui.show('hud', d) con estos mismos datos ya no
+  // lo vuelve a montar (ui.js)
+  async prepara(d, yo) {
+    this.montar(d);
+    this._preparado = d;
+    if (!this.plano) return;
+    const coches = yo ? [{ yo: true, x: yo.x, z: yo.z, h: yo.h || 0 }] : null, t0 = performance.now();
+    this._msPlano = 12;
+    try {
+      for (;;) {
+        this._pintaMapa(coches, 0);
+        if (!this._faltaPlano || performance.now() - t0 > 5000) break;
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    } finally { this._msPlano = 0; }
+  }
   alAjuste(k, v) {
     if (k === 'autoGas' || k === 'inclinar') this._ajusteTactil();
     if (!this.montado) return;
@@ -138,13 +168,13 @@ export class HUD {
     else if (k === 'minimapaGiro') { this.giro = !!v || !!this.libre; this.elMapa.classList.toggle('giro', this.giro); this._medir(); }
   }
   mostrar() { this.visible = true; this.capa.classList.add('ver'); this.capa.classList.remove('pausa'); this._medir(); }
-  ocultar() { this.visible = false; this.capa.classList.remove('ver', 'pausa'); this.cuenta(-1); }
-  pausar(si) { this.capa.classList.toggle('pausa', !!si); }
+  ocultar() { this.visible = false; this.capa.classList.remove('ver', 'pausa'); this.cuenta(-1); if (this.ui.input && this.ui.input.sueltaDedo) this.ui.input.sueltaDedo(); }
+  pausar(si) { this.capa.classList.toggle('pausa', !!si); if (si && this.ui.input && this.ui.input.sueltaDedo) this.ui.input.sueltaDedo(); }
   // deja el HUD como al empezar (al reiniciar la carrera)
   reiniciar() {
     if (!this.montado) return;
     for (const c of this.chips) c.className = '';
-    this.elParcial.classList.remove('ver'); this.elAviso.classList.remove('ver'); this.elContra.classList.remove('ver');
+    this.elParcial.classList.remove('ver'); this.elAviso.classList.remove('ver'); this.elContra.classList.remove('ver'); this.raiz.classList.remove('contra');
     this.cuenta(-1);
     this.c = {};
   }
@@ -204,7 +234,8 @@ export class HUD {
       if (this.chips[s.sector]) this.chips[s.sector].classList.add('act');
     }
     const contra = !!s.contramano;
-    if (contra !== c.contra) { c.contra = contra; this.elContra.classList.toggle('ver', contra); }
+    // (en el móvil el cartel va bajo el cronómetro, donde la diferencia con la mejor vuelta, que yendo al revés no sirve)
+    if (contra !== c.contra) { c.contra = contra; this.elContra.classList.toggle('ver', contra); this.raiz.classList.toggle('contra', contra); }
     // cuentarrevoluciones (solo si cambia lo que se vería)
     const rl = s.redline || 7000;
     const rq = Math.round((s.rpm || 0) / 20), gq = Math.round((s.gas || 0) * 24), fq = Math.round((s.freno || 0) * 24);
@@ -333,6 +364,7 @@ export class HUD {
     const cv = this.cvMapa, S = cv.width, A = cv.height;
     if (!S || !A) return;
     const x = this._xMapa || (this._xMapa = cv.getContext('2d')), g = this.geo, pl = this.plano;
+    this._faltaPlano = 0;                               // trozos del plano aún sin hacer (prepara espera a que no falte ninguno)
     let yo = null;
     if (coches) for (let i = 0; i < coches.length; i++) if (coches[i].yo) { yo = coches[i]; break; }
     this._coches = coches;
@@ -363,8 +395,8 @@ export class HUD {
       // el que gira, directo y opaco con los trozos ya hechos (llegan los que faltan en unos fotogramas)
       const Rm = (S / 2 + Math.abs(A / 2 - tz)) / k;
       x.fillStyle = pl.style.land; x.fillRect(ox - Rm, oz - Rm, 2 * Rm, 2 * Rm);
-      pl.prepare(ox - Rm, oz - Rm, ox + Rm, oz + Rm, k, 2);
-      pl.draw(x, ox - Rm, oz - Rm, ox + Rm, oz + Rm, k);
+      pl.prepare(ox - Rm, oz - Rm, ox + Rm, oz + Rm, k, this._msPlano || 2);
+      this._faltaPlano = pl.draw(x, ox - Rm, oz - Rm, ox + Rm, oz + Rm, k);
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); this._barrios(x, S, A, k, rot, ox, oz, tx, tz, true, px); x.restore();
     }
     x.lineJoin = 'round'; x.lineCap = 'round';
@@ -435,7 +467,7 @@ export class HUD {
     if (key === this._fondoKey) return;
     const pl = this.plano, fg = f.getContext('2d');
     const x0 = ox - tx / k, x1 = ox + (S - tx) / k, z0 = oz - tz / k, z1 = oz + (A - tz) / k;
-    pl.prepare(x0, z0, x1, z1, k, 2.5);
+    pl.prepare(x0, z0, x1, z1, k, this._msPlano || 2.5);
     fg.setTransform(1, 0, 0, 1, 0, 0);
     fg.fillStyle = pl.style.land; fg.fillRect(0, 0, S, A);
     fg.translate(tx, tz); fg.scale(k, k); fg.translate(-ox, -oz);
@@ -443,6 +475,7 @@ export class HUD {
     fg.setTransform(1, 0, 0, 1, 0, 0);
     this._barrios(fg, S, A, k, 0, ox, oz, tx, tz, false, px);
     if (!falta) this._fondoKey = key;
+    this._faltaPlano = falta;
   }
   // el mapa grande de la pausa: el circuito sobre el plano de la ciudad con los nombres de las calles por las que
   // pasa, los barrios y los sitios conocidos, y dónde va cada coche. Se llama cada fotograma hasta que devuelve true

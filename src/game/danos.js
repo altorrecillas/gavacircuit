@@ -230,11 +230,12 @@ export class Danos {
     // el parabrisas por dentro (vista interior): sus grietas también se ven desde el asiento
     if (s.me && s.me.model && s.me.model.cristalPorDentro) s.me.model.cristalPorDentro();
     this._ajuste(true);
-    this._precompila();
+    this.listo = this._precompila();
   }
-  // las piezas que se pueden soltar, preparadas antes de la carrera (sin esperar: mientras dura la presentación): su
-  // geometría y sus sombreadores, compilados con el mismo destino que el dibujo de verdad. Si no, el primer golpe
-  // fuerte se para a cortar la carrocería y a compilar
+  // las piezas que se pueden soltar, preparadas antes de la carrera: su geometría y sus sombreadores, compilados con el
+  // mismo destino que el dibujo de verdad. Si no, el primer golpe fuerte se para a cortar la carrocería y a compilar.
+  // La pantalla de carga espera a que acabe (this.listo, en main.js): antes se hacía durante la presentación y crear
+  // esos programas, unos 25, paraba su primer fotograma 0,2 s (tools/test/arranque.mjs)
   async _precompila() {
     const g = this.g, r = g.renderer, w = g.world;
     if (!this.maxPiezas || !r || typeof r.compileAsync !== 'function') return;
@@ -252,11 +253,13 @@ export class Danos {
     if (!grp.children.length || w.ctxLost) return;
     grp.updateMatrixWorld(true);
     const p = w.post && w.post.enabled ? w.post : null, antes = r.getRenderTarget();
+    let prom = null;
     try {
       r.setRenderTarget(p ? p.target() : null);
-      if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(grp, g.camera, g.scene).catch(() => {});
+      if (r.extensions.has('KHR_parallel_shader_compile')) prom = r.compileAsync(grp, g.camera, g.scene);
       else r.compile(grp, g.camera, g.scene);
     } catch (e) { /* sin compilar de antemano: se compilará al soltarse */ } finally { r.setRenderTarget(antes); }
+    if (prom) await prom.catch(() => {});
   }
   _ajuste(primero) {
     const st = this.g.settings, m = (st && st.get('danos')) || 'visual';

@@ -177,7 +177,9 @@ export class UI {
       case 'hud':
         this.pila = [];
         // al volver de la pausa el juego repite los mismos datos: el HUD sigue como estaba (cronos, sectores, minimapa)
-        if (!this.hud.montado || !this.hud.visible || (datos && !this.hud.mismaSesion(datos))) { this.hud.montar(datos || {}); this._online = null; }
+        // (si la carga de la carrera ya lo dejó montado con estos datos, hud.prepara, no se vuelve a montar)
+        if (this.hud._preparado !== datos && (!this.hud.montado || !this.hud.visible || (datos && !this.hud.mismaSesion(datos)))) { this.hud.montar(datos || {}); this._online = null; }
+        this.hud._preparado = null;
         this.hud.mostrar();
         this._pantalla = 'hud';
         this._montar(null);

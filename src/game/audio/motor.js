@@ -600,6 +600,20 @@ export class Motores {
       if (v.id !== null && v.visto !== gen) { v.calla(t); this.porId.delete(v.id); v.id = null; v.libre = t + 0.25; }
     }
   }
+  // antes de la carrera (en la pantalla de carga): la voz rica del jugador, ya con su coche, las tablas de cada motor y
+  // las voces de los rivales, calladas. Crear unos 80 nodos y calcular las ondas en el primer fotograma lo paraba
+  // 0,1 s en un móvil (tools/test/arranque.mjs). coches: [{ yo, coche }]
+  prepara(coches) {
+    let otros = 0;
+    for (const c of coches) {
+      if (!c || !c.coche) continue;
+      if (c.yo) {
+        if (!this.rico) this.rico = new MotorRico(this.ctx, this.com, this.salida);
+        if (this.rico.coche !== c.coche) this.rico.configura(c.coche);
+      } else { otros++; tablasMotor(this.ctx, c.coche); }
+    }
+    while (this.simples.length < Math.min(otros, MAX_SIMPLES)) this.simples.push(new MotorSimple(this.ctx, this.com, this.salida, this.asp));
+  }
   libre(t) {                                                 // la voz que lleva más tiempo callada (o una nueva)
     let m = null;
     for (const v of this.simples) if (v.id === null && (!m || v.libre < m.libre)) m = v;

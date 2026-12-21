@@ -754,8 +754,8 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tc .ico { width: 46%; height: 46%; }
 .tc span { font: italic 700 condensed .8rem var(--f-tit); letter-spacing: .2em; text-transform: uppercase; opacity: .8; }
 .tc.on { background: rgba(242, 179, 61, .55); border-color: var(--ambar); color: #fff; transform: scale(.94); }
-.tc-dir { bottom: var(--tbm); width: var(--tb); height: var(--tb); }
-.tc-dir[data-ctl="left"] { left: var(--tl); } .tc-dir[data-ctl="right"] { left: calc(var(--tl) + var(--tb) + .9rem); }
+/* girar deslizando el dedo: la zona es toda la pantalla (los botones quedan encima) y no se ve */
+.tc-zona { position: absolute; inset: 0; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; }
 .tc-gas { right: var(--tr); bottom: var(--tbm); width: var(--tb); height: calc(var(--tb) * 1.42); }
 .tc-gas.on { background: rgba(61, 220, 132, .5); border-color: var(--verde); }
 .tc-freno { right: calc(var(--tr) + var(--tb) + .9rem); bottom: var(--tbm); width: var(--tb); height: var(--tb); }
@@ -771,14 +771,21 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tc-mini { position: static; width: clamp(40px, 11vh, 64px); height: clamp(40px, 11vh, 64px); border-radius: 50%; border-width: 1.5px; }
 .tactil.autogas .tc-gas { display: none; } .tactil.autogas .tc-freno { right: var(--tr); height: calc(var(--tb) * 1.42); } .tactil.autogas .tc-mano { right: calc(var(--tr) + var(--tb) * .14); bottom: calc(var(--tbm) + var(--tb) * 1.42 + .9rem); }
 .tactil.autogas .tc-nitro { right: calc(var(--tr) + var(--tb) + .9rem); bottom: var(--tbm); height: var(--tb); flex-direction: column; }
-.tactil.inclinar .tc-dir { display: none; }
+.tactil.inclinar .tc-zona { display: none; }
 .gc[data-tactil="1"] .h-tr { top: calc(var(--ht) + clamp(40px, 11vh, 64px) + 1rem); }
-/* en táctil el velocímetro va a la izquierda del centro, pegado a las flechas, para no tapar el coche */
-.gc[data-tactil="1"] .h-vel { right: auto; left: calc(var(--tl) + var(--tb) * 2 + 1.6rem); font-size: min(19rem, max(13.5rem, 21vh)); bottom: calc(var(--hb) - 1.5rem); }
+/* en táctil el velocímetro va arriba, al lado de las vueltas (hud.js, _colocaVel): abajo queda sitio para el pulgar
+   que desliza para girar. El rebufo y el derrape salen debajo de él */
+.gc[data-tactil="1"] .h-tl .h-vel, .gc[data-tactil="1"] .hud.dentro .h-tl .h-vel { position: relative; right: auto; bottom: auto; flex: none; align-self: flex-start; margin: -.7rem 0 0 .3rem; font-size: 8.4rem; }
+.gc[data-tactil="1"] .h-tl .h-vel .h-rebufo { bottom: auto; top: 92%; font-size: .13em; }
+.gc[data-tactil="1"] .h-tl .h-kmh { top: 31%; } .gc[data-tactil="1"] .h-tl .h-kmh small { margin-top: .2em; }
+@media (max-width: 720px) { .gc[data-tactil="1"] .h-tl .h-vel { font-size: 7.6rem; margin-left: .1rem; } }   /* (móviles estrechos: sin rozar el semáforo) */
 /* con el velocímetro pequeño, el rótulo de nitro sobra (ya está el botón) y el de rebufo necesita letra más grande */
 .gc[data-tactil="1"] .h-vel .h-nitro { display: none; }
-.gc[data-tactil="1"] .h-vel .h-rebufo { font-size: .085em; }
-.gc[data-tactil="1"] .h-mapa { bottom: auto; top: calc(var(--ht) + 6.8rem); width: 10.5rem; height: 10.5rem; }
+/* dirección contraria en el móvil y la tableta: pequeño y arriba, bajo el cronómetro, sin tapar la pista */
+.gc[data-tactil="1"] .h-contra { top: calc(var(--ht) + 7.4rem); gap: .4rem; padding: .38rem 1.2rem .38rem .85rem; font-size: 1.15rem; letter-spacing: .1em; clip-path: polygon(.55rem 0, 100% 0, calc(100% - .55rem) 100%, 0 100%); }
+.gc[data-tactil="1"] .h-contra .ico { width: 1.1rem; height: 1.1rem; }
+.gc[data-tactil="1"] .hud.contra .h-delta { display: none; }
+.gc[data-tactil="1"] .h-mapa { bottom: auto; top: calc(var(--ht) + 8.3rem); width: 10.5rem; height: 10.5rem; }
 .gc[data-tactil="1"] .h-calle { max-width: 165%; padding: .16rem .6rem .2rem; }
 .gc[data-tactil="1"] .h-calle b { font-size: 1.02rem; }
 
@@ -942,6 +949,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .h-mapa { width: 12rem; height: 12rem; } .h-vel { font-size: 17rem; } .gc[data-tactil="1"] .h-vel { font-size: 12rem; }
   .h-crono { font-size: 2.7rem; min-width: 12.5rem; } .h-pos b { font-size: 2.9rem; } .h-vta b { font-size: 2.1rem; }
   .h-parcial { top: calc(var(--ht) + 8.2rem); } .h-aviso { top: calc(var(--ht) + 12.4rem); }
+  .gc[data-tactil="1"] .h-contra { top: calc(var(--ht) + 6.6rem); }
   .sem-luces i { width: 2.8rem; height: 2.8rem; } .sem-n { font-size: 5rem; } .h-sem { top: 26%; gap: .5rem; }
 }
 

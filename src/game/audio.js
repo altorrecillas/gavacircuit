@@ -164,6 +164,8 @@ export class Audio {
     this.lluvia.frame(t, dt, oy, lista, this._mojado || 0);
     this.tic();
   }
+  // los motores de la carrera, preparados antes de que suene nada (game/audio/motor.js, Motores.prepara)
+  prepara(coches) { if (this.ctx) this.motores.prepara(coches); }
   // choque: v en m/s; tipo 0 edificio, 1 muro, 2 valla, 3 quitamiedos, 4 seto, 5 valla de plástico, 10 árbol, 11 farola, 20+ coche o contenedor
   golpe(v, tipo, x, y, z) { if (this.ctx) this.entorno.golpe(this.ctx.currentTime, v, tipo, x, y, z); }
   // el coche del jugador rozando un muro: intensidad 0..1, cada fotograma (si deja de llamarse, se apaga solo)

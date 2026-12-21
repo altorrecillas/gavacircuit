@@ -481,7 +481,18 @@ estado del HUD se reutilizan.
   mínimo para el dedo, pantallas de circuito, coche, sala y clasificaciones recolocadas para 360–430 px de alto.
 - El primer toque pone el juego a pantalla completa y apaisado (se cambia en Ajustes › Imagen › Pantalla completa) y,
   mientras se corre, la pantalla no se apaga.
-- Mandos táctiles con acelerador automático y giro inclinando el teléfono opcionales (Ajustes › Mandos).
+- **Se gira deslizando el dedo**, sin flechas en pantalla: se toca en cualquier sitio que no sea un botón y se desliza
+  a izquierda o derecha. Es como una palanca que sale donde se apoya el dedo: cuanto más se desliza, más gira, y a
+  fondo con una cuarta parte del lado corto de la pantalla (98 px en un móvil de 844×390, 150 px como mucho en una
+  tableta; «Sensibilidad de la dirección» lo acorta o lo alarga). Si el dedo se pasa, el punto de partida lo sigue y al
+  volver gira en el acto hacia el otro lado; al levantarlo el volante vuelve al centro como al soltar una tecla. No se
+  ve nada en pantalla: ni guía ni aviso. Se conduce con dos dedos a la vez (uno en el gas y otro deslizando); un dedo
+  que empieza en un botón no gira. `DEDO` y `giroDedo` en `src/game/input.js`, la zona en `src/ui/hud.js`.
+- En el móvil y la tableta **el velocímetro va arriba, al lado de las vueltas** (`_colocaVel` en `src/ui/hud.js`; el
+  minimapa, debajo), y abajo a la izquierda queda sitio libre para el pulgar que gira. El cartel de «Dirección
+  contraria» es pequeño y sale bajo el cronómetro, sin tapar la pista; mientras sale, la diferencia con la mejor vuelta
+  se esconde (yendo al revés no sirve).
+- Acelerador automático y giro inclinando el teléfono opcionales (Ajustes › Mandos; inclinando no hay zona del dedo).
 - **Sin pantallazos negros.** Cambiar el tamaño del lienzo 3D lo borra, y en el móvil pasa a menudo: la resolución
   dinámica sube o baja un escalón, se gira el teléfono o se esconde la barra del navegador. Antes se cambiaba al
   momento (después de dibujar) y la pantalla se quedaba en negro hasta el fotograma siguiente, que tardaba porque
@@ -501,7 +512,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.21.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.22.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -568,7 +579,7 @@ el registro de cada una en `tools/test/registros/` y un resumen al final):
 
 ```bash
 bash tools/test/todas.sh             # todas
-bash tools/test/todas.sh rapidas     # solo las de lógica y las de siempre (flujo, móvil, negro, pwa)
+bash tools/test/todas.sh rapidas     # solo las de lógica y las de siempre (flujo, móvil, deslizar, negro, pwa)
 SOLO="danos clima" bash tools/test/todas.sh
 ```
 
@@ -593,6 +604,12 @@ coche → carrera → pausa) y guarda una captura de cada pantalla.
 `tools/test/movil.mjs [movil|movil-pequeno|movil-ancho|movil-vertical|tableta|tableta-vertical]` hace ese mismo
 recorrido **tocando la pantalla** en un teléfono o una tableta emulados (pisa el acelerador táctil 5 s) y revisa cada
 pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajustes, clasificaciones y créditos).
+`tools/test/deslizar.mjs [movil|tableta]` conduce una contrarreloj con dos dedos en un teléfono o una tableta
+emulados (uno en el gas, otro deslizando) y comprueba el giro con el dedo: sin flechas, la zona bajo los botones, cuánto
+gira a medio recorrido y a fondo, que el coche gira, que al pasarse y volver gira en el acto, que al levantar el dedo
+vuelve al centro con el gas aún pisado, que arrastrar desde un botón no gira, dos dedos en la zona, la pausa y el
+ajuste de inclinar; también que el deslizar no se ve (ni guía ni aviso) y que el velocímetro va arriba junto a las
+vueltas; deja una captura al empezar y otra girando.
 `tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 61 pantallas de la interfaz con datos de
 muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
 teclado y mando).
@@ -648,6 +665,26 @@ llama, y ese móvil se quedaba sin los ahorros de memoria. `?fps=N` lo pone en c
 `tools/test/tope_fps.mjs` (en `todas.sh`) lo comprueba en una contrarreloj con una pantalla de mentira (un
 `requestAnimationFrame` cambiado que salta a la frecuencia que se le diga) y, para el móvil, el agente de usuario de
 un Android. `rendimiento.mjs` cuenta ahora los fotogramas dibujados, no las llamadas.
+
+**Sin tirones al empezar la carrera** (2026-12-21). Lo que pedían los primeros fotogramas de la presentación se hace
+ahora con la pantalla de carga delante (`play()` en `src/main.js`):
+- los sombreadores de los coches, de su interior y de las piezas que se sueltan en los golpes (`compila()` en
+  `src/game/world.js`, `Danos.listo` en `src/game/danos.js`), y el primer uso de cada programa, que three hace al
+  dibujar por primera vez y que son consultas a la gráfica que paran todo;
+- el plano del minimapa con el HUD ya montado (`prepara()` en `src/ui/hud.js`);
+- los motores del sonido: la voz de tu coche (unos 80 nodos), las voces de los rivales y las ondas de cada motor
+  (`Motores.prepara` en `src/game/audio/motor.js`);
+- en Gavá City, los edificios singulares reciben el ajuste del clima en cuanto aparecen, y no hasta 64 fotogramas
+  después (antes se compilaban dos veces, la segunda ya en la presentación; también al acercarse a uno en carrera).
+
+En el ordenador (1600×900, alta), el peor fotograma de la presentación pasa de 458 a 104 ms, y los programas que se
+compilan en ella pasan de 22 a 2. En un móvil emulado con el procesador frenado cuatro veces (844×390, media) pasa de
+559 a 151 ms. En la cuenta atrás y los primeros 20 s de carrera, como mucho algún fotograma suelto. A cambio, la
+pantalla de carga dura algo más: unos 0,6 s en ese móvil y 0,8 s en el ordenador.
+`node tools/test/arranque.mjs [movil|ordenador] [freno] [calidad]` lo mide: pide una carrera desde el menú y apunta
+cada fotograma de la carga, la presentación, la cuenta atrás y los primeros 20 s con el piloto automático. De cada
+tirón dice qué pasó en él (subidas a la gráfica, sombreadores compilados, cada parte del mundo, la sesión, el HUD y
+los cambios de resolución); `TRAZA=1` lo detalla y `PROGRAMAS=1` lista cada programa nuevo con su fase.
 
 `CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
 (circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).

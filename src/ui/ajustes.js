@@ -57,7 +57,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       deslizador({ etiqueta: 'Música en carrera', nota: 'Respecto a la del menú. A cero, corres sin música', valor: g('musicaCarrera') ?? 0.6, formato: (v) => (v > 0.001 ? pct(v) : 'Sin música'), alCambiar: pon('musicaCarrera') }),
     ] },
     { id: 'mandos', t: 'Mandos', ico: 'mando', filas: () => [
-      deslizador({ etiqueta: 'Sensibilidad de la dirección', min: 0.5, max: 1.5, paso: 0.05, valor: g('sensibilidad'), formato: (v) => '×' + coma(v, 2), alCambiar: pon('sensibilidad') }),
+      deslizador({ etiqueta: 'Sensibilidad de la dirección', nota: 'Más alta, el volante gira antes: con el dedo, hace falta deslizar menos', min: 0.5, max: 1.5, paso: 0.05, valor: g('sensibilidad'), formato: (v) => '×' + coma(v, 2), alCambiar: pon('sensibilidad') }),
       interruptor({ etiqueta: 'Vibración del mando', valor: g('vibracion'), alCambiar: pon('vibracion') }),
       interruptor({ etiqueta: 'Acelerador automático', nota: 'En táctil: el coche acelera solo y tú frenas', valor: g('autoGas'), alCambiar: pon('autoGas') }),
       interruptor({ etiqueta: 'Girar inclinando el móvil', nota: 'En táctil: usa el móvil como un volante', valor: g('inclinar'), alCambiar: pon('inclinar') }),
@@ -73,7 +73,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
     [
       ['Acelerar', teclas('gas'), bm('RT'), tac('arriba', 'Pedal derecho')],
       ['Frenar y marcha atrás', teclas('brake'), bm('LT'), tac('abajo', 'Pedal izquierdo')],
-      ['Girar', teclas('left', 'right'), bm('Palanca izq.'), tac('volante', 'Flechas')],
+      ['Girar', teclas('left', 'right'), bm('Palanca izq.'), tac('volante', 'Deslizar el dedo')],
       ['Nitro', mapa.nitro ? teclas('nitro') : h('span.teclas', h('kbd', 'Mayús izq.'), h('kbd', 'N')), bm('RB'), tac('rayo', 'Botón')],
       ['Derrape (freno de mano)', teclas('hand'), bm('A'), tac('frenomano', 'Botón')],
       ['Mirar atrás', teclas('back'), bm('B'), tac()],
