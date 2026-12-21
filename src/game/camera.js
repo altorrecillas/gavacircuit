@@ -21,6 +21,7 @@ export const CAM_MODES = [
   { id: 'interior', nombre: 'Interior', cabina: true, hood: [0.35, 1.02], fov: 62 },
 ];
 const NEAR = 0.25, NEAR_DENTRO = 0.07;                 // dentro, el volante queda a dos palmos
+const FASES = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI];   // comienzos que prueba faseLibre, del preferido al último
 
 export class CameraRig {
   constructor(camera, world, settings) {
@@ -128,19 +129,55 @@ export class CameraRig {
     if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }
 
-  // órbita lenta alrededor de un punto (menú, garaje, podio)
-  orbit(center, t, { dist = 6.2, h = 1.5, speed = 0.12, phase = 0, fov = 40, lookH = 0.62 } = {}, dt = 0.016) {
+  // órbita lenta alrededor de un punto (menú, garaje, podio, presentación y llegada de la carrera). choca: que no se
+  // meta en un edificio ni se quede detrás de un muro; se acerca hasta ver el punto, como la de persecución
+  orbit(center, t, { dist = 6.2, h = 1.5, speed = 0.12, phase = 0, fov = 40, lookH = 0.62, choca = false } = {}, dt = 0.016) {
     const cam = this.cam, a = phase + t * speed;
     this.dentro = false; this._near(NEAR);
-    _p.set(center.x + Math.cos(a) * dist, 0, center.z + Math.sin(a) * dist);
+    let d = dist;
+    if (choca && this.world.statics) {
+      const st = this.world.statics, dx = Math.cos(a), dz = Math.sin(a), yLo = center.y + 0.9, yHi = center.y + 3;
+      if (st.blocked(center.x, center.z, center.x + dx * (d + 0.5), center.z + dz * (d + 0.5), yLo, yHi)) {
+        let lo = 1.6, hi = d;
+        for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (st.blocked(center.x, center.z, center.x + dx * (mid + 0.5), center.z + dz * (mid + 0.5), yLo, yHi)) hi = mid; else lo = mid; }
+        d = lo;
+      }
+      // se acerca en el acto y se aleja despacio (sin saltos al dejar atrás la esquina)
+      this._od = this.snap || this._od === undefined || d < this._od ? d : damp(this._od, d, 2.5, dt);
+      d = this._od;
+    }
+    _p.set(center.x + Math.cos(a) * d, 0, center.z + Math.sin(a) * d);
     const ground = this.world.heightAt(_p.x, _p.z);
     _p.y = Math.max(center.y + h, ground + 0.5);
-    if (this.snap) cam.position.copy(_p); else cam.position.lerp(_p, 1 - Math.exp(-5 * dt));
+    // (al acercarse por algo que tapa, va directa: deslizándose hacia el punto nuevo cruzaría la fachada o el muro)
+    if (this.snap || (choca && d < this._odPrev - 0.05)) cam.position.copy(_p); else cam.position.lerp(_p, 1 - Math.exp(-5 * dt));
+    this._odPrev = d;
     this.look.set(center.x, center.y + lookH, center.z);
     cam.up.set(0, 1, 0); cam.lookAt(this.look);
     this.fov = this.snap ? fov : damp(this.fov, fov, 4, dt);
     if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.snap = false;
+  }
+
+  // dónde empezar una vuelta de cámara alrededor de center que barre `barrido` radianes a `dist` metros: de unos
+  // cuantos comienzos, el más cercano al pedido (phase) desde el que nada tapa el punto en todo el barrido (los
+  // edificios y muros de world.statics); si no hay ninguno limpio, el menos tapado. En una calle estrecha, la vuelta
+  // de la presentación se metía en las fachadas: tools/test/vista.mjs
+  faseLibre(center, phase, barrido, dist) {
+    const st = this.world.statics;
+    if (!st) return phase;
+    const yLo = center.y + 0.9, yHi = center.y + 3;
+    let mejor = phase, menos = Infinity;
+    for (const off of FASES) {
+      let n = 0;
+      for (let i = 0; i <= 10; i++) {
+        const a = phase + off + barrido * i / 10;
+        if (st.blocked(center.x, center.z, center.x + Math.cos(a) * (dist + 0.5), center.z + Math.sin(a) * (dist + 0.5), yLo, yHi)) n++;
+      }
+      if (n === 0) return phase + off;
+      if (n < menos) { menos = n; mejor = phase + off; }
+    }
+    return mejor;
   }
 
   // de un plano a otro con suavidad (presentación del circuito): pose = { pos:[x,y,z], look:[x,y,z], fov }

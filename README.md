@@ -100,6 +100,15 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - **Cinco cámaras**: persecución, persecución lejana, capó, parachoques e interior (tecla C). La de persecución va
   60 cm por encima del techo de cada coche y mira un poco por delante de él, para ver la calle por encima del coche
   y no solo el coche (`sobre` y `ahead` en `src/game/camera.js`).
+- **Nada tapa el coche** (2026-12-21). Las hojas que quedan entre la cámara y el coche, a menos de 1,5 m de la línea
+  que los une, y las que están a menos de 2 m de la cámara se aclaran con un tramado: la copa se abre y deja ver el coche,
+  y su sombra sigue (`uFocus` y `uNearFade` de `src/world/trees.js`, del mapa; el juego los pone en
+  `src/game/world.js`). Antes, al irse hacia la acera en una calle con árboles, la pantalla era una pared de hojas. La
+  vuelta de cámara de la presentación, alrededor del coche en la parrilla, empieza ahora por el lado de la calle que
+  esté despejado (`faseLibre`) y se acerca al coche si un edificio o un muro lo tapa (`orbit` con `choca`, también en
+  la llegada). Antes el coche quedaba tapado un 3,5 % de esa vuelta, y en algún puesto de salida hasta un 24 %; ahora,
+  nunca. En carrera normal las copas apenas tapan (un 0,1 % yendo pegado al borde de la calle): la cámara va por
+  debajo de ellas.
 - **Vista interior** (quinta cámara): se conduce desde los ojos del piloto, dentro de un habitáculo modelado para cada
   coche sobre su propia carrocería (el techo, los pilares y los marcos de los cristales salen de la piel del coche, así
   que lo que se ve por las ventanas es exactamente lo que deja ver el coche por fuera). El volante gira con la
@@ -493,6 +502,11 @@ estado del HUD se reutilizan.
   contraria» es pequeño y sale bajo el cronómetro, sin tapar la pista; mientras sale, la diferencia con la mejor vuelta
   se esconde (yendo al revés no sirve).
 - Acelerador automático y giro inclinando el teléfono opcionales (Ajustes › Mandos; inclinando no hay zona del dedo).
+- **El móvil vibra en los golpes** (Android; el iPhone no deja vibrar desde una página): un toque corto, de 15 a 55 ms
+  según lo fuerte del golpe, y no más de uno cada 0,15 s (`rumble` en `src/game/input.js`; Ajustes › Mandos ›
+  Vibración, que también es la del mando). Desde la 0.18.0 los valores de serie de vibración, cambio, acelerador
+  automático e inclinar se habían quedado dentro de un comentario en `src/game/settings.js`: la vibración venía
+  quitada hasta tocarla en Ajustes.
 - **Sin pantallazos negros.** Cambiar el tamaño del lienzo 3D lo borra, y en el móvil pasa a menudo: la resolución
   dinámica sube o baja un escalón, se gira el teléfono o se esconde la barra del navegador. Antes se cambiaba al
   momento (después de dibujar) y la pantalla se quedaba en negro hasta el fotograma siguiente, que tardaba porque
@@ -512,7 +526,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.22.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.23.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -608,8 +622,14 @@ pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajus
 emulados (uno en el gas, otro deslizando) y comprueba el giro con el dedo: sin flechas, la zona bajo los botones, cuánto
 gira a medio recorrido y a fondo, que el coche gira, que al pasarse y volver gira en el acto, que al levantar el dedo
 vuelve al centro con el gas aún pisado, que arrastrar desde un botón no gira, dos dedos en la zona, la pausa y el
-ajuste de inclinar; también que el deslizar no se ve (ni guía ni aviso) y que el velocímetro va arriba junto a las
-vueltas; deja una captura al empezar y otra girando.
+ajuste de inclinar; también que el deslizar no se ve (ni guía ni aviso), que el velocímetro va arriba junto a las
+vueltas y la vibración en los golpes (de serie, más larga cuanto más fuerte, una cada 0,15 s, nada con el ajuste
+quitado); deja una captura al empezar y otra girando.
+`tools/test/vista.mjs [circuito …]` (en `todas.sh`) comprueba que nada tapa el coche: la vuelta de cámara de la
+presentación en cada puesto de salida de cada circuito, antes y ahora (con edificios o muros por medio, y para saber
+con copas por medio o la cámara dentro de una), y la cámara metida en la copa de un árbol junto a la salida mirando al
+coche, con las hojas pintadas de verde: cuánto verde hay sobre el coche con el aclarado y sin él (capturas
+`vista-hojas-con.png` y `vista-hojas-sin.png`), y lo que cuesta dibujarlo.
 `tools/ui_capturas.mjs --tam=844x390,667x375,1024x768t,1920x1080` saca las 61 pantallas de la interfaz con datos de
 muestra a cada tamaño y avisa de textos cortados, solapes y elementos fuera (`--teclado` recorre además todo con
 teclado y mando).

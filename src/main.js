@@ -478,8 +478,11 @@ function frame(now) {
     if (s.state === 'previa' && s.introT > 2.6 && (!s.online || s.go)) s.begin();
     s.frame(dt, ctl);
     focus = s.me.model.group.position;
-    if (s.state === 'previa') rig.orbit(focus, s.introT, { dist: 7.2, h: 1.7, speed: 0.55, phase: s.startPos.h + 2.4, fov: 42 }, dt);
-    else if (s.state === 'fin') rig.orbit(focus, s.finT, { dist: 6.8, h: 1.5, speed: 0.35, phase: veh.heading + 0.6, fov: 44 }, dt);
+    // la presentación da vuelta y media alrededor del coche desde el lado de la calle que esté despejado
+    if (s.state === 'previa') {
+      if (s.faseIntro === undefined) s.faseIntro = rig.faseLibre(focus, s.startPos.h + 2.4, 0.55 * 2.8, 7.2);
+      rig.orbit(focus, s.introT, { dist: 7.2, h: 1.7, speed: 0.55, phase: s.faseIntro, fov: 42, choca: true }, dt);
+    } else if (s.state === 'fin') rig.orbit(focus, s.finT, { dist: 6.8, h: 1.5, speed: 0.35, phase: veh.heading + 0.6, fov: 44, choca: true }, dt);
     else if (!s.paused) {
       // la cabeza del piloto (vista interior): se gira con Q/E o la palanca derecha y vuelve sola
       const k = Math.min(1, dt * 7);

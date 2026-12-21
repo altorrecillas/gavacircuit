@@ -58,7 +58,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
     ] },
     { id: 'mandos', t: 'Mandos', ico: 'mando', filas: () => [
       deslizador({ etiqueta: 'Sensibilidad de la dirección', nota: 'Más alta, el volante gira antes: con el dedo, hace falta deslizar menos', min: 0.5, max: 1.5, paso: 0.05, valor: g('sensibilidad'), formato: (v) => '×' + coma(v, 2), alCambiar: pon('sensibilidad') }),
-      interruptor({ etiqueta: 'Vibración del mando', valor: g('vibracion'), alCambiar: pon('vibracion') }),
+      interruptor({ etiqueta: 'Vibración', nota: 'En los golpes: el mando, o el móvil si es Android', valor: g('vibracion'), alCambiar: pon('vibracion') }),
       interruptor({ etiqueta: 'Acelerador automático', nota: 'En táctil: el coche acelera solo y tú frenas', valor: g('autoGas'), alCambiar: pon('autoGas') }),
       interruptor({ etiqueta: 'Girar inclinando el móvil', nota: 'En táctil: usa el móvil como un volante', valor: g('inclinar'), alCambiar: pon('inclinar') }),
     ] },

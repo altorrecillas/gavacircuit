@@ -36,6 +36,8 @@ const f2 = (v) => (v == null ? '—' : (+v).toFixed(2));
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: 'new', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', `--window-size=${D.w},${D.h}`, ...GL_ARGS] });
 const page = await browser.newPage();
 await page.emulate({ viewport: { width: D.w, height: D.h, deviceScaleFactor: D.dpr, isMobile: true, hasTouch: true, isLandscape: true }, userAgent: D.ua });
+// la vibración del teléfono, apuntada en vez de vibrar (Android: navigator.vibrate)
+await page.evaluateOnNewDocument(() => { window.__vibra = []; navigator.vibrate = (p) => { window.__vibra.push([performance.now(), p]); return true; }; });
 const errs = [];
 page.on('console', (m) => { if (m.type() === 'error' && !/ERR_CONNECTION_REFUSED|api\/|workers\.dev|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 300)); });
 page.on('pageerror', (e) => errs.push('[excepción] ' + String(e.stack || e).slice(0, 600)));
@@ -159,9 +161,31 @@ const incl = await page.evaluate(async () => {
 });
 di(incl[0] === 'none' && incl[1] !== 'none', `con «Girar inclinando el móvil» no hay zona del dedo (${incl.join(' → ')})`);
 
+// 7. vibración en los golpes (game/input.js, rumble): un toque corto, más largo cuanto más fuerte, no más de uno cada
+// 0,15 s, y nada con el ajuste «Vibración» quitado
+const vib = await page.evaluate(async () => {
+  const g = window.__g, inp = g.input, V = window.__vibra, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const enCarrera = V.length, deSerie = g.settings.get('vibracion');
+  await espera(300);
+  V.length = 0;
+  inp.rumble(1, 0.5, 160); inp.rumble(1, 0.5, 160);
+  const fuerte = V.map((v) => v[1]);
+  await espera(300);
+  inp.rumble(0.2, 0.5, 160);
+  const flojo = V.slice(fuerte.length).map((v) => v[1]);
+  await espera(300);
+  g.settings.set('vibracion', false); inp.rumble(1, 0.5, 160); g.settings.set('vibracion', true);
+  return { enCarrera, deSerie, kind: inp.kind, fuerte, flojo, quitada: V.length - fuerte.length - flojo.length };
+});
+di(vib.deSerie === true, `la vibración viene puesta de serie (${vib.deSerie})`);
+di(vib.kind === 'touch' && vib.fuerte.length === 1 && vib.fuerte[0] === 55, `golpe fuerte: una vibración de ${vib.fuerte.join(', ') || '—'} ms (la segunda, enseguida, no)`);
+di(vib.flojo.length === 1 && vib.flojo[0] === 23, `golpe flojo: ${vib.flojo.join(', ') || '—'} ms`);
+di(vib.quitada === 0, 'con «Vibración» quitado, no vibra');
+console.log(`  (vibraciones de verdad durante la prueba, por los golpes: ${vib.enCarrera})`);
+
 di(errs.length === 0, `errores: ${errs.length}`);
 for (const x of errs.slice(0, 8)) console.log('  ' + x);
-console.log(`capturas: tools/test/capturas/deslizar-${disp}-aviso.png y deslizar-${disp}.png`);
+console.log(`capturas: tools/test/capturas/deslizar-${disp}-inicio.png y deslizar-${disp}.png`);
 console.log(fallos ? `${fallos} FALLOS` : 'todo bien');
 await browser.close();
 process.exit(fallos ? 1 : 0);

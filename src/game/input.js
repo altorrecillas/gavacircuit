@@ -35,6 +35,7 @@ export class Input {
     this.edges = { reset: false, camera: false, pause: false };
     this.pad = null; this.padPrev = [];
     this.kind = 'keyboard';            // último mando usado: keyboard | gamepad | touch
+    this._vibra = 0;                   // (hasta cuándo no vuelve a vibrar el teléfono)
     this.enabled = true;
     this.tilt = 0; this.tiltOn = false;
     addEventListener('keydown', (e) => {
@@ -118,10 +119,18 @@ export class Input {
     });
   }
 
+  // vibración en los golpes: la del mando, o en el teléfono (Android; el iPhone no deja vibrar desde una página) un
+  // toque corto, más largo cuanto más fuerte (de 15 a 55 ms) y no más de uno cada 0,15 s, que un zumbido largo cansa
   rumble(strong, weak, ms) {
-    if (!this.pad || !this.settings.get('vibracion')) return;
-    const a = this.pad.vibrationActuator;
-    if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {});
+    if (!this.settings.get('vibracion')) return;
+    const a = this.pad && this.pad.vibrationActuator;
+    if (a && a.playEffect) { a.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {}); return; }
+    if (this.kind !== 'touch' || typeof navigator.vibrate !== 'function') return;
+    const ahora = performance.now();
+    if (ahora < this._vibra) return;
+    const d = Math.round(15 + 40 * clamp(strong, 0, 1));
+    this._vibra = ahora + d + 150;
+    try { navigator.vibrate(d); } catch (_) { /* sin permiso (aún no se ha tocado la página) */ }
   }
 
   // el mando: se lee cada fotograma (también para moverse por los menús: ui/menu.js)

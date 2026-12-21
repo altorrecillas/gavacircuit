@@ -177,6 +177,11 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
       treeUniforms.uTime.value = t;
       treeUniforms.uSunDir.value.copy(atmo.sunDir);
       treeUniforms.uSunCol.value.copy(atmo.sun.color).multiplyScalar(atmo.sun.intensity);
+      // la vista despejada (world/trees.js): las hojas entre la cámara y el coche que se mira, y las pegadas a la
+      // cámara, se aclaran con un tramado. Si no, la vuelta de cámara de la presentación o la de persecución junto a la
+      // acera se metían en una copa y la pantalla era una pared de hojas
+      if (look) treeUniforms.uFocus.value.set(look.x, look.y + 0.8, look.z, 1.5); else treeUniforms.uFocus.value.w = 0;
+      treeUniforms.uNearFade.value = 2.0;
       facadeUniforms.uTime.value = t;
       facadeUniforms.uSunDir.value.copy(atmo.sunDir);
       // las sombras se centran en lo que se mira: el coche, o un punto por delante de la cámara

@@ -60,6 +60,7 @@ prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 prueba ayudas        navegador node tools/test/ayudas.mjs
 prueba luna          navegador node tools/test/luna.mjs
 prueba minimapa      navegador CIRCUITO=cantintorer node tools/test/minimapa.mjs
+prueba vista         navegador node tools/test/vista.mjs
 prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs
 prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
 prueba danos         navegador node tools/test/danos.mjs
