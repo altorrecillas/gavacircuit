@@ -416,8 +416,9 @@ function climaDe() {
   }
   return o;
 }
-// como mucho 60 fotogramas por segundo en pantallas de 90, 120 o 144 Hz: en el móvil no se nota más suavidad y se
-// calienta y gasta batería (core/frameCap.js; ?fps=N lo cambia, ?fps=0 lo quita)
+// en móviles y tabletas, como mucho 60 fotogramas por segundo en pantallas de 90, 120 o 144 Hz: no se nota más
+// suavidad y se calientan y gastan batería; el ordenador va a lo que pida su pantalla (core/frameCap.js; ?fps=N
+// lo pone en cualquier aparato, ?fps=0 lo quita)
 const topeFps = frameCap();
 function frame(now) {
   requestAnimationFrame(frame);

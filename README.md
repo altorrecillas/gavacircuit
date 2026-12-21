@@ -501,7 +501,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.20.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.21.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -638,15 +638,16 @@ el dibujado pasa de 20,1 a 17,1 ms por fotograma, la actualización del mundo de
 0,9) y los fps de 25,9 a 29,8 en baja y de 22,3 a 26,6 en media. `FRENO=` frena el procesador y `PARTES=1` desglosa
 lo que se lleva cada pieza del mundo; `llamadas.mjs` cuenta también las llamadas vacías.
 
-**Como mucho 60 fps** (2026-12-21). En cualquier pantalla: los móviles de 90, 120 o 144 Hz se calentarían y gastarían
-batería sin que se note más suavidad. `src/main.js` pasa cada llamada de `requestAnimationFrame` por el tope del mapa
+**Como mucho 60 fps en móviles y tabletas** (2026-12-21). Los móviles de 90, 120 o 144 Hz se calentarían y gastarían
+batería sin que se note más suavidad; el ordenador dibuja a lo que pida su pantalla. `src/main.js` pasa cada llamada de `requestAnimationFrame` por el tope del mapa
 (`src/core/frameCap.js`, que viene de Gavá City): suma el tiempo entre llamadas y dibuja cuando se junta un
 fotograma entero. Así 120 Hz dibuja uno de cada dos refrescos, 90 Hz dos de cada tres, 144 Hz alterna dos y tres, y
-60 Hz no se salta ninguno. `?fps=30` lo baja y `?fps=0` lo quita. `tools/test/tope_fps.mjs` (en `todas.sh`) lo
-comprueba en una contrarreloj con una pantalla de mentira (un `requestAnimationFrame` cambiado que salta a la
-frecuencia que se le diga). Esta máquina da 117,5 fps a 120 Hz sin tope; con el tope dibuja 59,8 a 60 Hz, 60,2 a
-90 Hz, 60,0 a 120 Hz y 60,2 a 144 Hz, y 30,2 con `?fps=30`. `rendimiento.mjs` cuenta ahora los fotogramas dibujados,
-no las llamadas.
+60 Hz no se salta ninguno. Qué es un móvil lo dice `isMobileDevice()` de `src/core/quality.js` al cargar, también
+con la calidad elegida a mano en Ajustes. Antes eso solo lo miraba `detectTier`, que con una calidad elegida no se
+llama, y ese móvil se quedaba sin los ahorros de memoria. `?fps=N` lo pone en cualquier aparato y `?fps=0` lo quita.
+`tools/test/tope_fps.mjs` (en `todas.sh`) lo comprueba en una contrarreloj con una pantalla de mentira (un
+`requestAnimationFrame` cambiado que salta a la frecuencia que se le diga) y, para el móvil, el agente de usuario de
+un Android. `rendimiento.mjs` cuenta ahora los fotogramas dibujados, no las llamadas.
 
 `CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
 (circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).
