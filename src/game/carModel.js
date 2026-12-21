@@ -878,24 +878,41 @@ export class CarModel {
       this.wing = piv; this.wingAxis = ex.wing_axis ? v3(ex.wing_axis).normalize() : new THREE.Vector3(0, 0, 1);
       this.wingMax = (ex.wing_max ?? 26) * Math.PI / 180;
     }
-    // ruedas: pivote (posición y dirección) -> giro -> malla (las derechas, vueltas del revés); la pinza va en el pivote
+    // ruedas: pivote (posición y dirección) -> giro -> lado (las derechas, vueltas del revés) -> piezas; la pinza va en el
+    // pivote. Las cuatro ruedas se dibujan juntas: cada pieza (neumático, llanta, disco, tornillos…) es una malla con
+    // cuatro instancias, en vez de una malla por rueda y pieza: de 28 llamadas de dibujo por coche a 7, y en la sombra
+    // de 8 a 2 (tools/test/llamadas.mjs). Los pivotes siguen en la escena (clima.js y repeticion.js miran dónde está
+    // cada rueda) y _ruedas() pone las instancias donde están ellos.
+    const juego = (o, shadow) => {
+      const c = inst(o, shadow), partes = [];
+      c.updateMatrixWorld(true);
+      c.traverse((q) => {
+        if (!q.isMesh) return;
+        const m = new THREE.InstancedMesh(q.geometry, q.material, 4);
+        m.name = q.name; m.castShadow = q.castShadow; m.receiveShadow = q.receiveShadow; m.renderOrder = q.renderOrder;
+        m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.group.add(m);
+        // (lo menudo: tornillos y tapacubos, que de lejos no se ven)
+        partes.push({ m, rel: q.matrixWorld.clone(), menudo: !Array.isArray(q.material) && MENUDO_RUEDA.has(q.material.name) });
+      });
+      return partes;
+    };
+    this.ruedas = [juego(src.wheel[0], SOMBRA_RUEDA), src.wheel[1] && src.wheel[1] !== src.wheel[0] ? juego(src.wheel[1], false) : null];
+    if (this.ruedas[1]) for (const p of this.ruedas[1]) p.m.visible = false;
+    this.pinzas = src.caliper[0] ? juego(src.caliper[0], false) : null;
     this.wheels = [];
     const pos = [[spec.wb / 2, -spec.trackF / 2], [spec.wb / 2, spec.trackF / 2], [-spec.wb / 2, -spec.trackR / 2], [-spec.wb / 2, spec.trackR / 2]];
     for (let i = 0; i < 4; i++) {
-      const pivot = new THREE.Group(), spin = new THREE.Group();
-      const lods = [inst(src.wheel[0], SOMBRA_RUEDA), src.wheel[1] && src.wheel[1] !== src.wheel[0] ? inst(src.wheel[1], false) : null];
-      // lo menudo de la rueda (solo si la rueda tiene además neumático y llanta: la de cajas no lleva nada de esto)
-      const menudo = [];
-      lods[0].traverse((q) => { if (q.isMesh && MENUDO_RUEDA.has(q.material.name)) menudo.push(q); });
-      for (const l of lods) if (l) { if (i & 1) l.rotation.y = Math.PI; spin.add(l); }
-      if (lods[1]) lods[1].visible = false;
-      pivot.add(spin);
+      const pivot = new THREE.Group(), spin = new THREE.Group(), lado = new THREE.Object3D();
+      if (i & 1) lado.rotation.y = Math.PI;
+      spin.add(lado); pivot.add(spin);
       let cal = null;
-      if (src.caliper[0]) { cal = inst(src.caliper[0], false); if (i & 1) cal.rotation.x = Math.PI; pivot.add(cal); }
+      if (this.pinzas) { cal = new THREE.Object3D(); if (i & 1) cal.rotation.x = Math.PI; pivot.add(cal); }
       this.group.add(pivot);
       pivot.position.set(pos[i][0], spec.wheelR, pos[i][1]);
-      this.wheels.push({ pivot, spin, lods, cal, menudo, right: !!(i & 1) });
+      this.wheels.push({ pivot, spin, lado, cal, right: !!(i & 1) });
     }
+    this._ruedas();
     // dónde están las cosas, en el sistema del coche (para las llamas del nitro y las estelas de los pilotos)
     const L = spec.hl;
     const list = (a) => (Array.isArray(a) && a.length && !Array.isArray(a[0]) ? [a] : a || []);
@@ -1020,12 +1037,28 @@ export class CarModel {
     if (l === this.lod && fino === this.fino && ala === this.ala) return;
     this.lod = l; this.fino = fino; this.ala = ala;
     if (this.bodyLod[1]) { this.bodyLod[0].visible = l === 0; this.bodyLod[1].visible = l === 1; }
-    for (const w of this.wheels) {
-      if (w.lods[1]) { w.lods[0].visible = l === 0; w.lods[1].visible = l === 1; }
-      if (w.cal) w.cal.visible = l === 0 && fino;
-      for (const q of w.menudo) q.visible = fino;
-    }
+    const R = this.ruedas;
+    for (const p of R[0]) p.m.visible = (l === 0 || !R[1]) && (!p.menudo || fino);
+    if (R[1]) for (const p of R[1]) p.m.visible = l === 1;
+    if (this.pinzas) for (const p of this.pinzas) p.m.visible = l === 0 && fino;
     if (this.wing && this.bodyLod[1]) this.wing.visible = ala && !this.wingFuera;
+    this._ruedas();
+  }
+  // las instancias de las ruedas (y las pinzas) donde están sus pivotes, en el sistema del coche
+  _ruedas() {
+    const R = this.ruedas, vis = R[1] && this.lod === 1 ? R[1] : R[0], pz = this.pinzas && this.pinzas.length && this.pinzas[0].m.visible ? this.pinzas : null;
+    for (let i = 0; i < 4; i++) {
+      const w = this.wheels[i];
+      w.pivot.updateMatrix(); w.spin.updateMatrix(); w.lado.updateMatrix();
+      _mw.multiplyMatrices(w.pivot.matrix, w.spin.matrix).multiply(w.lado.matrix);
+      for (const p of vis) p.m.setMatrixAt(i, _mp.multiplyMatrices(_mw, p.rel));
+      if (pz) {
+        w.cal.updateMatrix(); _mw.multiplyMatrices(w.pivot.matrix, w.cal.matrix);
+        for (const p of pz) p.m.setMatrixAt(i, _mp.multiplyMatrices(_mw, p.rel));
+      }
+    }
+    for (const p of vis) p.m.instanceMatrix.needsUpdate = true;
+    if (pz) for (const p of pz) p.m.instanceMatrix.needsUpdate = true;
   }
   // el nivel que toca a esta distancia de la cámara (al cuadrado), según la calidad
   lodA(d2) {
@@ -1056,6 +1089,7 @@ export class CarModel {
     this.lights(braking, v.reverse);
     this._wing(braking && v.brake > 0.35 && v.speed > 22 ? 1 : 0, dt);
     if (camPos) this.lodA(camPos.distanceToSquared(g.position));
+    this._ruedas();
   }
 
   // desde una muestra (fantasma, rival en línea): posición del origen del modelo ya en el suelo
@@ -1073,6 +1107,7 @@ export class CarModel {
     }
     this.lights(!!p.brake, !!p.reverse);
     this._wing(p.brake && (p.speed || 0) > 22 ? 1 : 0, dt || 1 / 60);
+    this._ruedas();
   }
 
   lights(brake, reverse) {
@@ -1083,7 +1118,8 @@ export class CarModel {
 
   dispose() {
     this.group.removeFromParent();
+    for (const ps of [...this.ruedas, this.pinzas]) if (ps) for (const p of ps) p.m.dispose();   // (sus búferes de instancias)
     for (const m of this.ghost ? this.mats.all : this.mats.own) { if (this.env) this.env.drop(m); m.dispose(); }
   }
 }
-const _e = new THREE.Euler();
+const _e = new THREE.Euler(), _mw = new THREE.Matrix4(), _mp = new THREE.Matrix4();

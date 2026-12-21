@@ -28,47 +28,19 @@ import { openCrossings } from '../world/crossings.js';
 import { findDecks, Decks } from '../world/bridges.js';
 import { despejar } from './despeje.js';
 import { Weather } from '../world/weather.js';
+import { textureLoaders } from '../core/bigTexture.js';
 
-const texLoader = new THREE.TextureLoader();
 
 export async function createWorld({ renderer, scene, camera, params, onProgress = () => {}, sun = [9, 262], despeje = null }) {
-  const ajusta = (t, srgb) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; };
-  const loadTex = (url, srgb = true) => new Promise((res, rej) => texLoader.load(url, (t) => res(ajusta(t, srgb)), undefined, rej));
-  // Las dos imágenes grandes del suelo (3500×4000) se descomprimen fuera del hilo principal (createImageBitmap). Con
-  // TextureLoader la descompresión iba dentro de la subida a la gráfica y congelaba la pantalla de carga (2 s con el
-  // procesador de un móvil, la mayor parte de la espera). En cuanto están en la gráfica se suelta la copia
-  // descomprimida (112 MB que si no se quedarían en la memoria del teléfono) y queda en su lugar un píxel del color
-  // medio; si se pierde el contexto WebGL, al recuperarlo se vuelve a pedir la imagen (de la caché) y mientras llega el
-  // suelo va de ese color. Sin createImageBitmap, como antes.
-  const decodifica = async (url, srgb) => {
-    const blob = await (await fetch(url)).blob();
-    try { return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: srgb ? 'default' : 'none' }); }
-    catch (_) { return createImageBitmap(blob); }        // (navegador que no admite esas opciones)
-  };
-  const loadBig = async (url, srgb = true, medio = [0, 0, 0, 255]) => {
-    if (typeof createImageBitmap !== 'function' || typeof ImageData !== 'function') return loadTex(url, srgb);
-    let bmp;
-    try { bmp = await decodifica(url, srgb); } catch (e) { return loadTex(url, srgb); }
-    const t = ajusta(new THREE.Texture(bmp), srgb), pixel = new ImageData(new Uint8ClampedArray(medio), 1, 1);
-    const suelta = () => { const b = t.image; if (b && b.close) { t.image = pixel; b.close(); } };
-    t.onUpdate = suelta;
-    renderer.domElement.addEventListener('webglcontextrestored', () => {
-      if (t.image !== pixel) return;                       // aún no se había subido: three la sube con lo que tiene
-      // Al llegar la imagen, dispose: mientras tanto el píxel habrá ocupado en la gráfica un hueco de 1×1 y la imagen
-      // entera necesita uno a su medida. Antes se quita el oyente de 'dispose' que dejó la parte de three del contexto
-      // muerto (el mismo problema que render/contextLoss.js con las geometrías): borraría un objeto que ya no existe
-      // («delete: object does not belong to this context»). En este momento, recién recuperado, es el único que hay.
-      if (t._listeners && t._listeners.dispose) t._listeners.dispose.length = 0;
-      decodifica(url, srgb).then((b) => { t.dispose(); t.image = b; t.needsUpdate = true; }).catch(() => {});
-    });
-    return t;
-  };
+  // las imágenes grandes del suelo se descomprimen fuera del hilo principal y se suelta su copia en cuanto están en la
+  // gráfica; en el móvil la foto del suelo va a media resolución (world/../core/bigTexture.js, del mapa de Gavá City)
+  const { loadTex, loadBig } = textureLoaders(renderer);
 
   onProgress(0.02, 'Modelo del terreno · IGN y LiDAR del ICGC', 'Relieve');
   const tmeta = await (await fetch('assets/map/terrain.json')).json();
   const [nearBuf, farBuf] = await Promise.all([fetchGz('assets/map/height_near.bin.gz'), fetchGz('assets/map/height_far.bin.gz')]);
   onProgress(0.1, 'Imagen aérea · ICGC', 'Ortofoto');
-  const [groundTex, farTex, splatTex] = await Promise.all([loadBig('assets/map/ground.webp', true, [92, 90, 80, 255]), loadTex('assets/map/far.webp'), loadBig('assets/map/splat.webp', false)]);
+  const [groundTex, farTex, splatTex] = await Promise.all([loadBig('assets/map/ground.webp', true, [92, 90, 80, 255], true), loadTex('assets/map/far.webp'), loadBig('assets/map/splat.webp', false, [0, 0, 0, 255], 'gpu')]);
   onProgress(0.18, 'Plantas y alturas · Catastro', 'Edificios');
   const [bpack, vpack, spack] = await Promise.all([loadPack('assets/map/buildings.bin.gz'), loadPack('assets/map/vectors.bin.gz'), loadPack('assets/map/sidewalks.bin.gz')]);
   onProgress(0.26, 'Árboles, coches aparcados y mobiliario', 'Calles');

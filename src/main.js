@@ -6,6 +6,7 @@
 //   &hora=manana|mediodia|tarde|atardecer|noche  &clima=despejado|lluvia|azar   el tiempo de esa carrera (game/clima.js)
 import * as THREE from 'three';
 import { Q, setTier, detectTier, ResolutionGovernor, pixelRatioCap } from './core/quality.js';
+import { frameCap } from './core/frameCap.js';
 import { createWorld } from './game/world.js';
 import { Ground } from './world/ground.js';
 import { CARS, carById } from './game/cars.js';
@@ -415,8 +416,12 @@ function climaDe() {
   }
   return o;
 }
+// como mucho 60 fotogramas por segundo en pantallas de 90, 120 o 144 Hz: en el móvil no se nota más suavidad y se
+// calienta y gasta batería (core/frameCap.js; ?fps=N lo cambia, ?fps=0 lo quita)
+const topeFps = frameCap();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!topeFps(now)) return;
   const raw = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, raw); last = now; t += dt;
   fps += (1 / Math.max(raw, 1e-3) - fps) * 0.05;
   // el tamaño del lienzo solo cambia aquí, antes de dibujar: ventana o giro del móvil, y resolución dinámica

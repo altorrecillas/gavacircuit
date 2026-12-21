@@ -52,6 +52,7 @@ prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
 prueba flujo         navegador node tools/test/flujo.mjs
 prueba movil         navegador PANTALLAS=1 node tools/test/movil.mjs movil
 prueba negro         navegador node tools/test/negro.mjs medium
+prueba tope_fps      navegador node tools/test/tope_fps.mjs low
 prueba pwa           navegador node tools/test/pwa.mjs
 prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte
