@@ -2,7 +2,7 @@
 // clasificación entre pruebas, el podio final y lo que añade a la pantalla de resultados. Datos: game/campeonato.js.
 import { h, cambiar, poner, miles, hex, svg, km } from './dom.js';
 import { icono, silueta } from './iconos.js';
-import { boton, cabecera, selector, muestra } from './piezas.js';
+import { boton, cabecera, selector, selectorDificultad, muestra } from './piezas.js';
 import { miniTrazado } from './menus.js';
 import { ico } from './perfil.js';
 import { campeonato, COPAS, DIFICULTADES, HORAS, CLIMAS, PUNTOS, PUNTOS_VUELTA, TROFEOS, copaDe, modoDe, trofeoDe } from '../game/campeonato.js';
@@ -162,8 +162,7 @@ export function pCopaSalida(ui, { copa } = {}) {
     ui.pila.pop();
     ui.ir('copa', { copa: c.id });
   };
-  const selDif = selector({ etiqueta: 'Dificultad', nota: DIFICULTADES[dif].nota, opciones: DIFICULTADES.map((x) => ({ v: x.v, t: x.t })), valor: dif,
-    alCambiar: (v) => { dif = v; const n = selDif.querySelector('.fila-e small'); if (n) n.textContent = DIFICULTADES[dif].nota; } });
+  const selDif = selectorDificultad({ valor: dif, alCambiar: (v) => { dif = v; } });
   const cajaCoche = h('div.cs-coches'), cajaColor = h('div.muestras');
   function pinta(foco) {
     const k = coches[ci], color = colorDe(k), extra = perfil.pinturasExtra();

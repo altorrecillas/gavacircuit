@@ -2,7 +2,7 @@
 import { h, cambiar, tiempo, km, coma, miles, hex } from './dom.js';
 import { icono, logo, silueta } from './iconos.js';
 import { trazadoSVG } from './trazado.js';
-import { boton, cabecera, dificultad, dato, barra, muestra, selector, interruptor } from './piezas.js';
+import { boton, cabecera, dificultad, selectorDificultad, dato, barra, muestra, selector, interruptor } from './piezas.js';
 import { ico, insignia, barraNivel } from './perfil.js';
 import { perfil } from '../game/perfil.js';
 import { mejoresTiempos } from './tablas.js';
@@ -291,8 +291,7 @@ export function pSalida(ui, { modo = 'contrarreloj', circuito, coche } = {}) {
   if (carrera) {
     filas.push(selector({ etiqueta: 'Rivales', nota: 'Coches en la parrilla además del tuyo', opciones: Array.from({ length: 7 }, (_, i) => ({ v: i + 1, t: String(i + 1) })), valor: rivales,
       alCambiar: (v) => { rivales = v; ui.ajuste('rivales', v); ui._son('mover'); } }));
-    filas.push(selector({ etiqueta: 'Dificultad', nota: 'Lo rápido que ruedan los rivales', opciones: [{ v: 0, t: 'Fácil' }, { v: 1, t: 'Normal' }, { v: 2, t: 'Difícil' }], valor: dif,
-      alCambiar: (v) => { dif = v; ui.ajuste('dificultad', v); ui._son('mover'); } }));
+    filas.push(selectorDificultad({ valor: dif, alCambiar: (v) => { dif = v; ui.ajuste('dificultad', v); ui._son('mover'); } }));
   } else {
     filas.push(interruptor({ etiqueta: 'Tu fantasma', nota: 'Tu mejor vuelta, corriendo a tu lado', valor: st && st.get('fantasmaPropio'), alCambiar: (v) => { ui.ajuste('fantasmaPropio', v); ui._son('mover'); } }));
     filas.push(interruptor({ etiqueta: 'Fantasma del récord mundial', nota: 'La vuelta más rápida del mundo, si hay conexión', valor: st && st.get('fantasmaMundial'), alCambiar: (v) => { ui.ajuste('fantasmaMundial', v); ui._son('mover'); } }));

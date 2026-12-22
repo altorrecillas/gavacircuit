@@ -113,7 +113,9 @@ const MUESTRAS = matchMedia('(pointer: coarse)').matches && devicePixelRatio >= 
 const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
 const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? MUESTRAS : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
 world.post = post;
-const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin });
+// (memoria: la resolución a la que llegó en la última carrera; la siguiente, aunque sea otro día, empieza ahí)
+// (holdForScene: asentada, no vuelve a probar en toda la carrera salvo que vaya un 30 % más lenta; tools/test/resolucion.mjs)
+const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin, memoria: 'gavacircuit.resolucion', holdForScene: true });
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
 const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas, piloto: params.has('auto') };
@@ -312,6 +314,7 @@ async function play(o) {
   if (session !== s) return;
   try { if (audio && audio.prepara) audio.prepara(s.entries.map((e) => ({ yo: e === s.me, coche: e.coche }))); } catch (e) { console.warn('sonido', e); }   // (los motores)
   if (session !== s) return;
+  if (governor) governor.restart();            // (la resolución recordada, aún con la pantalla de carga delante)
   await world.compila(5000, { partes: false });
   if (session !== s) return;
   if (ui.hud.prepara) await ui.hud.prepara(datosHud, p);
@@ -319,7 +322,7 @@ async function play(o) {
   ui.loading(1, info.nombre, fase);
   rig.snap = true;
   state = 'juego';
-  if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel
+  if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel (o va a la recordada)
   audio.musica('carrera');
   ui.show('hud', datosHud);
   if (params.has('directo')) s.introT = 2;
@@ -446,9 +449,10 @@ function frame(now) {
     if (governor) governor.setCap(pixelRatioCap());
   }
   // (fuera de la carrera la imagen quieta importa más que la nitidez: sin subir de resolución, y bajando solo por
-  // debajo de unos 25 fps; cada cambio es un tirón)
+  // debajo de unos 25 fps; cada cambio es un tirón. Con la pantalla de carga, nada: lo que tarda un fotograma ahí
+  // es la carga, no el dibujo, y una prueba empezada ahí se juzgaba ya en la carrera, con otro cambio a la vista)
   if (governor) governor.relaxed = state !== 'juego';
-  if (governor && !document.hidden && !world.ctxLost) governor.update(raw * 1000, now);
+  if (governor && !document.hidden && !world.ctxLost && state !== 'cargando') governor.update(raw * 1000, now);
   const pad = input.pollPad();
   ui.navegar(pad.pressed);
   if (wait) wait();

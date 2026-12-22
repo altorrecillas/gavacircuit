@@ -8,6 +8,7 @@ import { Flechas } from './flechas.js';
 import { bridgeMeshes } from '../world/bridgeMeshes.js';
 import { Race } from './race.js';
 import { Driver } from './driver.js';
+import { nivelDe, vueltaRival, mandos, qDe, goma } from './dificultad.js';
 import { Vehicle, STEP, collideVehicles } from './vehicle.js';
 import { CarModel } from './carModel.js';
 import { Cabina } from './cabina.js';
@@ -69,17 +70,19 @@ export class Session {
     const race = this.race = new Race(track, { mode: this.mode, laps: o.vueltas });
     const nRiv = this.mode === 'carrera' && !this.online ? clamp(o.rivales ?? 5, 0, track.grid.length - 1) : 0;
     this.entries = [];
-    // rivales: delante en la parrilla, del más rápido al más lento; el jugador sale detrás
-    const dif = o.dificultad ?? 1, base = [0.8, 0.9, 0.99][dif] ?? 0.9, names = NAMES.slice().sort(() => Math.random() - 0.5);
-    // (o.parrilla, en el campeonato: game/campeonato.js) rivales fijos { nombre, coche, color, nivel, ritmo }, por orden de salida
+    // rivales: delante en la parrilla, del más rápido al más lento; el jugador sale detrás. El nivel de dificultad
+    // (game/dificultad.js) dice lo que tarda la vuelta de cada uno frente a la referencia de las medallas, y de ahí
+    // salen su trazada (plan), su potencia (gas), si usa el nitro y su habilidad; en carrera, la goma
+    const nv = this.nivel = nivelDe(o.dificultad ?? 1), names = NAMES.slice().sort(() => Math.random() - 0.5);
+    // (o.parrilla, en el campeonato: game/campeonato.js) rivales fijos { nombre, coche, color, nivel, vuelta }, por orden de salida
     const par = Array.isArray(o.parrilla) ? o.parrilla : null;
     for (let i = 0; i < nRiv; i++) {
       const pr = par && par[i], sp = (pr && carById(pr.coche)) || spec, veh = new Vehicle(sp, ground, st);
-      const skill = pr && pr.nivel != null ? pr.nivel : base + 0.06 * (1 - i / Math.max(1, nRiv - 1)) - 0.02;
+      const m = mandos(qDe(pr && pr.vuelta > 0 ? pr.vuelta : vueltaRival(nv, i, nRiv)));
+      // (en una copa, cada rival tiene su carácter: nivel por encima de 0,9, más fino; por debajo, más ondulado)
+      const skill = clamp(m.habilidad + (pr && pr.nivel != null ? pr.nivel - 0.9 : 0), 0.6, 1.02);
       const cols = sp.colores.filter((c) => c !== o.color), color = pr && pr.color != null ? pr.color : cols[i % cols.length];
-      const e = race.add(veh, { name: pr ? pr.nombre : names[i], driver: mkDriver(sp, skill, 11 + i * 7), color, coche: sp.id, slot: i });
-      // ritmo < 1: el plan de velocidades del piloto automático, más lento (lo que separa una copa fácil de una difícil)
-      if (pr && pr.ritmo > 0 && pr.ritmo < 1) { const v = e.driver.v; for (let k = 0; k < v.length; k++) v[k] *= pr.ritmo; }
+      const e = race.add(veh, { name: pr ? pr.nombre : names[i], driver: mkDriver(sp, skill, 11 + i * 7).ajusta(m), color, coche: sp.id, slot: i });
       e.model = new CarModel(sp, color, { world }); scene.add(e.model.group);
       this.entries.push(e);
     }
@@ -247,13 +250,15 @@ export class Session {
   // ---- un paso de física para todos
   _substep(ctl) {
     const race = this.race, go = race.go, E = this.entries, vehs = this.vehs;
+    // la goma (game/dificultad.js): mientras el jugador corre, cada rival afloja o aprieta según lo lejos que vaya de él
+    const me = this.me, nv = go && !this.online && me && !me.finished ? this.nivel : null;
     for (const e of E) {
       if (e.remote) continue;
       let c;
       if (!go) c = e.player ? Object.assign(HOLD_PLAYER, { throttle: ctl.throttle || 0 }) : HOLD;
       else if (e.player && !e.finished) c = ctl;
       else if (e.player) c = this.auto.control(e.veh, STEP, E);
-      else c = e.driver.control(e.veh, STEP, E);
+      else { e.driver.goma = nv && !e.finished ? goma(nv, e.dist - me.dist) : 0; c = e.driver.control(e.veh, STEP, E); }
       e.veh.step(c, STEP);
     }
     for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
@@ -277,7 +282,7 @@ export class Session {
         e.veh.draft += (k - e.veh.draft) * 0.2;
       }
     }
-    const me = this.me, st = this.st;
+    const st = this.st;
     sampleOf(this.veh, st);
     for (const ev of race.events) this._event(ev);
     race.events.length = 0;
@@ -595,6 +600,7 @@ export class Session {
       mejor: me.best, vueltas: me.laps.slice(), sectores: me.bestSectors ? me.bestSectors.slice() : [],
       record: { anterior: this.recordAtStart, nuevo: !!this.newRecord && tt },
       puesto, de: tabla.length, tabla, repeticion: !!this.grab && this.grab.muestras > HZ * 4, online: this.onlineState || this._puestoActual(),
+      dificultad: !this.online && this.entries.some((e) => e.driver) ? this.nivel.t : null,          // (con rivales en pista)
       rival: this.rival && !this.rival.batido ? { nombre: this.rival.nombre, ms: this.rival.ms, puesto: this.rival.puesto } : null, batidos: this.batidos.slice(),
     };
     llamar(this.extras, 'resultados', r);

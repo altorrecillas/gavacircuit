@@ -1,6 +1,7 @@
 // Piezas comunes de los menús: cabecera, botones, filas de ajuste, barras y datos.
 import { h, clamp, hex, luz } from './dom.js';
 import { icono, logo } from './iconos.js';
+import { NIVELES, nivelDe } from '../game/dificultad.js';
 
 // botón enfocable
 export function boton(texto, { ico, clase = '', alPulsar, son, sub, titulo } = {}) {
@@ -42,6 +43,13 @@ export function muestra(color, elegido, alPulsar) {
 // Todas devuelven un nodo enfocable con _izq/_der (flechas del teclado o del mando) y .pon(valor).
 
 // elegir entre opciones: ◀ valor ▶
+// la dificultad de los rivales (game/dificultad.js): los cuatro niveles, con la nota del que esté elegido
+export function selectorDificultad({ valor, alCambiar }) {
+  const sel = selector({ etiqueta: 'Dificultad', nota: nivelDe(valor).nota, opciones: NIVELES.map((x) => ({ v: x.v, t: x.t })), valor: nivelDe(valor).v,
+    alCambiar: (v) => { const n = sel.querySelector('.fila-e small'); if (n) n.textContent = nivelDe(v).nota; alCambiar && alCambiar(v); } });
+  return sel;
+}
+
 export function selector({ etiqueta, nota, opciones, valor, alCambiar, ciclo = false, fijo = false }) {
   let i = Math.max(0, opciones.findIndex((o) => o.v === valor));
   const txt = h('b.sel-v');

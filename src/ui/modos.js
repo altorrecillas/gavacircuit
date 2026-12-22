@@ -6,7 +6,7 @@
 //   resultadoModo(ui, d, copa)     { titular, tabla, panel, sinVueltas, sinSectores } o null (ui/carrera.js)
 import { h, cambiar, tiempo, delta, km, coma, miles, hex, clamp } from './dom.js';
 import { icono, silueta } from './iconos.js';
-import { boton, cabecera, dificultad, selector, interruptor } from './piezas.js';
+import { boton, cabecera, dificultad, selectorDificultad, selector, interruptor } from './piezas.js';
 import { pCircuito, pCoche, miniTrazado } from './menus.js';
 import { ico, medallaSVG } from './perfil.js';
 import { MEDALLAS } from '../game/perfil.js';
@@ -162,8 +162,7 @@ export function pModoSalida(ui, { modo = 'derrape', circuito, coche } = {}) {
     const min = modo === 'eliminacion' ? 3 : 1;
     filas.push(selector({ etiqueta: 'Rivales', nota: modo === 'eliminacion' ? 'Cuantos más, más vueltas y más eliminaciones' : 'Coches en la parrilla además del tuyo', opciones: Array.from({ length: 8 - min }, (_, i) => ({ v: i + min, t: String(i + min) })), valor: rivales,
       alCambiar: (v) => { rivales = v; ui.ajuste('rivales', v); ui._son('mover'); pintaV(); } }));
-    filas.push(selector({ etiqueta: 'Dificultad', nota: 'Lo rápido que ruedan los rivales', opciones: [{ v: 0, t: 'Fácil' }, { v: 1, t: 'Normal' }, { v: 2, t: 'Difícil' }], valor: dif,
-      alCambiar: (v) => { dif = v; ui.ajuste('dificultad', v); ui._son('mover'); } }));
+    filas.push(selectorDificultad({ valor: dif, alCambiar: (v) => { dif = v; ui.ajuste('dificultad', v); ui._son('mover'); } }));
   }
   filas.push(selector({ etiqueta: 'Hora del día', opciones: ui.horas, valor: st ? st.get('hora') : ui.horas[0].v, ciclo: true, alCambiar: (v) => { ui.ajuste('hora', v); ui._son('mover'); } }));
   filas.push(selector({ etiqueta: 'Clima', nota: 'Con lluvia los neumáticos agarran menos', opciones: ui.climas, valor: (st && st.get('clima')) || 'despejado', ciclo: true, alCambiar: (v) => { ui.ajuste('clima', v); ui._son('mover'); } }));

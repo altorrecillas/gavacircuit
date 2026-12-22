@@ -177,6 +177,11 @@
 .re-pil-m small, .re-pil-l small { font: 700 condensed .7rem/1 var(--f-tit); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
 .re-pil-m .medalla { width: 1.6rem; height: 1.8rem; animation: med-ver .6s var(--inercia) 1.2s backwards; }
 .re-pil-l { flex-direction: row; gap: .35rem; } .re-pil-l .ico { color: var(--ambar); } .re-pil-l b { font: italic 700 condensed 1.3rem/1 var(--f-tit); }
+/* la próxima medalla: lo que le falta a la mejor vuelta (ui/perfil.js, bloquePiloto) */
+.re-pil-s { display: flex; align-items: center; gap: .45rem; padding-left: .9rem; border-left: 1px solid var(--linea); white-space: nowrap; animation: an-entra .5s var(--inercia) 1.3s backwards; }
+.re-pil-s .medalla { width: 1.3rem; height: 1.5rem; opacity: .9; }
+.re-pil-s small { display: block; font: 700 condensed .7rem/1 var(--f-tit); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); margin-bottom: .2rem; }
+.re-pil-s b { font: italic 700 condensed 1.25rem/1 var(--f-tit); color: var(--ambar); }
 .re-copa { display: flex; align-items: center; gap: 1.1rem; margin-top: 1rem; padding: .55rem 1.3rem .55rem .9rem; background: rgba(242, 179, 61, .12); box-shadow: inset 4px 0 0 var(--ambar); align-self: flex-start; }
 .re-copa-p { display: flex; align-items: baseline; gap: .35rem; font: italic 700 condensed 2.6rem/1 var(--f-tit); color: var(--ambar); font-variant-numeric: tabular-nums; }
 .re-copa-p small { font: 700 condensed .8rem/1 var(--f-tit); letter-spacing: .2em; text-transform: uppercase; color: var(--ambar); }
@@ -379,7 +384,7 @@
   .pil-premios { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .cartel { min-width: 19rem; padding: .45rem 1rem .45rem .45rem; } .cartel-i { width: 2.7rem; height: 2.7rem; } .cartel b { font-size: 1.15rem; }
   .re-pil { padding: .35rem .9rem .35rem .5rem; gap: .7rem; } .re-pil .niv { --s: 2.4rem; } .re-pil-t span { display: none; } .re-pil .xp-barra { width: 11rem; }
-  .re-pil-l small, .re-pil-m small { display: none; }
+  .re-pil-l small, .re-pil-m small, .re-pil-s small { display: none; } .re-pil-s { padding-left: .7rem; gap: .35rem; }
   .en-copa .re-sec { display: none; }
   .re-copa { margin-top: .4rem; padding: .35rem 1rem .35rem .7rem; gap: .8rem; } .re-copa-p { font-size: 2rem; } .re-copa > div span { font-size: 1.02rem; }
   .re-copa > div small { font-size: .8rem; margin-bottom: .2rem; }
@@ -417,12 +422,12 @@
 }
 /* teléfonos pequeños (667×375 y menos) */
 @media (max-height: 540px) and (max-width: 740px) {
-  .re-pil-m, .re-pil-l { display: none; } .re-pil .xp-barra { width: 8rem; }
+  .re-pil-m, .re-pil-l { display: none; } .re-pil .xp-barra { width: 8rem; } .re-pil-s b { font-size: 1.1rem; }
   .re-tabla.con-pts .re-f { grid-template-columns: 1.6rem minmax(0, 1fr) 5.6rem 2.4rem; } .re-tabla.con-pts .re-f > .re-pts { display: block; }
   .cp-amb span { display: none; }
 }
 /* con pantalla táctil, nada que se pulse por debajo de 40 px ni rótulos de menos de 9 px */
 .gc[data-tactil="1"] .pil-chip { height: max(2.6rem, 40px); }
 .gc[data-tactil="1"] .cs-coche { min-height: 40px; }
-.gc[data-tactil="1"] :is(.pil-dato small, .pil-med-s small, .pil-logro-t > small, .pil-cuentas small, .pil-id small, .pil-chip small, .cartel small, .re-pil-m small, .re-pil-l small, .re-copa-p small, .re-copa > div small,
+.gc[data-tactil="1"] :is(.pil-dato small, .pil-med-s small, .pil-logro-t > small, .pil-cuentas small, .pil-id small, .pil-chip small, .cartel small, .re-pil-m small, .re-pil-l small, .re-pil-s small, .re-copa-p small, .re-copa > div small,
   .cp-copa-t small, .cp-tcab, .cp-prem small, .cp-pr-r.sig small, .pd-tit small, .cp-tn .tu, .cp-riv span, .cp-tn small, .pil-prog small, .pil-dato span, .cp-copa-t span, .cp-pr-t span, .piloto-tit) { font-size: max(.76rem, 9px); }

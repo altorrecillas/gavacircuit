@@ -209,12 +209,18 @@ export function bloquePiloto(ui, p) {
   if (!p) return null;
   const a = p.antes, b = p.despues, sube = b.nivel > a.nivel;
   const med = p.medallas && p.medallas.length ? p.medallas[p.medallas.length - 1] : null;
+  // la próxima medalla con este coche y cuánto le falta a la mejor vuelta para ella: lo que hace volver a intentarlo
+  const ref = p.referencia, mejor = p.mejor && p.mejor.ms;
+  const sig = ref && mejor ? [1, 2, 3, 4].find((n) => mejor > tiempoMedalla(ref, n)) : null, falta = sig ? mejor - tiempoMedalla(ref, sig) : 0;
+  const seg = (ms) => (ms / 1000).toFixed(ms < 10000 ? 2 : 1).replace('.', ',');
   return h('div.re-pil.an', { style: { '--i': 6 } },
     insignia(b.nivel, sube ? 'sube' : ''),
     h('div.re-pil-c',
       h('div.re-pil-t', h('b', sube ? '¡Nivel ' + b.nivel + '!' : 'Nivel ' + b.nivel), h('span', b.titulo), h('em', '+' + miles(p.xp) + ' XP')),
       barraNivel(b, { desde: sube ? 0 : a.k })),
     med ? h('div.re-pil-m', { title: 'Medalla de ' + MEDALLAS[med.n].nombre.toLowerCase() }, medallaSVG(med.n), h('small', MEDALLAS[med.n].nombre)) : null,
+    sig ? h('div.re-pil-s', { title: 'Tu mejor vuelta con este coche, ' + tiempo(mejor) + '; la medalla de ' + MEDALLAS[sig].nombre.toLowerCase() + ' pide ' + tiempo(tiempoMedalla(ref, sig)) },
+      medallaSVG(sig), h('div', h('small', 'Para ' + (sig === 2 ? 'la ' : 'el ') + MEDALLAS[sig].nombre.toLowerCase()), h('b', '−' + seg(falta) + ' s'))) : null,
     p.logros && p.logros.length ? h('div.re-pil-l', ico('trofeo'), h('b', p.logros.length), h('small', p.logros.length === 1 ? 'logro' : 'logros')) : null);
 }
 

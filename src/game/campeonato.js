@@ -11,6 +11,7 @@
 //     clasificar: (r, sesion) => [{ nombre, yo, coche, mejor, fuera }…] });                 // orden final de la prueba
 // y luego, en COPAS, una prueba { circuito: 'centre', modo: 'eliminacion', vueltas: 5 }.
 import { perfil, TITULOS_COPA } from './perfil.js';
+import { NIVELES, nivelDe } from './dificultad.js';
 import { carById } from './cars.js';
 import { MODOS_COPA } from './modos/copa.js';
 
@@ -19,12 +20,11 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // puntos por puesto (ocho coches como mucho) y por la vuelta rápida de la prueba
 export const PUNTOS = [25, 18, 15, 12, 10, 8, 6, 4];
 export const PUNTOS_VUELTA = 2;
-// dificultad de la copa: lo rápido que van los rivales (sobre su ritmo) y cuánta experiencia da
-export const DIFICULTADES = [
-  { v: 0, t: 'Fácil', k: 0.955, xp: 0.75, nota: 'Rivales que perdonan: para aprenderse las calles' },
-  { v: 1, t: 'Normal', k: 1, xp: 1, nota: 'Como se pensó la copa' },
-  { v: 2, t: 'Difícil', k: 1.035, xp: 1.4, nota: 'Rivales al límite. Más experiencia' },
-];
+// dificultad de la copa: los niveles de game/dificultad.js (lo rápido que van los rivales y cuánta experiencia da)
+export const DIFICULTADES = NIVELES;
+// lo que exige cada copa dentro de su nivel, en veces la referencia de las medallas (+: rivales más lentos): la
+// primera es para empezar y el Gran Premi, la más dura
+const EXIGE = { cantintorer: 0.025, centre: 0.012, gavamar: 0, muntanya: -0.01, granpremi: -0.02 };
 export const HORAS = { manana: 'Mañana', mediodia: 'Mediodía', tarde: 'Tarde', atardecer: 'Atardecer', noche: 'Noche' };
 export const CLIMAS = { despejado: 'Despejado', lluvia: 'Lluvia' };
 
@@ -44,7 +44,8 @@ export const modoDe = (p) => MODOS[p.modo] || MODOS.carrera;
 for (const [id, def] of Object.entries(MODOS_COPA)) registrarModo(id, def);
 
 // ---------------------------------------------------------------- rivales y copas
-// ritmo: sobre la velocidad del piloto automático en cada punto (1 = como el mejor); nivel: su habilidad (driver.js)
+// ritmo: lo rápido que es cada rival frente a los demás de su copa (el de más ritmo, el más rápido; parrilla(), abajo,
+// lo pasa al nivel de dificultad); nivel: su carácter al volante (driver.js: por encima de 0,9, más fino)
 const R = (id, nombre, barrio, coche, color, ritmo, nivel = 0.9) => ({ id, nombre, barrio, coche, color, ritmo, nivel });
 export const COPAS = [
   {
@@ -169,7 +170,7 @@ export class Campeonato {
   empezar(id, { coche, color, dif = 1 } = {}) {
     const c = copaDe(id); if (!c) return null;
     const k = c.coches.includes(coche) ? coche : c.coches[0];
-    const e = { copa: id, dif: clamp(dif | 0, 0, 2), coche: k, color, prueba: 0, resultados: [], inicio: Date.now(), fin: false };
+    const e = { copa: id, dif: clamp(dif | 0, 0, NIVELES.length - 1), coche: k, color, prueba: 0, resultados: [], inicio: Date.now(), fin: false };
     this.d.enCurso[id] = e; this.guardar();
     return e;
   }
@@ -178,18 +179,26 @@ export class Campeonato {
   // la parrilla de la próxima prueba: la primera, del más rápido al más lento; después, por la clasificación
   parrilla(id) {
     const c = copaDe(id), e = this.enCurso(id); if (!c || !e) return [];
-    const p = c.pruebas[Math.min(e.prueba, c.pruebas.length - 1)], dif = DIFICULTADES[e.dif] || DIFICULTADES[1];
+    const p = c.pruebas[Math.min(e.prueba, c.pruebas.length - 1)], dif = nivelDe(e.dif);
     let orden = c.rivales.slice().sort((a, b) => b.ritmo - a.ritmo);
     if (e.resultados.length) { const t = this.clasificacion(id).filas; orden.sort((a, b) => t.findIndex((f) => f.id === a.id) - t.findIndex((f) => f.id === b.id)); }
     const n = clamp(p.rivales ?? c.rivales.length, 1, 7);
-    // (la copa se pone algo más exigente prueba a prueba)
-    return orden.slice(0, n).map((r) => ({ id: r.id, nombre: r.nombre, barrio: r.barrio, coche: r.coche, color: colorRival(c, e, r), nivel: r.nivel, ritmo: +clamp(r.ritmo * dif.k * (1 + 0.006 * e.prueba), 0.75, 1).toFixed(4) }));
+    // vuelta: lo que tarda su vuelta frente a la referencia de las medallas (game/dificultad.js): la del nivel, lo que
+    // exige la copa, su sitio entre los rivales de la copa (el más rápido, el abanico entero por detrás) y un poco
+    // menos en cada prueba (la copa se pone más exigente). ritmo, al revés (1 / vuelta): con él puntúan los rivales
+    // simulados de los modos sin rivales en pista (game/modos/base.js)
+    const rs = c.rivales.map((r) => r.ritmo), top = Math.max(...rs), abajo = Math.min(...rs);
+    return orden.slice(0, n).map((r) => {
+      const rel = top > abajo ? (top - r.ritmo) / (top - abajo) : 0;
+      const vuelta = Math.max(1, dif.vuelta + (EXIGE[c.id] || 0) + dif.abanico * rel - 0.004 * e.prueba);
+      return { id: r.id, nombre: r.nombre, barrio: r.barrio, coche: r.coche, color: colorRival(c, e, r), nivel: r.nivel, vuelta: +vuelta.toFixed(4), ritmo: +(1 / vuelta).toFixed(4) };
+    });
   }
   // lo que se le pasa a play() para correr la próxima prueba
   opciones(id) {
     const c = copaDe(id), e = this.enCurso(id); if (!c || !e || e.fin) return null;
     const p = c.pruebas[e.prueba], m = modoDe(p), par = this.parrilla(id);
-    const o = { dificultad: 1, ...m.opciones(p, c), circuito: p.circuito, coche: e.coche, color: e.color, rivales: m.solo ? 0 : par.length, parrilla: par,
+    const o = { dificultad: e.dif, ...m.opciones(p, c), circuito: p.circuito, coche: e.coche, color: e.color, rivales: m.solo ? 0 : par.length, parrilla: par,
       campeonato: { copa: id, prueba: e.prueba, de: c.pruebas.length } };
     if (p.hora) o.hora = p.hora;
     if (p.clima) o.clima = p.clima;
@@ -246,7 +255,7 @@ export class Campeonato {
     e.prueba++;
     const mio = filas.find((f) => f.id === 'yo');
     const out = { copa: c.id, nombre: c.nombre, prueba: e.prueba - 1, de: c.pruebas.length, puesto: mio.puesto, puntos: mio.puntos, vuelta: mio.vuelta, premios: [], fin: false, xp: 0 };
-    const dif = DIFICULTADES[e.dif] || DIFICULTADES[1];
+    const dif = nivelDe(e.dif);
     out.xp = Math.round(mio.puntos * 6 * dif.xp);
     perfil.d.stats = perfil.suma({ pruebas: 1, pruebasGanadas: mio.puesto === 1 ? 1 : 0 });
     if (e.prueba >= c.pruebas.length) {
@@ -259,7 +268,7 @@ export class Campeonato {
       h.ultima = { pos, dif: e.dif, fecha: Date.now(), puntos: yo.puntos };
       e.final = { pos, puntos: yo.puntos, trofeo };
       const st = { copas: 1 };
-      if (pos === 1) { st.copasGanadas = 1; if (e.dif === 2) st.copasDificil = 1; if (c.final) st.granPremi = 1; }
+      if (pos === 1) { st.copasGanadas = 1; if (e.dif >= 2) st.copasDificil = 1; if (c.final) st.granPremi = 1; }
       perfil.d.stats = perfil.suma(st);
       if (trofeo > trofeoAntes) out.xp += Math.round((XP_TROFEO[trofeo] - XP_TROFEO[trofeoAntes]) * dif.xp);
       if (pos === 1 && c.premio) out.premios.push(...perfil.premio(c.premio));

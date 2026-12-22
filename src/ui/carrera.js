@@ -160,7 +160,7 @@ export function pResultado(ui, d) {
   // (ui/perfil.js: la experiencia de la sesión, el nivel y la medalla del circuito)
   const el = h('section.p-sel.p-resultado' + (copa ? '.en-copa' : ''),
     h('header.cab.cab-res',
-      h('div.cab-tit', h('small', copa ? copa.etiqueta : MODO[modo] || 'Carrera'), h('h1', circ.nombre)),
+      h('div.cab-tit', h('small', copa ? copa.etiqueta : (MODO[modo] || 'Carrera') + (d.dificultad ? ' · ' + d.dificultad : '')), h('h1', circ.nombre)),
       d.piloto ? bloquePiloto(ui, d.piloto) : null,
       h('div.cab-res-tz', miniTrazado(ui, circ.id))),
     h('div.re-cuerpo' + (med && !pVueltas ? '.sin-vueltas' : ''), { dataset: { cols: (med ? 1 : 0) + (pTabla ? 1 : 0) } }, izq, med, der),

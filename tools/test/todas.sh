@@ -47,6 +47,7 @@ prueba modos_logica  logica    node $HOOK tools/test/modos_logica.mjs
 prueba libre_logica  logica    node $HOOK tools/test/libre_logica.mjs
 prueba perfil_log    logica    node tools/test/perfil.mjs logica
 prueba campeon_log   logica    node tools/test/campeonato.mjs logica
+prueba dificultad   logica    node $HOOK tools/test/dificultad.mjs comprueba
 prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
 # con navegador: las de siempre
 prueba flujo         navegador node tools/test/flujo.mjs
@@ -54,6 +55,7 @@ prueba movil         navegador PANTALLAS=1 node tools/test/movil.mjs movil
 prueba deslizar      navegador node tools/test/deslizar.mjs movil
 prueba negro         navegador node tools/test/negro.mjs medium
 prueba tope_fps      navegador node tools/test/tope_fps.mjs low
+prueba resolucion   navegador node tools/test/resolucion.mjs
 prueba pwa           navegador node tools/test/pwa.mjs
 prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte

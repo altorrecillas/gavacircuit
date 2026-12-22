@@ -18,6 +18,7 @@ export class Driver {
     this.hint = -1; this.side = 0; this.stuck = 0; this.reverse = 0; this.lost = 0; this.tries = 0; this.tLast = -9; this.tNow = 0;
     this.ctl = { throttle: 0, brake: 0, angle: 0, steer: 0, handbrake: false };
     this.nOn = false; this.nFrom = 0.6; this.useNitro = true;
+    this.plan0 = 1; this.gasMax = 1; this.goma = 0;          // (ajusta y la goma: game/dificultad.js)
     this.rnd = (() => { let s = seed * 2654435761 >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296); })();
     this.wobble = this.rnd() * 6.28;
     this.plan(margin);
@@ -99,6 +100,14 @@ export class Driver {
     this._frena(v);
   }
 
+  // el ritmo de un rival (game/dificultad.js, mandos): plan multiplica la velocidad de toda su trazada, gas es el pedal
+  // a fondo y nitro si lo usa. La habilidad va aparte, al crearlo (skill)
+  ajusta({ plan = 1, gas = 1, nitro = true } = {}) {
+    if (plan > 0 && plan < 1) for (let k = 0; k < this.v.length; k++) this.v[k] *= plan;
+    this.plan0 = plan > 0 && plan < 1 ? plan : 1; this.gasMax = clamp(gas, 0.3, 1); this.useNitro = !!nitro;
+    return this;
+  }
+
   // a qué velocidad puede ir el jugador por cada punto de la trazada, con lo que gira de más su coche (vehicle.js, GIRO)
   // y un poco de margen: es lo que dicen los colores de la ayuda de trazada (trackView.js, setLine)
   velJugador() {
@@ -150,6 +159,10 @@ export class Driver {
     // velocidad del plan un poco por delante (0,22 s): se frena a tiempo, no cuando ya se va pasado
     const ia = T.idx(loc.i + Math.round(v * 0.22 / 2.5));
     let vt = Math.min(this.v[loc.i] + (this.v[T.idx(loc.i + 1)] - this.v[loc.i]) * loc.t, this.v[ia]);
+    // la goma (game/dificultad.js): afloja o aprieta un poco según lo lejos que vaya del jugador; apretando, nunca más
+    // que su trazada a tope (la de plan 1)
+    const gm = this.goma;
+    if (gm) vt *= gm < 0 ? 1 + gm : Math.min(1 + gm, 1 / this.plan0);
     // los demás: frenar si no hay hueco, apartarse para pasar
     let want = 0, queue = false, traffic = false;
     if (others) {
@@ -225,7 +238,10 @@ export class Driver {
     const clear = c.throttle > 0.95 && vt - v > 7 && Math.abs(c.angle) < 0.07 && v > 14 && sa < 0.06 && !queue && !traffic && this.v[T.idx(loc.i + Math.round(v * 1.4 / 2.5))] > v + 4;
     if (!this.nOn) { if (clear && veh.nitro > this.nFrom) this.nOn = true; }
     else if (!clear || veh.nitro <= 0.02) { this.nOn = false; this.nFrom = 0.5 + 0.45 * this.rnd(); }
-    c.nitro = this.nOn && this.useNitro;
+    c.nitro = this.nOn && this.useNitro && gm > -0.02;
+    // el pedal a fondo de su nivel (y la goma: aflojando, menos; apretando, algo más)
+    const gx = this.gasMax + 2 * gm;
+    if (gx < 1 && c.throttle > gx) c.throttle = Math.max(0.3, gx);
     // atascado contra algo
     // (si vuelve a quedarse clavado poco después de la última marcha atrás, la siguiente es más larga: con un
     // muro de lado, un metro atrás no basta para encarar la pista y volvería a darle una y otra vez)

@@ -219,19 +219,40 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   (se engancha con `src/game/extras.js`). **Medallas por circuito** de bronce, plata, oro y platino: se comparan con la
   vuelta lanzada del mejor piloto automático con el mismo coche (`src/game/data/referencias.js`, que genera
   `tools/circuitos/referencias.mjs`), con un 12, 6 y 2 % de margen para bronce, plata y oro y un 1 % por debajo para el
-  platino; sirve la mejor vuelta válida de contrarreloj o de carrera. **44 logros** con nombre e icono propios (la
+  platino; sirve la mejor vuelta válida de contrarreloj o de carrera. **45 logros** con nombre e icono propios (la
   primera carrera, ganar desde el fondo, cien kilómetros, 250 km/h, cinco kilómetros derrapando, platino, ganar de noche
-  o con lluvia…) que salen con un cartel en el HUD, igual que las medallas nuevas y las subidas de nivel. **Nivel y
-  experiencia** (30 niveles) con títulos de «Novato de barrio» a «Leyenda de Gavà», barra de progreso en el menú y en los
-  resultados (que enseñan la experiencia ganada y su desglose). La página **Piloto** tiene cuatro pestañas: resumen,
-  medallas de cada circuito (con lo que pide la siguiente; tocar una lleva a su contrarreloj), logros conseguidos y
-  pendientes con su progreso, y premios (el título que se ve junto al nombre y las pinturas ganadas, que salen en el
-  garaje para cualquier coche). Lo de antes cuenta: los récords guardados dan sus medallas al abrir el perfil por
-  primera vez (`src/game/perfil.js`, `src/ui/perfil.js`).
+  o con lluvia, ganar en Leyenda…) que salen con un cartel en el HUD, igual que las medallas nuevas y las subidas de
+  nivel. **Nivel y experiencia** (30 niveles) con títulos de «Novato de barrio» a «Leyenda de Gavà», barra de progreso
+  en el menú y en los resultados (que enseñan la experiencia ganada y su desglose). La página **Piloto** tiene cuatro
+  pestañas: resumen, medallas de cada circuito (con lo que pide la siguiente; tocar una lleva a su contrarreloj), logros
+  conseguidos y pendientes con su progreso, y premios (el título que se ve junto al nombre y las pinturas ganadas, que
+  salen en el garaje para cualquier coche). Lo de antes cuenta: los récords guardados dan sus medallas al abrir el
+  perfil por primera vez (`src/game/perfil.js`, `src/ui/perfil.js`).
+- **Dificultad: cuatro niveles, uno por medalla** (2026-12-21, `src/game/dificultad.js`). El rival más rápido de cada
+  nivel da la vuelta en lo que pide una medalla: **Fácil** 1,22 veces la referencia de las medallas (más lento que el
+  bronce, que es 1,12), **Normal** 1,085 (entre el bronce y la plata), **Difícil** 1,035 (entre la plata y el oro) y
+  **Leyenda** 1,00, como el mejor piloto automático: para ganarle hay que ir a ritmo de platino. Los demás rivales van
+  hasta un 3–6 % más lentos. De un nivel al siguiente, el más rápido gana un 13,5, un 5 y un 3,3 % por vuelta (en 22
+  circuitos con los cuatro coches). Antes los tres niveles de la carrera rápida solo cambiaban la habilidad de los
+  rivales y se quedaban a un 1 % uno de otro (hasta los de «fácil» iban a ritmo de oro), y en las copas, a un 3–4 %.
+  Cada rival se hace más lento con tres mandos (`mandos`): menos velocidad en curva, sin nitro y menos potencia; una
+  tabla medida (`src/game/data/ritmos.js`) dice cuánto de cada uno para tardar lo que pide su nivel. **La goma**: los
+  rivales que van muy por delante del jugador aflojan un poco (en Fácil desde 5 m, hasta un 15 %; en Normal desde 25 m,
+  hasta un 6 %; en Difícil, un 3 %; en Leyenda, nada) y los que se quedan muy atrás aprietan, sin pasar nunca de su
+  trazada a tope: las carreras van apretadas. Medido con carreras enteras (seis circuitos, cinco rivales, saliendo el
+  último; `tools/test/dificultad.mjs carreras`): quien va a ritmo de bronce gana las seis en Fácil y en Normal queda 4.º
+  de media; a ritmo de plata gana la mitad en Normal y queda 3.º en Difícil; a ritmo de oro gana 6, 5, 2 y 0 de seis en
+  Fácil, Normal, Difícil y Leyenda; y en Leyenda, a ritmo de platino (el del mejor piloto automático), una de seis. Un
+  principiante (un 7 % más lento que el bronce) sube al podio en Fácil y gana alguna, y en Normal queda de los últimos.
+  La carrera da más experiencia cuanto más difícil (×0,75, ×1, ×1,4 y ×1,8, también en las copas) y hay un logro nuevo:
+  **Más rápido que la máquina** (ganar una carrera en Leyenda). Los resultados dicen la dificultad («Carrera · Leyenda»)
+  y **lo que falta para la siguiente medalla** con ese coche («Para el oro −0,84 s»), que es lo que hace volver a
+  intentarlo (`bloquePiloto` en `src/ui/perfil.js`).
 - **Campeonato**: cinco copas por los barrios de Gavà, de 3 a 5 pruebas cada una sobre los circuitos de siempre, cada
   vez más difíciles: Copa Can Tintorer (utilitarios), Copa Centre, Copa Gavà Mar, Copa de la Muntanya y la final, el
   **Gran Premi de Gavà** (hiperdeportivos). Cada copa tiene su parrilla fija de rivales para todas sus pruebas (nombre,
-  barrio, coche, color y ritmo), pruebas a distintas horas del día, de noche y con lluvia, y tres dificultades. Puntos
+  barrio, coche, color y ritmo), pruebas a distintas horas del día, de noche y con lluvia, y las cuatro dificultades
+  (abajo; la primera copa exige un 2,5 % menos que su nivel y el Gran Premi, un 2 % más). Puntos
   por puesto (25, 18, 15, 12, 10, 8, 6, 4 y 2 más por la vuelta rápida), clasificación entre pruebas con flechas de
   quién sube y quién baja, la parrilla de cada prueba sale por la clasificación, y al final **podio**, trofeo y premios:
   un título, una pintura y la copa siguiente (se abre quedando entre los tres primeros). Las carreras sueltas y la
@@ -526,7 +547,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.23.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.24.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -606,6 +627,13 @@ node --import ./tools/test/three-hook.mjs tools/test/vuelta.mjs centre todos 1
 ```bash
 node --import ./tools/test/three-hook.mjs tools/test/carrera.mjs bruguers garraf 5
 ```
+
+La dificultad (`tools/test/dificultad.mjs`, sin navegador): `comprueba` (unos 4 minutos, en `todas.sh`) da la vuelta
+lanzada del rival más rápido y del más lento de cada nivel en todos los circuitos con todos los coches y mira que vayan
+al ritmo de su medalla y que de un nivel a otro se note (un 3 % por vuelta o más); `carreras [circuito,…]` corre
+carreras enteras con la goma y un «jugador» a ritmo de cada medalla que sale el último, y dice en qué puesto acaba en
+cada nivel; `tabla` vuelve a medir los mandos y escribe `src/game/data/ritmos.js` (hay que pasarlo cuando cambien la
+física, los coches, los circuitos o `mandos`, después de las referencias de las medallas).
 
 `vuelta.mjs todos todos 2` da dos vueltas a cada circuito con cada coche (unos minutos) y es la prueba de
 referencia del piloto automático: no debe fallar ninguna. Con `DONDE=1` dice dónde golpea cada coche (y `carrera.mjs`,
@@ -705,6 +733,18 @@ pantalla de carga dura algo más: unos 0,6 s en ese móvil y 0,8 s en el ordenad
 cada fotograma de la carga, la presentación, la cuenta atrás y los primeros 20 s con el piloto automático. De cada
 tirón dice qué pasó en él (subidas a la gráfica, sombreadores compilados, cada parte del mundo, la sesión, el HUD y
 los cambios de resolución); `TRAZA=1` lo detalla y `PROGRAMAS=1` lista cada programa nuevo con su fase.
+
+**La resolución se queda quieta en carrera** (2026-12-21). En el móvil, la resolución dinámica buscaba su nivel en cada
+carrera: bajaba y subía de escalón en la presentación, la cuenta atrás y los primeros segundos (cada cambio rehace el
+lienzo y los búferes del posproceso, un tirón a la vista), y en un móvil frenado por el procesador, no por la gráfica,
+seguía probando escalones más bajos que no servían de nada. Ahora (`ResolutionGovernor` de Gavá City con `memoria` y
+`holdForScene`, en `src/main.js`): el nivel al que se asienta la primera carrera se guarda en el aparato
+(`gavacircuit.resolucion`) y las siguientes, también al volver a abrir el juego, empiezan en él con la pantalla de carga
+delante y no lo cambian en toda la carrera salvo que vaya un 30 % más lenta durante 4,5 s; con la pantalla de carga no
+se mide (lo que tarda ahí un fotograma es la carga, no el dibujo). `tools/test/resolucion.mjs` (en `todas.sh`, unos
+10 minutos) lo comprueba en un móvil emulado (844×390, procesador ×4, media): corre la primera carrera de la sesión,
+otra seguida, y al volver a abrir el juego con la memoria y sin ella, y cuenta los cambios de resolución a la vista de
+cada una. Resultado: 6, 0, 0 y 4 (antes, de 3 a 7 en cada carrera).
 
 `CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
 (circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).

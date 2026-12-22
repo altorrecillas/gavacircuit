@@ -103,7 +103,8 @@ export const LOGROS = [
   { id: 'copa', nombre: 'Primera copa', desc: 'Termina una copa del campeonato.', ico: 'trofeo', xp: 200, valor: (s) => s.copas },
   { id: 'campeon', nombre: 'Campeón', desc: 'Gana una copa del campeonato.', ico: 'laurel', xp: 400, valor: (s) => s.copasGanadas },
   { id: 'gp', nombre: 'Leyenda del Gran Premi', desc: 'Gana el Gran Premi de Gavà.', ico: 'corona', xp: 800, valor: (s) => s.granPremi },
-  { id: 'dificil', nombre: 'Sin piedad', desc: 'Gana una copa en dificultad difícil.', ico: 'calavera', xp: 500, valor: (s) => s.copasDificil },
+  { id: 'dificil', nombre: 'Sin piedad', desc: 'Gana una copa en dificultad difícil o leyenda.', ico: 'calavera', xp: 500, valor: (s) => s.copasDificil },
+  { id: 'leyenda', nombre: 'Más rápido que la máquina', desc: 'Gana una carrera en dificultad leyenda: los rivales van como el mejor piloto automático.', ico: 'rayo', xp: 800, valor: (s) => s.victoriasLeyenda },
   { id: 'noche', nombre: 'Noctámbulo', desc: 'Gana una carrera de noche.', ico: 'luna', xp: 250, valor: (s) => s.victoriasNoche },
   { id: 'lluvia', nombre: 'Bajo la lluvia', desc: 'Termina una carrera con lluvia.', ico: 'lluvia', xp: 250, valor: (s) => s.carrerasLluvia },
   { id: 'golpes', nombre: 'Chapa y pintura', desc: 'Acumula 100 golpes. El taller te lo agradece.', ico: 'golpe', xp: 100, meta: 100, valor: (s) => s.golpes },
@@ -128,7 +129,7 @@ export const LOGROS = [
 export const STATS = {
   carreras: 0, victorias: 0, podios: 0, abandonos: 0, sesiones: 0, vueltas: 0, metros: 0, tiempo: 0, vmax: 0, derrape: 0, derrapeMax: 0,
   adelantamientos: 0, vueltasRapidas: 0, records: 0, nitro: 0, golpes: 0, copas: 0, copasGanadas: 0, copasDificil: 0, granPremi: 0,
-  pruebas: 0, pruebasGanadas: 0, victoriasFondo: 0, victoriasLimpias: 0, victoriasNoche: 0, carrerasLluvia: 0,
+  pruebas: 0, pruebasGanadas: 0, victoriasFondo: 0, victoriasLimpias: 0, victoriasNoche: 0, carrerasLluvia: 0, victoriasLeyenda: 0,
   // los modos (game/modos/index.js): pruebas terminadas, eliminaciones, derrape, radares y punta a punta
   modos: 0, elimGanadas: 0, elimRondas: 0, derrapePuntos: 0, derrapeRecord: 0, comboMax: 0, radares: 0, radarMax: 0, puntaGanadas: 0,
   // Gavà abierta (game/libre.js): metros, pruebas con medalla, infracciones y la racha más larga sin ninguna (m)
@@ -393,13 +394,15 @@ class Recolector {
       const p = r.puesto || 0, hora = s.o.hora || (s.g.settings && s.g.settings.get('hora')), clima = s.o.clima || (s.g.settings && s.g.settings.get('clima'));
       const sum = { carreras: 1 };
       d.coches[coche] = (d.coches[coche] || 0) + 1;
-      if (p === 1) { sum.victorias = 1; if (r.de >= 6) sum.victoriasFondo = 1; if (!a.golpes) sum.victoriasLimpias = 1; if (hora === 'noche') sum.victoriasNoche = 1; }
+      // (la dificultad, game/dificultad.js: en fácil la carrera da menos experiencia y en difícil y leyenda, más)
+      const nv = !s.online && s.nivel ? s.nivel : null, kx = nv ? nv.xp : 1, tn = nv && nv.v !== 1 ? ' · ' + nv.t.toLowerCase() : '';
+      if (p === 1) { sum.victorias = 1; if (r.de >= 6) sum.victoriasFondo = 1; if (!a.golpes) sum.victoriasLimpias = 1; if (hora === 'noche') sum.victoriasNoche = 1; if (nv && nv.v === 3) sum.victoriasLeyenda = 1; }
       if (p >= 1 && p <= 3) sum.podios = 1;
       if (clima === 'lluvia') sum.carrerasLluvia = 1;
       const mejores = (r.tabla || []).map((f) => f.mejor).filter((x) => x > 0), mio = (r.tabla || []).find((f) => f.yo);
       if (mio && mio.mejor > 0 && mio.mejor <= Math.min(...mejores)) sum.vueltasRapidas = 1;
       d.stats = perfil.suma(sum);
-      gana(p === 1 ? 'Victoria' : 'Carrera terminada · ' + p + '.º', 40 + (XP_PUESTO[p - 1] || 0) * (r.de >= 3 ? 1 : 0.5));
+      gana((p === 1 ? 'Victoria' : 'Carrera terminada · ' + p + '.º') + tn, (40 + (XP_PUESTO[p - 1] || 0) * (r.de >= 3 ? 1 : 0.5)) * kx);
       if (sum.vueltasRapidas) gana('Vuelta rápida', 25);
     } else if (!r && s.mode === 'carrera' && s.state !== 'previa' && s.entries && s.entries.length > 1) d.stats = perfil.suma({ abandonos: 1 });
     // el campeonato (y lo que venga) apunta lo suyo y suma su experiencia al resumen

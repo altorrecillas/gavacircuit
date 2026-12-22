@@ -440,9 +440,13 @@ function resultados(extra) {
   if (sim.o.campeonato) { const ses = sim._ses || (sim._ses = { o: sim.o }); for (const f of perfilPiloto.cierres) f(ses, r, { xp: () => {} }); }
   if (!r.piloto) {
     const nv = perfilPiloto.nivel(), xp = (r.campeonato ? r.campeonato.xp : 0) + (sim.tt ? 185 : 310);
+    // (la mejor vuelta, un 1,2 % por encima de la referencia: tiene el oro y le falta algo más de medio segundo para el platino)
+    const mejor = r.mejor || 61234;
     r.piloto = { xp, desglose: [], antes: perfilPiloto.nivel(Math.max(0, nv.xp - xp)), despues: nv, logros: sim.tt ? [] : ['adelanta'],
-      medallas: sim.tt ? [{ circuito: sim.o.circuito.id, n: 3, antes: 2, ms: r.mejor }] : [] };
+      medallas: sim.tt ? [{ circuito: sim.o.circuito.id, n: 3, antes: 2, ms: r.mejor }] : [], mejor: { ms: mejor }, referencia: Math.round(mejor / 1.012) };
   }
+  // con rivales en pista, la dificultad (game/session.js, results)
+  if (r.dificultad === undefined && !sim.tt && !sim.modo && sim.o.modo !== 'online') r.dificultad = 'Normal';
   ui.show('resultado', r);
   if (r.online) {
     const s = sim;
