@@ -5,6 +5,7 @@
 // Una malla instanciada para todas las columnas y otra, ya en su sitio y pegada al suelo, para todos los círculos.
 //   const b = new Balizas(world, scene, pruebas);  b.frame(dt, camera, activa);  b.llegada(x, z) / b.llegada(null)
 import * as THREE from 'three';
+import { ADITIVO } from '../../render/mezcla.js';
 
 export const COLOR_TIPO = { ruta: 0xf2b33d, derrape: 0xb05cff, radar: 0x19c8ff, guia: 0x7fe3ff, llegada: 0xfff3d6 };
 const ALTURA = 150;
@@ -82,7 +83,7 @@ export class Balizas {
     const geo = new THREE.CylinderGeometry(1.1, 1.7, ALTURA, 18, 1, true);
     geo.translate(0, ALTURA / 2, 0);
     this.uCol = { uTime: { value: 0 }, uK: { value: 1 } };
-    const mat = this.matCol = new THREE.ShaderMaterial({ vertexShader: VS_COL, fragmentShader: FS_COL, uniforms: this.uCol, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mat = this.matCol = new THREE.ShaderMaterial({ vertexShader: VS_COL, fragmentShader: FS_COL, uniforms: this.uCol, transparent: true, depthWrite: false, ...ADITIVO, side: THREE.DoubleSide });
     const col = new THREE.InstancedMesh(geo, mat, n);
     this.aK = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage);
     const aC = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);

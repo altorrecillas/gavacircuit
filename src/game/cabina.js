@@ -36,7 +36,7 @@ export function loadInteriors(url = 'assets/models/racecars_int.glb') {
       if (!m[2]) { e.int = o; e.extras = o.userData || {}; } else if (m[2] === 'wheel') e.wheel = o; else e.needles[m[3]] = o;
     });
     return lib;
-  }).catch((e) => { console.warn('sin cabinas (' + url + '): la vista interior usa la del capó', e.message || e); return lib; });
+  }).catch((e) => { console.warn('sin cabinas (' + url + '): la vista interior usa la del capó', e.message || e); lib.promise = null; return lib; });        // (y se vuelve a pedir en la siguiente carrera)
   return lib.promise;
 }
 // dónde van los ojos del piloto de un coche ([delante, alto, derecha] desde el origen del modelo), si su cabina está cargada

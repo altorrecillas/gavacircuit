@@ -62,7 +62,9 @@ void main() {
     if (D.w > 1.5) continue;
     vec3 d = position - P.xyz; float d2 = dot(d, d); float z = dot(d, D.xyz);
     if (z <= 0.05 || d2 > P.w * P.w) continue;
-    float beam = D.w < 0.5 ? exp(-pow(dot(d, normalize(vec3(-D.z, 0.0, D.x))) / z, 2.0) / (uCarLC[i].w * uCarLC[i].w * 2.0)) : 1.0;
+    // (al cuadrado a mano: pow() de un número negativo no está definido, y en algunas gráficas no da un número)
+    float lat = dot(d, normalize(vec3(-D.z, 0.0, D.x))) / z, an = uCarLC[i].w;
+    float beam = D.w < 0.5 ? exp(-lat * lat / (an * an * 2.0)) : 1.0;
     col += uCarLC[i].rgb * beam * 0.006 / (d2 + 2.0);
   }
   vCol = col;

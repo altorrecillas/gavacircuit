@@ -241,7 +241,7 @@ export class Repeticion {
   // detalle de cada coche según lo grande que se ve (con el teleobjetivo, uno lejano se ve de cerca)
   _lod() {
     const cam = this.cam, k = Math.tan(this.cam.fov * Math.PI / 360) / Math.tan(33 * Math.PI / 180);
-    for (const e of this.E) if (e.model.group.visible) e.model.setLod(e.model.group.position.distanceTo(cam.position) * k > 45 ? 1 : 0);
+    for (const e of this.E) if (e.model.group.visible) e.model.setLod(e.model.group.position.distanceTo(cam.position) * k > (e.model.lod === 1 ? 40.5 : 45) ? 1 : 0);
   }
 
   // humo de las ruedas donde derraparon y llamas del nitro

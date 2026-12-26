@@ -533,8 +533,19 @@ estado del HUD se reutilizan.
   momento (después de dibujar) y la pantalla se quedaba en negro hasta el fotograma siguiente, que tardaba porque
   hay que rehacer los búferes de posproceso; ahora el tamaño se cambia solo al empezar un fotograma, justo antes de
   dibujarlo. Si el teléfono se queda sin memoria gráfica y el navegador quita el contexto WebGL, la carrera se pone en
-  pausa con el aviso «Recuperando la imagen…» y sigue sola al volver; al ponerlo en vertical, también pausa.
+  pausa con el aviso «Recuperando la imagen…» y sigue sola al volver; si a los 12 s no ha vuelto, el aviso lo dice y
+  saca un botón para reintentar. Al ponerlo en vertical, también pausa.
   En pantallas táctiles de alta densidad el antialiasing usa 2 muestras en vez de 4 (menos memoria y menos trabajo).
+- **Sin coches negros.** Los reflejos de los coches salen de una foto de la calle que se rehace varias veces por segundo
+  (`src/game/reflejos.js`, calidad alta y ultra) y en la que salen los rivales, que llevan puesto ese mismo reflejo. Un
+  solo píxel que no fuera un número, o demasiado brillante para media precisión, se lo repartía el filtro de three a todo
+  el reflejo: todos los coches en negro (pintura, cristales, ruedas y luces) y, al volver a salir así en la foto, hasta el
+  final de la carrera (visto en un OnePlus 12). Ahora la foto se revisa antes de filtrarla, los materiales no escriben
+  esos píxeles (`src/render/pixelSano.js`, del mapa) y el posproceso los aparta, que el resplandor y el desenfoque de
+  velocidad los convertían en manchas y rayas. En los sombreadores propios, nada de `pow()` de un número que pueda ser
+  negativo: no está definido, y las estelas de los pilotos daban así píxeles inválidos en la mitad o más de los fotogramas de
+  noche. Las luces que se suman usan `ADITIVO` (`src/render/mezcla.js`, del mapa), que no toca el alfa: ahí va la marca
+  del suelo mojado. No se sabe qué píxel lo empezó en aquel teléfono; está reproducido metiendo uno a mano.
 
 **Instalar.** En el menú principal, junto a la versión, sale el botón **Instalar** cuando el navegador lo permite
 (Chrome, Edge, Samsung Internet; en ordenador también). En iPhone y iPad el botón explica el camino de Safari:
@@ -547,7 +558,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.1**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -767,7 +778,10 @@ automático, abre la repetición desde los resultados y la recorre: los planos q
 pista que encuentra, cada plano a mano en dos momentos, los mandos, que se escondan solos y que al salir se vuelva a
 los resultados con la carrera en marcha; saca capturas de todo (`MOVIL=1` en un teléfono, `MODO=contrarreloj`).
 `tools/test/negro.mjs [calidad]` busca fotogramas en negro en un teléfono emulado: en carrera, con la resolución
-dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el contexto WebGL.
+dinámica cambiando de escalón, girando el teléfono, al perder y recuperar el contexto WebGL y cuando no vuelve.
+`tools/test/negros.mjs` (medio minuto) mete un píxel que no es un número, y otro infinito, en la foto de los reflejos y en
+la escena y comprueba que no contagian a los coches ni dejan una raya; que el reflejo sigue siendo el de three; y que una
+carrera de noche en seco no tiene píxeles inválidos ni suelo marcado como mojado.
 `node --import ./tools/test/three-hook.mjs tools/test/derrape.mjs [coche|todos]` prueba el derrape en llano: curvas de
 90° a 60, 90, 120 y 160 km/h sin derrapar, con freno y volante y con freno de mano (que no trompee, que se enderece,
 que derrapando se gire más cerrado que con agarre) y un derrape sostenido de 4 s.

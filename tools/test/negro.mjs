@@ -103,6 +103,15 @@ r = await lee();
 const kmh = await page.evaluate(() => Math.round(window.__g.session.veh.kmh));
 di(r.vacios === 0 && r.fotogramas > 10, `tras recuperarlo y seguir: ${r.fotogramas} fotogramas, ${r.vacios} vacíos · el coche va a ${kmh} km/h`);
 
+// 4. y si no vuelve: a los 12 s se dice, con un botón para reintentar (no se recarga sin permiso)
+await page.evaluate(() => window.__ext.loseContext());
+await page.waitForFunction(() => document.querySelector('.sin-imagen button'), { timeout: 25000, polling: 200 }).catch(() => {});
+const boton = await page.evaluate(() => { const b = document.querySelector('.sin-imagen button'); if (!b) return null; const r = b.getBoundingClientRect(); return { texto: b.textContent, pulsable: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b }; });
+di(boton && boton.pulsable, `si la imagen no vuelve, sale el aviso con el botón «${boton ? boton.texto : '—'}»`);
+await page.evaluate(() => window.__ext.restoreContext());
+await espera(1500);
+di(await page.evaluate(() => document.querySelector('.sin-imagen').hidden && !window.__g.world.ctxLost), 'y si acaba volviendo, el aviso se quita');
+
 const graves = errores.filter((e) => !/WebGL context lost|CONTEXT_LOST|context is lost/i.test(e));
 di(graves.length === 0, `errores de consola: ${graves.length}` + (graves.length ? '\n   ' + graves.slice(0, 4).join('\n   ') : ''));
 console.log(fallos ? `FALLAN ${fallos}` : 'todo bien');

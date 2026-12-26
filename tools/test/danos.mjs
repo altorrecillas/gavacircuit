@@ -311,9 +311,10 @@ if (REP) {
   await page.evaluate(() => { window.__t.paraTic = true; });
   await page.waitForFunction(() => window.__g.state === 'resultado', { timeout: 1800000, polling: 1000 });
   console.log(`  resultados a los ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  const vivo = await page.evaluate(() => window.__t.estado(window.__t.yo()));
   await espera(1);
-  await page.evaluate(() => window.__g.ui.emit('repeticion', { accion: 'ver' }));
+  // (los daños se leen en el mismo instante de entrar y de salir: detrás de los resultados la carrera sigue, y un roce de
+  // más entre una lectura y otra parecía un fallo de la repetición)
+  const vivo = await page.evaluate(() => { const e = window.__t.estado(window.__t.yo()); window.__g.ui.emit('repeticion', { accion: 'ver' }); return e; });
   await page.waitForFunction(() => window.__g.state === 'repeticion' && window.__g.replay, { timeout: 20000, polling: 200 });
   const t1 = await page.evaluate(() => { const D = window.__t.D(), E = D.eventos.filter((e) => e.i === window.__g.session.entries.indexOf(window.__t.yo()) && e.k === 'g'); return E.length ? E[0].t : null; });
   const ir = async (t, pausa = true) => page.evaluate((t, pausa) => { const r = window.__g.replay; r.accion('ir', (t - r.a) / (r.b - r.a)); r.pausa = pausa; r.fin = false; }, t, pausa);
@@ -330,11 +331,10 @@ if (REP) {
   console.log(`  repetición: antes del golpe ${JSON.stringify(sano.zonas)} · después ${JSON.stringify(roto.e.zonas)}, ${roto.vuelan} piezas sueltas en la repetición`);
   if (!(roto.e.zonas.morro > 0.15)) fallo('en la repetición el golpe no abolla el coche');
   await page.screenshot({ path: path.join(OUT, `danos_repeticion${sufijo}.jpg`), type: 'jpeg', quality: 86 });
-  await page.evaluate(() => window.__g.ui.emit('repeticion', { accion: 'salir' }));
+  const fuera = await page.evaluate(() => { window.__g.ui.emit('repeticion', { accion: 'salir' }); return { st: window.__g.state, e: window.__t.estado(window.__t.yo()), rep: window.__t.D() ? window.__t.D().vuelan.filter((o) => o.rep).length : -1 }; });
   await espera(0.5);
-  const fuera = await page.evaluate(() => ({ st: window.__g.state, e: window.__t.estado(window.__t.yo()), rep: window.__t.D() ? window.__t.D().vuelan.filter((o) => o.rep).length : -1 }));
   if (fuera.st !== 'resultado') fallo('al salir de la repetición no se vuelve a los resultados');
-  if (JSON.stringify(fuera.e.zonas) !== JSON.stringify(vivo.zonas) || fuera.e.abolladuras !== vivo.abolladuras || fuera.rep) fallo(`al salir de la repetición los daños no son los de la carrera: ${JSON.stringify(fuera.e.zonas)} / ${JSON.stringify(vivo.zonas)}`);
+  if (JSON.stringify(fuera.e.zonas) !== JSON.stringify(vivo.zonas) || fuera.e.abolladuras !== vivo.abolladuras || fuera.rep) fallo(`al salir de la repetición los daños no son los de la carrera: ${JSON.stringify(fuera.e.zonas)} / ${JSON.stringify(vivo.zonas)} · abolladuras ${fuera.e.abolladuras} / ${vivo.abolladuras} · piezas de la repetición ${fuera.rep}`);
 }
 
 const err = [...new Set(errores)];

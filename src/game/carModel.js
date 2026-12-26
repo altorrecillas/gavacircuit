@@ -178,7 +178,11 @@ export async function loadCarLibrary(url = 'assets/models/racecars.glb') {
   lib.blob = new THREE.DataTexture(px, 128, 64, THREE.RGBAFormat);
   lib.blob.magFilter = lib.blob.minFilter = THREE.LinearFilter; lib.blob.needsUpdate = true;
   try {
-    const gltf = await new GLTFLoader().loadAsync(url);
+    // (es el archivo más grande de la carga: con un corte de red de un momento se corría toda la visita con coches de cajas)
+    let gltf;
+    for (let i = 0; !gltf; i++) {
+      try { gltf = await new GLTFLoader().loadAsync(url); } catch (e) { if (i === 2) throw e; await new Promise((r) => setTimeout(r, i ? 2500 : 800)); }
+    }
     const found = [];
     gltf.scene.traverse((o) => {
       const m = /^rc_([a-z0-9]+)_(body|wheel|caliper|wing)_lod(\d)$/.exec(o.name);
@@ -1063,7 +1067,10 @@ export class CarModel {
   // el nivel que toca a esta distancia de la cámara (al cuadrado), según la calidad
   lodA(d2) {
     const a = LEJOS[Q.tier] ?? LEJOS.high, b = FINO[Q.tier] ?? FINO.high;
-    this.setLod(d2 > a * a ? 1 : 0, d2 < b * b, d2 <= 45 * 45);
+    // (con margen: vuelve a lo detallado un 10 % más cerca de donde lo dejó. Un rival que se mantenía justo en el límite
+    // cambiaba de modelo una y otra vez, a la vista)
+    const cerca = (r, ya) => d2 < (ya ? r * r : r * r * 0.81);
+    this.setLod(cerca(a, this.lod === 0) ? 0 : 1, cerca(b, this.fino), cerca(45, this.ala));
   }
 
   // el alerón: sube al frenar fuerte yendo deprisa (freno aerodinámico)

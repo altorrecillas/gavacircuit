@@ -135,7 +135,7 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
   let nWx = 0, nLm = -1;
 
   // pérdida del contexto WebGL: como en Gavá City (src/render/contextLoss.js)
-  let ctxLost = false;
+  let ctxLost = renderer.getContext().isContextLost();   // (pudo perderse durante la carga)
   const canvas = renderer.domElement;
   canvas.addEventListener('webglcontextlost', () => { ctxLost = true; console.warn('WebGL context lost'); releaseOnLoss(scene); });
   canvas.addEventListener('webglcontextrestored', () => { ctxLost = false; buildings.rebuildLost(); streets.rebuildLost(); });

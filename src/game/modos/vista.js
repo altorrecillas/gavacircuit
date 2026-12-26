@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CarModel } from '../carModel.js';
 import { Q } from '../../core/quality.js';
+import { ADITIVO } from '../../render/mezcla.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _c = new THREE.Color();
@@ -77,7 +78,7 @@ export class RadarVista {
       this.disposables.push(g, m); this.group.add(mesh);
     }
     // el destello de la cámara al medir: un solo plano que se lleva al radar que toca
-    const fg = new THREE.PlaneGeometry(2.4, 2.4), fm = new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    const fg = new THREE.PlaneGeometry(2.4, 2.4), fm = new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: 0, ...ADITIVO, depthWrite: false, toneMapped: false,
       map: this._halo() });
     this.flash = new THREE.Mesh(fg, fm); this.flash.visible = false; this.flash.renderOrder = 5;
     this.disposables.push(fg, fm, fm.map); this.group.add(this.flash);
@@ -221,7 +222,7 @@ export class SalidaVista {
     }
     // anillo: una corona plana aditiva que crece y se apaga
     const rg = new THREE.RingGeometry(0.82, 1, 48, 1); rg.rotateX(-Math.PI / 2);
-    const rm = new THREE.MeshBasicMaterial({ color: 0xff3b2e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const rm = new THREE.MeshBasicMaterial({ color: 0xff3b2e, transparent: true, opacity: 0, ...ADITIVO, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     this.anillo = new THREE.Mesh(rg, rm); this.anillo.renderOrder = 4; this.group.add(this.anillo);
     this.anT = 0; this.anX = 0; this.anZ = 0;
     scene.add(this.group);

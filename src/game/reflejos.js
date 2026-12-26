@@ -9,6 +9,30 @@ import { ssaoUniforms } from '../render/ssao.js';
 // hacia dónde mira cada cara y su «arriba»: el mismo convenio que THREE.CubeCamera (WebGL)
 const DIRS = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, -1, 0, 0, 0, 1], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0]];
 
+// El paso de la foto de la calle al mapa filtrado, con cada píxel revisado. En la foto salen los otros coches, que llevan
+// este mismo reflejo: un solo píxel que no fuera un número (o infinito: media precisión acaba en 65504) lo repartía el
+// filtrado por todo el mapa, los coches se dibujaban negros enteros (luces y cristales también), la foto siguiente los
+// captaba negros y ya no se curaba en toda la carrera. Pasó en un OnePlus 12 (Adreno 750) el 26-12-2026; se provoca en
+// tools/test/negros.mjs. Se mira por los bits y no con isnan() o comparando: esas pruebas el compilador de la gráfica
+// las puede dar por falsas. El tope quita además los destellos del sol (llegan a 14000 en un píxel y se veían como
+// chispazos en todos los coches); las luces de verdad se quedan muy por debajo.
+const TOPE = 256;
+const CUBO_V = /* glsl */`
+attribute vec3 outputDirection;
+varying vec3 vOutputDirection;
+void main() { vOutputDirection = outputDirection; gl_Position = vec4( position, 1.0 ); }`;
+const CUBO_F = /* glsl */`
+precision highp float; precision highp int;
+uniform highp samplerCube envMap; uniform float flipEnvMap;
+varying vec3 vOutputDirection;
+void main() {
+  highp vec3 c = textureCube( envMap, vec3( flipEnvMap * vOutputDirection.x, vOutputDirection.yz ) ).rgb;
+  if ( any( greaterThan( floatBitsToUint( c ) & uvec3( 0x7fffffffu ), uvec3( 0x7f800000u ) ) ) ) c = vec3( 0.0 );
+  gl_FragColor = vec4( clamp( c, 0.0, ${TOPE.toFixed(1)} ), 1.0 );
+}`;
+const materialCubo = () => new THREE.ShaderMaterial({ name: 'CuboRevisado', vertexShader: CUBO_V, fragmentShader: CUBO_F,
+  uniforms: { envMap: { value: null }, flipEnvMap: { value: -1 } }, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
+
 export class CarEnv {
   constructor(renderer, scene, world, { size = 128, far = 380, perFrame = 1 } = {}) {
     this.renderer = renderer; this.scene = scene; this.world = world;
@@ -44,6 +68,7 @@ export class CarEnv {
   _alloc() {
     this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.pmrem._cubemapMaterial = materialCubo();       // (el de three es el mismo, sin revisar los píxeles)
   }
   // lo que lleva cada material: el reflejo de la calle cuando lo hay; si no, el cielo del mapa (más fuerte que en el
   // resto del mundo, que lo usa a 0,35: una carrocería es un espejo)
@@ -77,21 +102,25 @@ export class CarEnv {
     r.shadowMap.autoUpdate = false; ssaoUniforms.uSSAOStr.value = 0;
     if (disc) disc.value = 0;                                        // el sol ya lo pone la luz directa: su disco haría chispas en el filtrado
     const prev = r.getRenderTarget();
-    for (let k = 0; k < n; k++) {
-      if (this.face === 0) { this.center.copy(center); this.rig.position.copy(center); this.rig.updateMatrixWorld(true); }
-      r.setRenderTarget(this.cube, this.face);
-      r.render(this.scene, this.cams[this.face]);
-      if (++this.face === 6) {
-        this.face = 0;
-        this.out = this.pmrem.fromCubemap(this.cube.texture, this.out);
-        this.ready = true;
-        if (this.texture !== this.out.texture) this._set(this.out.texture);
+    try {
+      for (let k = 0; k < n; k++) {
+        if (this.face === 0) { this.center.copy(center); this.rig.position.copy(center); this.rig.updateMatrixWorld(true); }
+        r.setRenderTarget(this.cube, this.face);
+        r.render(this.scene, this.cams[this.face]);
+        if (++this.face === 6) {
+          this.face = 0;
+          this.out = this.pmrem.fromCubemap(this.cube.texture, this.out);
+          this.ready = true;
+          if (this.texture !== this.out.texture) this._set(this.out.texture);
+        }
       }
+    } finally {
+      // (pase lo que pase al dibujar: si no, el coche propio, la hierba y el mobiliario se quedaban escondidos)
+      r.setRenderTarget(prev);
+      r.shadowMap.autoUpdate = sh; ssaoUniforms.uSSAOStr.value = ao;
+      if (disc) disc.value = discV;
+      hide.forEach((o, i) => { o.visible = vis[i]; });
     }
-    r.setRenderTarget(prev);
-    r.shadowMap.autoUpdate = sh; ssaoUniforms.uSSAOStr.value = ao;
-    if (disc) disc.value = discV;
-    hide.forEach((o, i) => { o.visible = vis[i]; });
   }
 
   dispose() { this._free(); this.users.clear(); }

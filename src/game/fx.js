@@ -3,6 +3,7 @@
 // nubes de puntos, las chispas en trazos que se estiran con su velocidad (una sola llamada de dibujo para todas) y las
 // marcas en una malla que se va reescribiendo en anillo.
 import * as THREE from 'three';
+import { ADITIVO } from '../render/mezcla.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -133,7 +134,7 @@ class Trazos {
     g.setAttribute('aPos', this.aPos); g.setAttribute('aVel', this.aVel); g.setAttribute('aChi', this.aChi);
     g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VERT_TRAZO, fragmentShader: FRAG_TRAZO, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: VERT_TRAZO, fragmentShader: FRAG_TRAZO, transparent: true, depthWrite: false, ...ADITIVO, side: THREE.DoubleSide,
       uniforms: { uLargo: { value: 0.035 }, uRes: { value: new THREE.Vector2(1280, 720) }, uExpI: { value: 1 } },
     });
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -190,7 +191,7 @@ class Cloud {
     g.setAttribute('aData', new THREE.BufferAttribute(this.data, 4).setUsage(THREE.DynamicDrawUsage));
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: frag, transparent: true, depthWrite: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      ...(additive ? ADITIVO : { blending: THREE.NormalBlending }),
       uniforms: { uScale: { value: 600 }, uLight: { value: new THREE.Color(1, 1, 1) }, uDust: { value: new THREE.Color(0.52, 0.43, 0.3) } },
     });
     this.points = new THREE.Points(g, this.mat);

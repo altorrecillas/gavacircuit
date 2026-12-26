@@ -249,8 +249,24 @@ function trasRecarga() {
 const sinImagen = document.createElement('div');
 sinImagen.className = 'sin-imagen'; sinImagen.textContent = 'Recuperando la imagen…'; sinImagen.hidden = true;
 document.body.appendChild(sinImagen);
-canvas.addEventListener('webglcontextlost', () => { sinImagen.hidden = false; pause(true); });
-canvas.addEventListener('webglcontextrestored', () => { sinImagen.hidden = true; });
+// (si en unos segundos no la devuelve, es que no va a volver sola: se dice, con un botón. Solo cuentan con el juego a la
+// vista, y no se recarga sin permiso: se perdería la carrera)
+let sinTic = 0;
+const sinContexto = () => {
+  sinImagen.textContent = 'Recuperando la imagen…'; sinImagen.hidden = false; pause(true);
+  clearInterval(sinTic);
+  let s = 0;
+  sinTic = setInterval(() => {
+    if (document.hidden || ++s < 12) return;
+    clearInterval(sinTic);
+    sinImagen.textContent = 'La tarjeta gráfica ha dejado de responder. Si al reintentar no vuelve, cierra el navegador del todo y ábrelo otra vez.';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Reintentar'; b.onclick = () => location.reload();
+    sinImagen.append(b);
+  }, 1000);
+};
+canvas.addEventListener('webglcontextlost', sinContexto);
+canvas.addEventListener('webglcontextrestored', () => { clearInterval(sinTic); sinImagen.hidden = true; });
+if (renderer.getContext().isContextLost()) sinContexto();   // (se perdió durante la carga, antes de llegar aquí)
 // lo mismo si el teléfono se pone en vertical a media carrera (sale el aviso de girarlo, que tapa la pista)
 const enVertical = matchMedia('(orientation: portrait) and (pointer: coarse)');
 enVertical.addEventListener('change', (e) => { if (e.matches) pause(true); });
@@ -352,6 +368,7 @@ async function play(o) {
   if (governor) governor.restart();            // otra carrera: la resolución que toca según fue la anterior (core/sceneGovernor.js)
   audio.musica('carrera');
   ui.show('hud', datosHud);
+  if (world.ctxLost) pause(true);              // (la gráfica se perdió durante la carga: la salida espera a que haya imagen)
   if (params.has('directo')) s.introT = 2;
   if (s.online) o.sala.cargadoYa();
 }
@@ -470,7 +487,7 @@ function frame(now) {
   const raw = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, raw); last = now; t += dt;
   fps += (1 / Math.max(raw, 1e-3) - fps) * 0.05;
   // el tamaño del lienzo solo cambia aquí, antes de dibujar: ventana o giro del móvil, y resolución dinámica
-  if (cambiaTamano) {
+  if (cambiaTamano && innerWidth >= 16 && innerHeight >= 16) {       // (una ventana sin tamaño, al minimizar: cuando lo tenga)
     cambiaTamano = false;
     renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     if (governor) governor.setCap(pixelRatioCap());

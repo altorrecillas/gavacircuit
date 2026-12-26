@@ -10,6 +10,7 @@
 // Todo se apaga de día y en seco (sin coste: ni focos en los materiales ni mallas que dibujar).
 import * as THREE from 'three';
 import { Q } from '../core/quality.js';
+import { ADITIVO } from '../render/mezcla.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // cuántos focos de faros entran en los materiales (el jugador cuenta dos) y cuántos coches dejan estela
@@ -65,8 +66,10 @@ const ESTELA_F = /* glsl */`
 uniform vec3 uCol;
 varying float vL; varying float vA; varying float vK;
 void main() {
-  float a = (1.0 - vL * vL) * pow(1.0 - vA, 2.4) * vK;
-  if (a < 0.003) discard;
+  // (con el suavizado de bordes el punto cae a veces fuera de la tira y vA pasa de 1: la potencia de un negativo no es un
+  // número, y quedaba un punto negro en la imagen; de noche, en la mitad de los fotogramas)
+  float a = max(1.0 - vL * vL, 0.0) * pow(max(1.0 - vA, 0.0), 2.4) * vK;
+  if (!(a >= 0.003)) discard;
   gl_FragColor = vec4(uCol * a, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -91,7 +94,7 @@ export class Luces {
     quad.setAttribute('aP', this.hP); quad.setAttribute('aC', this.hC); quad.setAttribute('aD', this.hD);
     quad.instanceCount = 0;
     this.hMat = new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: HALO_F, uniforms: { uPx: { value: 0.002 } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      transparent: true, depthWrite: false, ...ADITIVO, fog: false });
     this.halos = new THREE.Mesh(quad, this.hMat);
     this.halos.frustumCulled = false; this.halos.renderOrder = 8; this.halos.visible = false;
     this.halos.userData.compilar = true;          // (world.compila lo compila aunque esté oculto)
@@ -109,7 +112,7 @@ export class Luces {
     for (let s = 0; s < NE; s++) for (let i = 0; i < NP - 1; i++) { const a = (s * NP + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx);
     this.eMat = new THREE.ShaderMaterial({ vertexShader: ESTELA_V, fragmentShader: ESTELA_F, uniforms: { uCol: { value: new THREE.Color(1.0, 0.04, 0.02) } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+      transparent: true, depthWrite: false, ...ADITIVO, side: THREE.DoubleSide, fog: false });
     this.estelas = new THREE.Mesh(g, this.eMat);
     this.estelas.frustumCulled = false; this.estelas.renderOrder = 7; this.estelas.visible = false;
     this.estelas.userData.compilar = true;

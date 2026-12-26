@@ -59,6 +59,7 @@ prueba tope_fps      navegador node tools/test/tope_fps.mjs low
 prueba resolucion   navegador node tools/test/resolucion.mjs
 prueba resol_ocupada navegador node tools/test/resolucion_ocupada.mjs
 prueba calidad_pausa navegador node tools/test/calidad_pausa.mjs
+prueba negros navegador node tools/test/negros.mjs
 prueba pwa           navegador node tools/test/pwa.mjs
 prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte

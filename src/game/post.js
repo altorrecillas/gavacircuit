@@ -10,14 +10,21 @@ import * as THREE from 'three';
 
 const VERT = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 
+// Ningún píxel que no sea un número (o infinito) pasa de aquí: el resplandor lo repartía por media pantalla y el desenfoque
+// de velocidad lo estiraba en una raya negra. Los materiales de three ya salen limpios (render/pixelSano.js, del mapa);
+// esto recoge lo que dibujan los sombreadores propios. Por los bits: el compilador puede dar por falsa una comparación
+const SANO = /* glsl */`
+bool malo( vec3 c ) { return any( greaterThan( floatBitsToUint( c ) & uvec3( 0x7fffffffu ), uvec3( 0x7f800000u ) ) ); }
+vec3 sano( vec3 c ) { return malo( c ) ? vec3( 0.0 ) : min( c, vec3( 65504.0 ) ); }
+`;
+
 // primer paso del resplandor: a media resolución, solo lo que pasa del umbral (ya con la exposición puesta), y con la
 // media ponderada de Karis para que un píxel muy brillante no parpadee
-const PREFILTER = /* glsl */`
+const PREFILTER = SANO + /* glsl */`
 uniform sampler2D tMap; uniform vec2 uTexel; uniform float uExposure, uThreshold, uKnee;
 varying vec2 vUv;
 vec3 pick( vec2 uv, out float w ) {
-  vec3 c = texture2D( tMap, uv ).rgb;
-  if ( ! ( c.r + c.g + c.b < 1e7 ) ) c = vec3( 0.0 );                 // NaN o infinito
+  vec3 c = sano( texture2D( tMap, uv ).rgb );
   float br = max( c.r, max( c.g, c.b ) ) * uExposure;
   float soft = clamp( br - uThreshold + uKnee, 0.0, 2.0 * uKnee );
   soft = soft * soft / ( 4.0 * uKnee + 1e-4 );
@@ -59,7 +66,7 @@ void main() {
 }`;
 // el paso final mide en sus tres vértices cuánto disco solar se ve (el sol es lo único que brilla tanto): si un
 // edificio o un árbol lo tapan, no hay destello
-const FINAL_VERT = /* glsl */`
+const FINAL_VERT = SANO + /* glsl */`
 uniform sampler2D tScene; uniform vec2 uSun, uTexel; uniform float uFlare, uExposure;
 varying vec2 vUv; varying float vSun;
 void main() {
@@ -68,15 +75,17 @@ void main() {
   if ( uFlare > 0.0 ) {
     for ( int i = 0; i < 9; i ++ ) {
       vec2 o = vec2( float( i - ( i / 3 ) * 3 ) - 1.0, float( i / 3 ) - 1.0 ) * 1.5 * uTexel;
-      vec3 c = texture2D( tScene, uSun + o ).rgb * uExposure;
+      vec3 c = sano( texture2D( tScene, uSun + o ).rgb ) * uExposure;
       vis += smoothstep( 6.0, 20.0, max( c.r, max( c.g, c.b ) ) );
     }
     vis /= 9.0;
   }
   vSun = vis * uFlare;
 }`;
-const FINAL = /* glsl */`
+const FINAL = SANO + /* glsl */`
 uniform sampler2D tScene, tBloom;
+// la escena en un punto; si no es un número, alfa -1 (en el desenfoque no pesa nada)
+vec4 lee( vec2 uv ) { vec4 s = texture2D( tScene, uv ); return malo( s.rgb ) ? vec4( 0.0, 0.0, 0.0, -1.0 ) : vec4( min( s.rgb, vec3( 65504.0 ) ), s.a ); }
 uniform vec2 uCenter; uniform float uAspect, uBlur, uBloom, uCA, uVignette, uFlash, uSat, uContrast;
 uniform vec3 uTint; uniform vec2 uSun; uniform float uExposure; uniform vec2 uTexel;
 varying vec2 vUv; varying float vSun;
@@ -172,7 +181,8 @@ void main() {
   float r2 = dot( da, da );
   float n = hash( gl_FragCoord.xy );
   vec3 col;
-  vec4 c0 = texture2D( tScene, vUv );
+  vec4 c0 = lee( vUv );
+  if ( c0.a < 0.0 ) c0 = lee( vUv + uTexel * 1.5 );                  // (un punto suelto: el color de al lado)
   // la lluvia en el cristal: la imagen se ve a través de cada gota, desenfocada
   // (lo que se ve por la gota se mezcla después del desenfoque de la velocidad: la gota va con el coche, nítida)
   vec4 gt = vec4( 0.0 ); float gOsc = 0.0, gBri = 0.0; vec3 gRef = vec3( 0.0 );
@@ -180,7 +190,7 @@ void main() {
     gt = gotas( vUv, c0.a, gOsc, gBri );
     if ( gt.z > 0.001 ) {
       vec2 u = vUv + gt.xy, e = uTexel * ( uGotas.y > 0.001 ? 2.5 : 12.0 );
-      gRef = ( ( texture2D( tScene, u + vec2( e.x, e.y ) ) + texture2D( tScene, u - vec2( e.x, e.y ) ) + texture2D( tScene, u + vec2( -e.x, e.y ) ) + texture2D( tScene, u + vec2( e.x, -e.y ) ) ) * 0.25 ).rgb;
+      gRef = ( ( lee( u + vec2( e.x, e.y ) ) + lee( u - vec2( e.x, e.y ) ) + lee( u + vec2( -e.x, e.y ) ) + lee( u + vec2( e.x, -e.y ) ) ) * 0.25 ).rgb;
     }
   }
   #if TAPS > 0
@@ -190,7 +200,7 @@ void main() {
   if ( k > 0.0004 ) {
     vec4 acc = vec4( 0.0 );
     for ( int i = 0; i < TAPS; i ++ ) {
-      vec4 s = texture2D( tScene, vUv - d * k * ( ( float( i ) + n ) / float( TAPS ) ) );
+      vec4 s = lee( vUv - d * k * ( ( float( i ) + n ) / float( TAPS ) ) );
       float w = clamp( s.a, 0.0, 1.0 );
       acc += vec4( s.rgb * w, w );
     }
@@ -203,8 +213,8 @@ void main() {
   // aberración cromática hacia los bordes (nitro, golpes)
   if ( uCA > 0.0002 ) {
     vec2 o = d * uCA * smoothstep( 0.02, 0.6, r2 );
-    col.r = mix( col.r, texture2D( tScene, vUv - o ).r, 0.85 );
-    col.b = mix( col.b, texture2D( tScene, vUv + o ).b, 0.85 );
+    col.r = mix( col.r, lee( vUv - o ).r, 0.85 );
+    col.b = mix( col.b, lee( vUv + o ).b, 0.85 );
   }
   vec3 bloom = texture2D( tBloom, vUv + gt.xy ).rgb;
   col += bloom * uBloom * ( 1.0 + gt.z * 0.6 );
