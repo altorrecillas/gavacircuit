@@ -2,6 +2,7 @@
 // primero aquí, con su grabación, y no se borra de la lista hasta que el servidor contesta: si no hay conexión (o se
 // cierra el juego a medias) sale sola más tarde, al volver a abrirlo o al recuperar la red.
 //   envios.manda({ destino, circuito, coche, ms, sectores }, bytes) → la respuesta del servidor, o null si queda pendiente
+//   envios.apunta(vuelta, bytes)    solo la deja en la lista (manda ya lo hace; para cuando hay varias que mandar)
 //   envios.vacia()                  intenta mandar lo pendiente; devuelve cuántas vueltas han entrado
 //   envios.mejoraReto(id, ms)       ¿es esta la mejor vuelta de este dispositivo en ese reto diario?
 // La lista va en localStorage y las grabaciones, en el almacén de los fantasmas (IndexedDB, game/ghost.js). Por cada
@@ -40,12 +41,12 @@ export class Envios {
       const r = this.records.best(c.id);
       if (!r || !Array.isArray(r.sectores) || this.d.cola[c.id]) continue;
       const g = await ghostStore.get(c.id, r.coche);
-      if (g && g.bytes && g.ms === r.ms) await this._apunta({ destino: c.id, circuito: c.id, coche: r.coche, ms: r.ms, sectores: r.sectores, version: VERSION + '-previa' }, alisaBytes(g.bytes));
+      if (g && g.bytes && g.ms === r.ms) await this.apunta({ destino: c.id, circuito: c.id, coche: r.coche, ms: r.ms, sectores: r.sectores, version: VERSION + '-previa' }, alisaBytes(g.bytes));
     }
     this.d.repaso = REPASO; this._guarda();
   }
 
-  async _apunta(v, bytes) {
+  async apunta(v, bytes) {
     const q = this.d.cola[v.destino];
     if (q && q.ms <= v.ms) return false;
     this.mem.set(v.destino, bytes);
@@ -95,7 +96,7 @@ export class Envios {
   _enTurno(f) { const p = this.turno.then(f, f); this.turno = p.catch(() => {}); return p; }
 
   async manda(v, bytes) {
-    await this._apunta(v, bytes);
+    await this.apunta(v, bytes);
     if (Date.now() < this.pausa) return null;
     return this._enTurno(() => this._una(v.destino));
   }

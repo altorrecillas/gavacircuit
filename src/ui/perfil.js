@@ -230,11 +230,12 @@ export function instalarPiloto(ui) {
   const capa = h('div.gc-logros', { 'aria-live': 'polite' });
   ui.root.appendChild(capa);
   const cola = [];
-  let ocupado = false;
+  let ocupado = false, actual = null;               // actual: el que se ve, { c, t }
   const siguiente = () => {
     if (ocupado || !cola.length) return;
     ocupado = true;
     const c = cola.shift(), el = c();
+    actual = { c, t: performance.now() };
     capa.appendChild(el);
     ui._son('ok');
     setTimeout(() => { el.classList.add('sale'); setTimeout(() => { el.remove(); ocupado = false; siguiente(); }, 380); }, 3600);
@@ -246,5 +247,10 @@ export function instalarPiloto(ui) {
     h('b', r.racha > 1 ? r.racha + ' días seguidos' : 'Hecho'), h('span', r.racha > 1 ? 'Vuelve mañana para alargar la racha.' : 'Vuelve mañana y empieza una racha.')), h('em', '+' + r.xp + ' XP'))));
   perfil.on('nivel', (n) => pon(() => h('div.cartel.c-nivel', insignia(n.nivel), h('div', h('small', '¡Subes de nivel!'), h('b', 'Nivel ' + n.nivel), h('span', n.titulo)))));
   ui.cartel = (o) => pon(() => h('div.cartel' + (o.clase ? '.' + o.clase : ''), h('i.cartel-i', ico(o.ico || 'estrella')), h('div', h('small', o.sub || ''), h('b', o.titulo || ''), o.texto ? h('span', o.texto) : null), o.xp ? h('em', '+' + o.xp + ' XP') : null));
+  // los que no se han llegado a leer, para enseñarlos si la página se recarga (main.js, recarga)
+  ui.carteles = {
+    quedan: () => [...(ocupado && performance.now() - actual.t < 2500 ? [actual.c] : []), ...cola].map((c) => c().outerHTML),
+    repon: (hs) => { for (const x of hs) pon(() => { const t = document.createElement('template'); t.innerHTML = x; return t.content.firstElementChild; }); },
+  };
   return capa;
 }

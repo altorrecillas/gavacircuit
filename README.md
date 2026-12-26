@@ -547,7 +547,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.24.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -737,14 +737,28 @@ los cambios de resolución); `TRAZA=1` lo detalla y `PROGRAMAS=1` lista cada pro
 **La resolución se queda quieta en carrera** (2026-12-21). En el móvil, la resolución dinámica buscaba su nivel en cada
 carrera: bajaba y subía de escalón en la presentación, la cuenta atrás y los primeros segundos (cada cambio rehace el
 lienzo y los búferes del posproceso, un tirón a la vista), y en un móvil frenado por el procesador, no por la gráfica,
-seguía probando escalones más bajos que no servían de nada. Ahora (`ResolutionGovernor` de Gavá City con `memoria` y
-`holdForScene`, en `src/main.js`): el nivel al que se asienta la primera carrera se guarda en el aparato
-(`gavacircuit.resolucion`) y las siguientes, también al volver a abrir el juego, empiezan en él con la pantalla de carga
-delante y no lo cambian en toda la carrera salvo que vaya un 30 % más lenta durante 4,5 s; con la pantalla de carga no
-se mide (lo que tarda ahí un fotograma es la carga, no el dibujo). `tools/test/resolucion.mjs` (en `todas.sh`, unos
-10 minutos) lo comprueba en un móvil emulado (844×390, procesador ×4, media): corre la primera carrera de la sesión,
-otra seguida, y al volver a abrir el juego con la memoria y sin ella, y cuenta los cambios de resolución a la vista de
-cada una. Resultado: 6, 0, 0 y 4 (antes, de 3 a 7 en cada carrera).
+seguía probando escalones más bajos que no servían de nada. Ahora el nivel se guarda en el aparato
+(`gavacircuit.resolucion`) y cada carrera empieza en el suyo con la pantalla de carga delante, también al volver a abrir
+el juego; con la pantalla de carga no se mide (lo que tarda ahí un fotograma es la carga, no el dibujo).
+`tools/test/resolucion.mjs` (en `todas.sh`, unos 10 minutos) lo comprueba en un móvil emulado (844×390, procesador ×4,
+media): corre la primera carrera de la sesión, otra seguida, y al volver a abrir el juego con la memoria y sin ella, y
+cuenta los cambios de resolución a la vista de cada una.
+
+**Y se decide entre carreras** (2026-12-26). El nivel guardado se buscaba en plena carrera y solo bajaba: una carrera con
+otro programa ocupando la gráfica (o, en el móvil, varias con la salida frenada por el procesador) dejaba el juego
+borroso para siempre. Ahora lo lleva `SceneGovernor` (`src/core/sceneGovernor.js`, del mapa): sube o baja un escalón
+según cómo haya ido la carrera anterior entera, detrás de la pantalla de carga, y lo que no sirve se prueba cada vez menos.
+Las reglas están en el README de Gavá City y en la cabecera del fichero. `tools/test/resolucion_logica.mjs [chivato]` las
+comprueba sin navegador (2 segundos: gráficas ocupadas, móviles justos, ahorro de batería, salidas lentas, circuitos de
+peso distinto, recuerdos estropeados) y `tools/test/resolucion_ocupada.mjs`, en el juego de verdad con tiempos de fotograma
+de mentira.
+
+**La calidad cambiada desde la pausa** se aplica al volver al menú, como dice la nota del ajuste: el lienzo, el mapa y
+los coches se montan con ella, así que el juego se recarga (hasta la 0.24.0 no pasaba nada hasta recargar la página a
+mano). Lo que se iba a enseñar (la copa, el podio, los circuitos si se pidió «Otro circuito», los carteles de logro sin
+leer) y el modo elegido esperan al otro lado, tras el toque de la portada, y las vueltas por enviar (la del circuito y la
+del reto de hoy) quedan apuntadas antes de mandar la primera, para que la recarga no se lleve ninguna. En línea no se recarga dentro de la sala, porque echaría de ella:
+al salir. `tools/test/calidad_pausa.mjs [carrera] [reto] [copa] [sala]` lo comprueba con los menús de verdad.
 
 `CIRCUITO=cantintorer tools/test/minimapa.mjs [fotos=6]` corre una carrera y saca recortes del minimapa con el plano
 (circuito entero y girando), con la calle y el barrio que pone y lo que cuesta pintarlo (`MOVIL=1` en un teléfono).

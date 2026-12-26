@@ -5,7 +5,8 @@
 //   ?auto=1   el piloto automático lleva el coche del jugador      ?fps=1   contador      ?q=low|medium|high|ultra
 //   &hora=manana|mediodia|tarde|atardecer|noche  &clima=despejado|lluvia|azar   el tiempo de esa carrera (game/clima.js)
 import * as THREE from 'three';
-import { Q, setTier, detectTier, ResolutionGovernor, pixelRatioCap } from './core/quality.js';
+import { Q, setTier, detectTier, pixelRatioCap } from './core/quality.js';
+import { SceneGovernor } from './core/sceneGovernor.js';
 import { frameCap } from './core/frameCap.js';
 import { createWorld } from './game/world.js';
 import { Ground } from './world/ground.js';
@@ -113,9 +114,9 @@ const MUESTRAS = matchMedia('(pointer: coarse)').matches && devicePixelRatio >= 
 const fx = new FX(scene, world, ground, { particles: Q.tier === 'low' ? 220 : 520 });
 const post = POST && Post.supported(renderer) ? new Post(renderer, { samples: Q.msaa ? MUESTRAS : 0, levels: Q.tier === 'medium' ? 5 : 6, taps: Q.tier === 'medium' ? 6 : 10 }) : null;
 world.post = post;
-// (memoria: la resolución a la que llegó en la última carrera; la siguiente, aunque sea otro día, empieza ahí)
-// (holdForScene: asentada, no vuelve a probar en toda la carrera salvo que vaya un 30 % más lenta; tools/test/resolucion.mjs)
-const governor = params.has('pr') ? null : new ResolutionGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin, memoria: 'gavacircuit.resolucion', holdForScene: true });
+// resolución dinámica: se decide entre carrera y carrera, tras la pantalla de carga, con lo que haya tardado la anterior,
+// y se recuerda de un día para otro (core/sceneGovernor.js; tools/test/resolucion_logica.mjs)
+const governor = params.has('pr') ? null : new SceneGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin, memoria: 'gavacircuit.resolucion' });
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
 const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas, piloto: params.has('auto') };
@@ -132,7 +133,7 @@ let session = null, lastPlay = null, wait = null, sala = null, estadoVisto = '',
 arrancarPwa();          // instalable y con copia para abrir sin conexión (sw.js); en local solo con ?sw=1
 
 // ---- lo que pide la interfaz
-ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu'); });
+ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu', trasRecarga()); });
 ui.on('vista', (v) => { if (state !== 'juego' && state !== 'cargando' && state !== 'resultado' && state !== 'repeticion') backdrop.set(v); });
 ui.on('jugar', (o) => play(o));
 ui.on('pausa', () => pause(true));
@@ -146,7 +147,8 @@ ui.on('siguiente', ({ accion, ir, copa }) => {
   else if (accion === 'repetir' && lastPlay) play(lastPlay);
   // campeonato (ui/campeonato.js): de los resultados de una prueba a la clasificación de la copa o al podio
   else if (accion === 'copa') toMenu({ ir: ir || 'copa', copa });
-  else toMenu();
+  // (si hay que recargar por la calidad, la pantalla que tocaba se apunta: la interfaz no sobrevive)
+  else toMenu(accion === 'otro' && calidadPendiente() ? { ir: 'circuito', modo: ui.modo } : undefined);
 });
 // ---- en línea: la sala
 ui.on('sala', (o) => salaAccion(o));
@@ -189,7 +191,7 @@ async function salaAccion(o) {
   else if (a === 'listo') sala.listo(o.listo ?? !sala.perfil.listo);
   else if (a === 'config') sala.setConfig({ circuito: o.circuito ?? sala.config.circuito, vueltas: o.vueltas ?? sala.config.vueltas });
   else if (a === 'empezar') sala.empezar();
-  else if (a === 'salir') { sala.cerrar(); sala = null; }
+  else if (a === 'salir') { sala.cerrar(); sala = null; if (calidadPendiente()) setTimeout(() => { if (state === 'menu' && !sala) recarga(); }, 0); }   // (cuando la interfaz ya ha vuelto atrás)
 }
 function playOnline(d) {
   const remotos = [];
@@ -216,8 +218,32 @@ ui.on('ajuste', ({ clave, valor }) => {
   else if (clave === 'inclinar') input.enableTilt(!!valor);
   else if (clave === 'conduccion') { if (session) session.veh.assist = { ...(session.veh.assist || {}), brake: valor !== 'agarre' }; }
   else if (clave === 'giro') { if (session && session.veh && session.veh.assist) session.veh.assist.giro = +valor || 1; }
-  else if (clave === 'calidad') { if (state !== 'juego') setTimeout(() => location.reload(), 250); }
+  // solo desde el menú: en la pausa, al volver a él (toMenu); con una sala abierta, al salir de ella (recargar echa de la sala)
+  else if (clave === 'calidad') setTimeout(() => { if (state === 'menu' && !sala && calidadPendiente()) location.reload(); }, 250);
 });
+// la calidad se elige al arrancar (el lienzo, el mapa y los coches se montan con ella): cambiada desde la pausa, el juego
+// se recarga al volver al menú, ya con los resultados vistos, o al salir de la sala si se corría en línea. Lo que se iba
+// a enseñar (la clasificación o el podio de una copa, los circuitos, los carteles de logro que no han llegado a salir)
+// espera al otro lado, tras el toque de la portada
+const calidadPendiente = () => (settings.get('calidad') || 'auto') !== (calidad || 'auto');
+const VUELTA = 'gavacircuit.vuelta';
+function recarga(datos) {
+  state = 'cargando';
+  ui.show('carga'); ui.loading(0, 'Con la calidad gráfica que has elegido', 'Recargando el juego');
+  audio.musica(null); audio.pausa(false);
+  setTimeout(() => {                                // (lo justo para que se vea por qué y acabe de guardarse lo de la sesión)
+    try { sessionStorage.setItem(VUELTA, JSON.stringify({ modo: ui.modo, ...datos, carteles: ui.carteles.quedan() })); } catch (_) { /* sin almacén: al menú */ }
+    location.reload();
+  }, 400);
+}
+function trasRecarga() {
+  try {
+    const { carteles, ...d } = JSON.parse(sessionStorage.getItem(VUELTA) || '{}'); sessionStorage.removeItem(VUELTA);
+    if (carteles) ui.carteles.repon(carteles);
+    if (d.modo) ui.modo = d.modo;
+    return d.ir ? d : undefined;
+  } catch (_) { return undefined; }
+}
 // sin imagen: el sistema puede quitarle el contexto gráfico al navegador (un móvil justo de memoria, un controlador que
 // se reinicia) y devolvérselo al cabo de un momento. Mientras tanto la carrera no sigue a ciegas: queda en pausa
 const sinImagen = document.createElement('div');
@@ -238,10 +264,11 @@ document.addEventListener('visibilitychange', () => {
 // lo que quedó sin enviar a la clasificación (sin conexión, o el juego cerrado a medias): sale en los menús
 const mandaPendientes = () => envios.repasa(circuitos).then(() => { if (envios.pendientes) return envios.vacia().then((n) => { if (n) ui.resumen?.(true); }); }).catch((e) => console.warn('[clasificación]', e));
 function toMenu(datos) {
-  if (envios.pendientes) mandaPendientes();
+  if (envios.pendientes && !calidadPendiente()) mandaPendientes();     // (si se va a recargar, al volver)
   paraRepeticion();
   if (session) { session.dispose(); session = null; }
   fx.clear();
+  if (calidadPendiente()) { recarga(datos); return; }
   state = 'menu'; ui.show('menu', datos); audio.musica('menu'); audio.pausa(false);
   backdrop.set({ tipo: 'menu' });
   climaMenu();
@@ -322,7 +349,7 @@ async function play(o) {
   ui.loading(1, info.nombre, fase);
   rig.snap = true;
   state = 'juego';
-  if (governor) governor.restart();            // otra escena: la resolución dinámica vuelve a buscar su nivel (o va a la recordada)
+  if (governor) governor.restart();            // otra carrera: la resolución que toca según fue la anterior (core/sceneGovernor.js)
   audio.musica('carrera');
   ui.show('hud', datosHud);
   if (params.has('directo')) s.introT = 2;

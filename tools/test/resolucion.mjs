@@ -1,4 +1,4 @@
-// Gavá Circuit · la resolución dinámica al empezar las carreras en un móvil (core/quality.js, ResolutionGovernor, con
+// Gavá Circuit · la resolución dinámica al empezar las carreras en un móvil (core/sceneGovernor.js, con
 // memoria «gavacircuit.resolucion»). Cada cambio de resolución rehace el lienzo y los búferes del posproceso: en un
 // móvil es un tirón que se ve. Se corren cuatro carreras con el piloto automático y se apunta cada cambio, con su fase
 // (carga, que no se ve, previa, cuenta o carrera) hasta los 40 s de carrera:
@@ -13,7 +13,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8140/';
 const FRENO = +(process.argv[2] || 4), q = process.argv[3] || 'medium', CIRCUITO = process.env.CIRCUITO || 'cantintorer';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: 'new', args: [...GL_ARGS, '--no-sandbox', '--mute-audio', '--window-size=844,390'] });
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: 'new', protocolTimeout: 900000, args: [...GL_ARGS, '--no-sandbox', '--mute-audio', '--window-size=844,390'] });
 const page = await browser.newPage();
 const errores = [];
 page.on('pageerror', (e) => errores.push(e.message));

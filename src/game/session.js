@@ -388,10 +388,16 @@ export class Session {
     const a = [];
     if (isRecord) a.push(track.id);
     if (reto && reto.id && envios.mejoraReto(reto.id, ev.ms)) a.push(reto.id);
+    const vuelta = (destino) => ({ destino, circuito: track.id, coche: spec.id, ms: ev.ms, sectores: ev.sectors });
+    const cartel = (destino) => (o) => { this.onlineState = { ...o, reto: destino !== track.id }; if (!this.disposed) ui.resultadoOnline(this.onlineState); };
+    if (a.length) cartel(a[0])({ estado: 'enviando' });
+    // (todas a la lista antes de mandar la primera: con la red lenta, si el juego se recarga o se cierra mientras tanto,
+    // la del reto no se pierde)
+    for (const destino of a) await envios.apunta(vuelta(destino), bytes);
     for (const destino of a) {
-      const esReto = destino !== track.id, pon = (o) => { this.onlineState = { ...o, reto: esReto }; if (!this.disposed) ui.resultadoOnline(this.onlineState); };
+      const esReto = destino !== track.id, pon = cartel(destino);
       pon({ estado: 'enviando' });
-      const r = await envios.manda({ destino, circuito: track.id, coche: spec.id, ms: ev.ms, sectores: ev.sectors }, bytes);
+      const r = await envios.manda(vuelta(destino), bytes);
       if (!r) pon({ estado: 'pendiente' });
       else if (r.aceptado) {
         pon({ estado: 'aceptado', puesto: r.puesto, total: r.total, record: r.record, mejora: r.mejora, ms: ev.ms });

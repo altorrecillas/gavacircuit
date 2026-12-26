@@ -39,7 +39,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
       interruptor({ etiqueta: 'Flechas en las curvas', nota: 'Líneas de luz en el suelo y paneles en cada curva hacia donde gira: amarillo, ámbar o rojo según cuánto hay que frenar', valor: g('flechasCurva') !== false, alCambiar: pon('flechasCurva') }),
     ] },
     { id: 'imagen', t: 'Imagen', ico: 'imagen', filas: () => [
-      selector({ etiqueta: 'Calidad gráfica', nota: ui.pantalla === 'pausa' ? 'Se aplica al volver al menú' : 'Automática se ajusta sola. Al cambiarla, el juego se recarga',
+      selector({ etiqueta: 'Calidad gráfica', nota: ui.pantalla === 'pausa' ? 'Se aplica al volver al menú: el juego se recarga' : 'Automática se ajusta sola. Al cambiarla, el juego se recarga',
         opciones: [{ v: 'auto', t: 'Automática' }, { v: 'low', t: 'Baja' }, { v: 'medium', t: 'Media' }, { v: 'high', t: 'Alta' }, { v: 'ultra', t: 'Ultra' }], valor: calidad,
         // el cambio se confirma al cabo de un momento (o al salir), para poder pasar por varias opciones sin recargar en cada una
         alCambiar: (v) => { calidad = v; ui._son('mover'); clearTimeout(relojCal); relojCal = setTimeout(confirmaCalidad, 1400); } }),

@@ -18,7 +18,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let fallos = 0;
 const di = (ok, que) => { if (!ok) fallos++; console.log((ok ? 'ok   ' : 'FALLA ') + que); };
 
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: 'new', args: [...GL_ARGS, '--no-sandbox'] });
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: 'new', protocolTimeout: 900000, args: [...GL_ARGS, '--no-sandbox'] });
 const page = await browser.newPage();
 const errores = [];
 page.on('pageerror', (e) => errores.push(e.message));
@@ -52,23 +52,27 @@ let r = await lee();
 di(r.fotogramas > 10 && r.vacios === 0, `en carrera, sin tocar nada: ${r.fotogramas} fotogramas, ${r.vacios} vacíos`);
 
 // 1. escalones de la resolución dinámica: se le hace creer al regulador que el juego va a 25 fps (baja un escalón, ve
-//    que no gana nada y lo deshace) y luego que va sobrado (sube)
+//    que no gana nada y lo deshace) y luego, un nivel más abajo, que va a 200 (sube de una vez al tope)
 const hay = await page.evaluate(() => {
   const gv = window.__g.governor; if (!gv) return false;
   const real = gv.update.bind(gv); gv.__real = real; gv.__n = 0;
   const set = gv.set.bind(gv); gv.set = (pr) => { gv.__n++; set(pr); };
-  gv.update = (dt, now) => real(window.__finge || dt, now);
+  // (varios fotogramas de mentira por cada uno de verdad: con la máquina cargada salen pocos y no se acababa nunca)
+  gv.update = (dt, now) => { if (!window.__finge) return real(dt, now); for (let t = 0; t < 80; t += window.__finge) real(window.__finge, now); };
+  gv.mem = null; gv.restart(); localStorage.removeItem('gavacircuit.resolucion'); gv.mem = null; gv.restart(); gv.set(gv.cap); gv.__n = 0;
   window.__finge = 40; return true;
 });
 if (!hay) di(false, 'no hay regulador de resolución (¿?pr= en la dirección?)');
 else {
-  await espera(9000);
-  await page.evaluate(() => { window.__finge = 12; const gv = window.__g.governor; gv.noUpUntil = 0; gv.noDownUntil = 0; });
-  await espera(9000);
+  // (con la máquina cargada salen pocos fotogramas y las ventanas del regulador tardan más: se espera a los escalones, no a un reloj)
+  const escalones = (n) => page.waitForFunction((k) => window.__g.governor.__n >= k, { timeout: 45000, polling: 200 }, n).catch(() => {});
+  await escalones(2); await espera(1500);
+  await page.evaluate(() => { const gv = window.__g.governor; gv.set(gv.cap * 0.72); window.__finge = 5; });
+  await escalones(4); await espera(1500);
   await page.evaluate(() => { window.__finge = 0; });
   r = await lee();
   const pasos = await page.evaluate(() => window.__g.governor.__n);
-  di(pasos >= 2, `la resolución dinámica ha dado ${pasos} escalones (${r.tamanos.join(', ')})`);
+  di(pasos >= 4, `la resolución dinámica ha dado ${pasos} escalones (${r.tamanos.join(', ')})`);
   di(r.vacios === 0, `con esos escalones: ${r.fotogramas} fotogramas, ${r.vacios} vacíos · el fotograma más largo, ${r.lento} ms`);
 }
 
