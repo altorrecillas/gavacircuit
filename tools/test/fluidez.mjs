@@ -55,7 +55,7 @@ await page.evaluate(() => {
   if (g.governor) { const s = g.governor.set.bind(g.governor); M.escalones = []; g.governor.set = (pr) => { M.escalones.push([M.fase, performance.now(), pr]); s(pr); }; }
   if (g.audio && g.audio.unlock) { mide(g.audio, 'unlock', 'sonido·montar'); mide(g.audio, 'musica', 'sonido·música'); }
   mide(g.ui, 'show', 'pantalla'); mide(g.backdrop, 'set', 'fondo');
-  M.chunks0 = w.buildings.chunks.size;
+  M.chunks0 = w.buildings.built;
   M.fase = 'portada';
 });
 await espera(SEG * 1000);
@@ -100,7 +100,7 @@ await espera(3200);
 const suena = await page.evaluate(() => { const S = window.__flu.son, r = (v) => (v === null ? null : Math.round(v)); return { antes: S.antes, negados: S.negados, sinContexto: S.tCtx === null, tCtx: r(S.tCtx), tCorre: r(S.tCorre), tSuena: r(S.tSuena), latencia: S.lat }; });
 await page.evaluate(() => { window.__flu.fase = 'menu'; });
 await espera(6000);
-const M = await page.evaluate(() => { const M = window.__flu, w = window.__g.world; return { t: M.t, largas: M.largas, partes: M.partes, escalones: M.escalones || [], chunks: [M.chunks0, w.buildings.chunks.size], estado: window.__g.state, pr: window.__g.renderer.getPixelRatio() }; });
+const M = await page.evaluate(() => { const M = window.__flu, w = window.__g.world; return { t: M.t, largas: M.largas, partes: M.partes, escalones: M.escalones || [], chunks: [M.chunks0, w.buildings.built], estado: window.__g.state, pr: window.__g.renderer.getPixelRatio() }; });
 await browser.close();
 
 // ---- informe

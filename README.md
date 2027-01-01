@@ -558,7 +558,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.1**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.2**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -598,6 +598,14 @@ bash tools/sync_mapa.sh
 Copia el motor del mundo y los datos del mapa y apunta la versión en `MAPA_VERSION.txt`. Sustituye por completo
 `src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` y los modelos del mapa: cualquier
 cambio hecho a mano en esas carpetas se pierde.
+
+**Edificios en cuadros compactos** (mapa del 2027-01-01). Los muros y tejados de todo el pueblo van ahora en 102 cuadros
+siempre puestos, en vez de dos mallas por manzana (lo cuenta el README de Gavá City). En carrera (`llamadas.mjs`,
+1600×900), la imagen pasa de 427 a 287 llamadas de dibujo en Centre (media) y de 317 a 288 en Can Tintorer (alta), y la
+pasada previa de alta, de 237 a 210. Lo que el juego espera detrás de la pantalla de carga lo dice
+`buildings.readyAround()`, que usa `readyAround` de `src/game/world.js`: `buildings.chunks` ya solo lleva los balcones
+(las manzanas construidas, para las pruebas, las cuenta `buildings.built`). En `update()` del mundo, el terreno y los
+árboles van detrás del cielo: en la pasada del sol solo dibujan lo que cabe en su mapa de sombras.
 
 Dos capacidades del mapa que el juego usa para la avenida del Mar:
 

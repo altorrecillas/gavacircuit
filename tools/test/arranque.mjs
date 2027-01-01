@@ -105,7 +105,7 @@ await page.evaluate(() => {
   // la sesión se crea al pedir la carrera: se engancha su frame en cuanto exista
   const engancha = () => { const s = g.session; if (s && !s.__medida) { s.__medida = true; mide(s, 'frame', 'sesión'); } else setTimeout(engancha, 5); };
   engancha();
-  M.foto = (que) => { const i = g.renderer.info; (M.fotos ||= []).push([que, performance.now(), i.programs ? i.programs.length : 0, i.memory.textures, i.memory.geometries, w.buildings.chunks.size]); };
+  M.foto = (que) => { const i = g.renderer.info; (M.fotos ||= []).push([que, performance.now(), i.programs ? i.programs.length : 0, i.memory.textures, i.memory.geometries, w.buildings.built]); };
   M.foto('menú');
   M.fase = 'pide';
 });

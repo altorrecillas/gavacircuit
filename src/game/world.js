@@ -148,8 +148,7 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
     request(x, z) { buildings.requestAll(x, z); streets.requestAll(x, z); },
     // listo para jugar alrededor de (x, z): construidas las manzanas y calles a menos de r metros
     readyAround(x, z, r = 300) {
-      const c = buildings.meta.chunk, cc = buildings.pack.arrays.chunkCount;
-      for (let id = 0; id < c.nx * c.nz; id++) if (cc[id] && buildings._dist(id, x, z) < r && !buildings.chunks.has(id)) return false;
+      if (!buildings.readyAround(x, z, r)) return false;
       const k = streets.sw.meta.chunk;
       for (let id = 0; id < k.nx * k.nz; id++) if (streets._dist(id, x, z) < r && !streets.chunks.has(id)) return false;
       // y ya a la vista: las mallas nuevas se enseñan unas pocas por fotograma (world/gpuOnly.js)
@@ -159,11 +158,9 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
     addAO(m) { withSSAO(m); },
     setSun(elev, azim) { atmo.setSun(elev, azim); },
     update(cam, dt, t, look) {
-      terrain.update(cam);
       if (groundDetail) groundDetail.update(cam.position.x, cam.position.z);
       if (grass) grass.update(cam, t);
       water.update(t);
-      trees.update(cam);
       buildings.update(cam);
       streets.update(cam);
       cars.update(cam);
@@ -188,6 +185,9 @@ export async function createWorld({ renderer, scene, camera, params, onProgress 
       if (look) focus.copy(look);
       else { cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); focus.copy(cam.position).addScaledVector(fwd, 40); focus.y = terrain.heightAt(focus.x, focus.z); }
       atmo.update(focus);
+      // detrás del cielo: en la pasada del sol solo dibujan lo que cabe en su mapa de sombras, que se acaba de mover (al
+      // saltar la cámara, en la repetición o el menú, el primer fotograma salía sin las sombras de los árboles)
+      terrain.update(cam); trees.update(cam);
       renderer.toneMappingExposure = atmo.exposure * autoExp.scale;
     },
     // post: el posproceso del juego (game/post.js), si lo hay; stats: llamadas y triángulos de la escena
