@@ -100,7 +100,7 @@ export function limpiarNombre(valor) {
   let s = valor
     .normalize("NFC")
     .replace(/[\s\p{Z}]+/gu, " ")
-    .replace(/\p{C}/gu, "") // control, formato (anchura cero, inversión de texto), uso privado…
+    .replace(/[\p{C}\p{Default_Ignorable_Code_Point}]/gu, "") // control, formato (anchura cero, inversión de texto), uso privado, letras de relleno…
     .replace(/[<>&"'`\\]/g, "")
     .replace(/(\p{M})\p{M}+/gu, "$1") // un solo acento por letra
     .replace(/ {2,}/g, " ")
@@ -249,7 +249,7 @@ export function validarEnvio(cuerpo, catalogo, ahora) {
 
   const jugador = typeof cuerpo.jugador === "string" ? cuerpo.jugador.toLowerCase() : "";
   if (!RE_UUID.test(jugador)) return mal("jugador_invalido", "«jugador» tiene que ser un UUID");
-  if (typeof cuerpo.clave !== "string" || !RE_CLAVE.test(cuerpo.clave)) {
+  if (!esClave(cuerpo.clave)) {
     return mal("clave_invalida", "«clave» tiene que tener entre 16 y 128 caracteres ASCII sin espacios");
   }
 
@@ -291,3 +291,4 @@ export function validarEnvio(cuerpo, catalogo, ahora) {
 }
 
 export const esUUID = (texto) => typeof texto === "string" && RE_UUID.test(texto.toLowerCase());
+export const esClave = (texto) => typeof texto === "string" && RE_CLAVE.test(texto);

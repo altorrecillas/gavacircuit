@@ -5,7 +5,7 @@ Servidor gratuito en **Cloudflare** (un Worker y una base de datos D1) que guard
 - Clasificación por circuito (y por coche), tu puesto y los que tienes cerca, y un resumen para el menú en una sola petición.
 - Cada tiempo llega con el fantasma de la vuelta, y el servidor comprueba que esa vuelta pasa de verdad por todas las puertas del circuito antes de guardarla.
 - Reto diario: un circuito y un coche distintos cada día, con su propia clasificación.
-- Sin cuentas: cada dispositivo crea una identidad anónima (un UUID y una clave) la primera vez.
+- **Un nombre es de una sola cuenta**, sin correo ni contraseña: cada aparato crea una identidad anónima (un UUID y una clave) la primera vez, y quien juega en varios los une con un código de ocho letras. Ver «Cuentas».
 - Las salas multijugador **no** están aquí: el juego usa para eso el servidor `multijugador` (carpeta `servidor-multijugador`).
 
 ## Cómo funciona
@@ -47,6 +47,7 @@ Lo que gasta cada petición (medido en local con 300 tiempos en un circuito; «p
 | `POST /api/tiempo` no válido (422) | 0 | 0 |
 | `POST /api/tiempo` que no mejora | puesto + 10 | 2 |
 | `POST /api/tiempo` que mejora | puesto + 15 | 8 a 11 |
+| `POST /api/cuenta` | unas 10 + un tiempo por circuito | 1, y el cambio de nombre |
 
 - Con 100 jugadores al día mirando menús y clasificaciones se queda muy lejos de los límites. El primero que se alcanzaría es el de filas leídas, y solo con clasificaciones de miles de jugadores.
 - Un fantasma ocupa 16 bytes por cada décima de segundo: **unos 10 KB por minuto de vuelta** (30 KB una vuelta de 3 minutos). 500 MB dan para unos 17.000 fantasmas de 3 minutos (o 50.000 de un minuto). Si hiciera falta sitio, ver «Mantenimiento».
@@ -77,8 +78,10 @@ node node_modules/wrangler/bin/wrangler.js d1 execute gavacircuit --local --comm
 
 ### Pruebas
 
-`npm test` (= `node --test test/`) ejecuta tres grupos:
+`npm test` (= `node --test test/`) ejecuta cinco grupos:
 
+- `test/migracion.test.js`: las migraciones sobre una base de datos de antes de las cuentas, con nombres repetidos.
+- `test/cuentas.test.js`: unir, salir, echar, nombres que caducan y nombres que se parecen, sin servidor (`test/d1.js` es un D1 de mentira sobre el SQLite de Node, con la hora que haga falta).
 - `test/validar.test.js`: el validador y el reto diario, sin servidor, con circuitos de prueba propios.
 - `test/api.test.js`: la librería del juego (`src/net/api.js`) en Node: formato GCF1 byte a byte, identidad, y que sin servidor todo devuelve `null`.
 - `test/servidor.test.js`: arranca `wrangler dev` en el puerto 8798 con una base de datos nueva (`.wrangler/pruebas`, se borra al acabar) y le habla por HTTP: enviar, mejorar, empates, puestos, cerca, resumen, reto diario, descarga del fantasma byte a byte, todos los rechazos, la clave, CORS y el límite por hora.
@@ -95,7 +98,11 @@ Todo es JSON salvo el fantasma. Los errores son `{ "error": "codigo", "detalle":
 | `GET /api/clasificacion?circuito=ID&coche=ID\|todos&limite=50&desde=0` | `{ circuito, coche, total, desde, tiempos: [fila] }` |
 | `GET /api/clasificacion/cerca?circuito=ID&jugador=UUID&radio=3` | `{ circuito, total, puesto, tuyo, tiempos: [fila] }` |
 | `GET /api/resumen?jugador=UUID` | `{ circuitos: [ { circuito, total, record, tuyo } ], diario: { fecha, circuito, coche, id, total, record, tuyo } }` |
-| `POST /api/tiempo` | `{ aceptado: true, mejora, puesto, total, record, id, mejor }` |
+| `POST /api/tiempo` | `{ aceptado: true, mejora, puesto, total, record, id, mejor, nombre, nombreOcupado? }` |
+| `POST /api/cuenta` | `{ ok: true, nombre, visible, aparatos, tiempos, titular }` |
+| `POST /api/cuenta/codigo` | `{ ok: true, codigo: "K7QM-3XPA", caduca: 600 }` |
+| `POST /api/cuenta/unir` | `{ ok: true, cuenta: { nombre, visible, aparatos, tiempos, titular } }` |
+| `POST /api/cuenta/salir` | como `/api/cuenta` |
 | `GET /api/fantasma/ID` | los bytes GCF1 (`application/octet-stream`) |
 | `GET /api/diario` | `{ fecha, circuito, coche, id }` |
 
@@ -128,7 +135,29 @@ Todo es JSON salvo el fantasma. Los errores son `{ "error": "codigo", "detalle":
 - `jugador` es un UUID que crea el dispositivo y `clave`, un secreto aleatorio (16 a 128 caracteres) que crea con él. La primera vez que aparece un jugador se guarda el hash SHA-256 de su clave; después, los envíos de ese jugador tienen que traer la misma clave o se responde **403 `clave_incorrecta`**.
 - `version` es la versión de la física del juego (se guarda con el tiempo). `fantasma` son los bytes GCF1 en base64.
 - La vuelta **solo se guarda si mejora** la que ese jugador tenía en ese circuito (un tiempo igual no la sustituye). La respuesta dice siempre cómo queda: `mejora` (si se ha guardado), `puesto`, `total` de tiempos del circuito, `record` (si es el mejor tiempo del circuito), y el `id` y el tiempo (`mejor`, en ms) de su mejor vuelta, sea esta o la anterior.
-- Si el jugador ha cambiado de nombre, el nombre nuevo se pone en todos sus tiempos.
+- El tiempo va a la **cuenta** de ese aparato y sale con el nombre de la cuenta, que es el que dice `nombre` en la respuesta. El `nombre` del envío solo sirve para ponérselo a una cuenta que aún no tiene: si es de otra, la vuelta entra igual, con el de serie («Piloto 3F2A»), y la respuesta lleva `nombreOcupado: true`.
+
+### Cuentas
+
+Hasta la versión 1.0 del servidor cada aparato era un jugador y el nombre, un adorno: quien jugaba en el móvil y en el ordenador salía dos veces en la clasificación con el mismo nombre. Ahora (`src/cuentas.js`, como en la liga de Woodpetanker's):
+
+- **El nombre es único**, sin contar mayúsculas, acentos, espacios ni signos: «Ramón», «ramon» y «RA.MON» son el mismo, y tampoco vale uno con letras invisibles, de otro alfabeto que se vean igual, o que mezcle el latino con el griego o el cirílico. Se lo queda el primero que lo pide; si lo cambia, el de antes queda libre. También queda libre el de una cuenta que no ha corrido nunca, sin más aparatos y sin abrir el juego en treinta días (la columna `usado`); uno con tiempos no caduca. «Piloto» y «Piloto 3F2A» no son de nadie.
+- **Una cuenta son uno o varios aparatos.** Cada uno conserva su UUID y su clave; la columna `cuenta` de `jugadores` dice a cuál se ha unido (NULL: la cuenta es él mismo). Los tiempos están siempre a nombre de la cuenta, y `cerca` y `resumen` contestan lo mismo desde cualquiera de sus aparatos.
+- **Para unir otro aparato**: el que tiene la cuenta pide un código (vale diez minutos y una sola vez; se guarda solo su hash, y pedir otro anula el anterior) y el otro lo escribe. En cada circuito queda la mejor vuelta de las dos; el nombre es el de la cuenta que dio el código, y si no tenía, el de la otra. Si el que escribe el código es el que creó su cuenta (`titular`), con él van los aparatos que se le hubieran unido; si solo era uno de ellos, se va él solo y su cuenta de antes se queda como está.
+- **Para dejarla**: un aparato unido sale y empieza una cuenta vacía, sin nombre; los tiempos se quedan en la que deja. Desde el que la creó, los que salen son todos los demás, y el código que hubiera dado deja de valer.
+
+Las cuatro rutas llevan `jugador` y `clave` en el cuerpo:
+
+- **`cuenta`**: cómo está. Con `nombre`, lo pide: 409 `nombre_ocupado`, 422 `nombre_invalido` o `nombre_no_permitido`. `visible` es el que sale en las tablas.
+- **`cuenta/unir`**: con `codigo`. Sin `confirma: true` no cambia nada: contesta `{ mirando: true, cuenta, tuya }`, para enseñar a quién se va a unir. 422 `codigo_invalido`, 409 `misma_cuenta` (también al repetir el código con el que se acaba de unir, por si se perdió la respuesta).
+- **`cuenta/salir`**: sin nada más; contesta cómo queda la cuenta de ese aparato.
+- Límites por hora y por IP (de una IPv6, sus primeros 64 bits): 120 consultas, 20 códigos, 20 intentos de unir y 20 de salir; después, 429 `demasiadas_peticiones`. Un código son 8 letras de un alfabeto de 30: no se adivina.
+
+Los nombres que ya había los reparte la migración `0002_cuentas.sql`: si dos aparatos llevaban el mismo, se lo queda el que ha corrido hace menos (el otro puede ser el de un navegador que se borró) y el otro sale con el de serie hasta que se una a él o elija otro. Los que llevan algún signo o letra que SQLite no sabe pasar a limpio se ponen la primera vez que ese aparato abre el juego. El juego lo avisa al abrirse.
+
+En el juego, el nombre se pide al salir del campo, no a cada letra: a medio escribir, la cuenta cambiaría a un trozo del nombre y soltaría el que tenía. Un aparato que deja la cuenta conserva sus récords marcados con `aparte`, para no mandarlos como si fueran de la nueva.
+
+Sin el aparato ni un código, una cuenta **no se puede recuperar** (no hay correo ni contraseña). Para devolvérsela a alguien a mano, ver «Mantenimiento».
 
 Códigos de error:
 
@@ -142,8 +171,11 @@ Códigos de error:
 | 405 | `metodo_no_permitido` | |
 | 413 | `cuerpo_grande` | El envío ocupa más de 512 KB. |
 | 422 | (ver «Qué se comprueba») | El tiempo no es válido. |
+| 409 | `nombre_ocupado`, `misma_cuenta` | Cuentas: el nombre es de otra, o el código es de la propia. |
+| 429 | `demasiadas_peticiones` | Cuentas: demasiados intentos en esa hora desde esa IP. Trae `espera` (segundos). |
 | 429 | `demasiados_envios` | Más de 30 envíos aceptados en esa hora desde esa IP. Trae `espera` (segundos). |
 | 500 | `error_interno` | |
+| 503 | `reintenta` | El aparato se acaba de unir a otra cuenta mientras llegaba el envío: el juego lo repite. |
 
 ### Qué se comprueba en un tiempo
 
@@ -262,6 +294,9 @@ $W "SELECT id, nombre, coche, ms, datetime(fecha / 1000, 'unixepoch') AS fecha, 
 # Borrar una vuelta tramposa por su id
 $W "UPDATE totales SET n = n - 1 WHERE (circuito, coche) IN (SELECT circuito, coche FROM tiempos WHERE id = 'ID'); DELETE FROM tiempos WHERE id = 'ID'"
 
+# Liberar un nombre (quien lo tenía pasa a salir con el de serie)
+$W "UPDATE tiempos SET nombre = 'Piloto ' || upper(substr(jugador, 1, 4)) WHERE jugador = (SELECT jugador FROM jugadores WHERE nombre = 'NOMBRE'); UPDATE jugadores SET nombre = NULL, nombre_clave = NULL WHERE nombre = 'NOMBRE'"
+
 # Borrar todos los tiempos del jugador que hizo esa vuelta, y recontar
 $W "DELETE FROM tiempos WHERE jugador = (SELECT jugador FROM tiempos WHERE id = 'ID')"
 $W "DELETE FROM totales; INSERT INTO totales (circuito, coche, n) SELECT circuito, coche, COUNT(*) FROM tiempos GROUP BY circuito, coche"
@@ -285,8 +320,9 @@ Cuando cambie la física del juego (`version`), los tiempos antiguos siguen ahí
 ```
 src/index.js             Worker: rutas, CORS, consultas a D1 y límite de envíos
 src/validar.js           Comprobaciones de un tiempo y de su fantasma (módulo puro)
+src/cuentas.js           Cuentas: nombre único, códigos y unir aparatos
 src/circuitos.js         Catálogo de circuitos y reto diario (módulo puro)
-migrations/              Tablas de D1: tiempos, jugadores, totales, limites
+migrations/              Tablas de D1: tiempos, jugadores, totales, limites, codigos
 test/                    Pruebas (npm test)
 wrangler.jsonc           Configuración de Cloudflare: nombre, base de datos, ORIGENES
 publicar_servidor.sh     Publica el servidor en Cloudflare paso a paso (--prueba: solo en local)

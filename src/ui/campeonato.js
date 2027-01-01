@@ -1,5 +1,6 @@
 // Campeonato en la interfaz: las copas con su detalle, la salida de una copa (dificultad, coche y color), la
 // clasificación entre pruebas, el podio final y lo que añade a la pantalla de resultados. Datos: game/campeonato.js.
+import { tipoDe } from '../game/zonas.js';
 import { h, cambiar, poner, miles, hex, svg, km } from './dom.js';
 import { icono, silueta } from './iconos.js';
 import { boton, cabecera, selector, selectorDificultad, muestra } from './piezas.js';
@@ -8,7 +9,6 @@ import { ico } from './perfil.js';
 import { campeonato, COPAS, DIFICULTADES, HORAS, CLIMAS, PUNTOS, PUNTOS_VUELTA, TROFEOS, copaDe, modoDe, trofeoDe } from '../game/campeonato.js';
 import { perfil, PINTURAS } from '../game/perfil.js';
 
-const TIPOS = { circuito: 'Circuito', tramo: 'Tramo', sprint: 'Sprint' };
 const T = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const HORA_ICO = {
   manana: T('<path d="M2.5 18.5h19M6.5 18.5a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5v3M9.8 6.2L12 4l2.2 2.2M4.6 11.6l1.5 1M19.4 11.6l-1.5 1"/>'),
@@ -86,7 +86,7 @@ export function pCampeonato(ui, { copa } = {}) {
       return h('div.cp-pr' + (r ? '.hecha' : '') + (ahora ? '.ahora' : ''),
         h('i.cp-pr-n', k + 1),
         miniTrazado(ui, p.circuito),
-        h('div.cp-pr-t', h('b', ci.nombre), h('span', (p.modo && p.modo !== 'carrera' ? m.nombre + ' · ' : '') + (TIPOS[ci.tipo] || 'Sprint') + ' · ' + km(ci.longitud) + ' · ' + m.texto(p))),
+        h('div.cp-pr-t', h('b', ci.nombre), h('span', (p.modo && p.modo !== 'carrera' ? m.nombre + ' · ' : '') + tipoDe(ci).nombre + ' · ' + km(ci.longitud) + ' · ' + m.texto(p))),
         ambiente(p),
         mio ? h('div.cp-pr-r', h('b', ord(mio.puesto)), h('span', '+' + mio.puntos)) : ahora ? h('div.cp-pr-r.sig', h('small', 'Siguiente')) : h('div.cp-pr-r'));
     });
@@ -227,7 +227,7 @@ function tarjetaPrueba(ui, c, n, { boton: b } = {}) {
   return h('div.panel.cp-sig.an', { style: { '--i': 2 } },
     h('h3', 'Prueba ' + (n + 1) + ' de ' + c.pruebas.length, h('i', m.nombre)),
     h('div.cp-sig-c', miniTrazado(ui, p.circuito, 'grande'),
-      h('div', h('small.sel-lugar', TIPOS[ci.tipo] || 'Sprint'), h('b.cp-sig-n', ci.nombre),
+      h('div', h('small.sel-lugar', tipoDe(ci).nombre), h('b.cp-sig-n', ci.nombre),
         h('div.cp-sig-d', h('span', icono('vueltas'), m.texto(p)), h('span', icono('regla'), km(ci.longitud)), h('span', icono('piloto'), (riv + 1) + ' coches')),
         ambiente(p))),
     h('p.cp-sig-p', 'Puntos: ' + PUNTOS.slice(0, riv + 1).join(' · ') + ' · ' + PUNTOS_VUELTA + ' por la vuelta rápida'),

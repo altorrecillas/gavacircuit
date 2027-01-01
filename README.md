@@ -11,7 +11,10 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - **Contrarreloj** con fantasmas (el tuyo y el récord mundial) y **carrera** contra rivales.
 - **22 circuitos por los barrios de Gavà**, con el nombre de los barrios por los que pasan y sobre sus calles reales,
   en tres tipos. Los **circuitos** son vueltas largas que unen barrios vecinos (de un minuto y cuarto a tres minutos
-  por vuelta), los **tramos** van de un punto a otro y los **sprints** son la vuelta corta de un solo barrio:
+  por vuelta), los **tramos** van de un punto a otro y los **sprints** son la vuelta corta de un solo barrio. Para
+  elegir se va en dos pasos: primero el sitio (doce: once barrios o zonas y el Gran Premi) y, dentro, cuál de sus
+  recorridos, con una tarjeta que dice qué es cada tipo (`src/game/zonas.js`; uno que une dos barrios está en los dos).
+  Donde solo hay uno, o solo valen los de un tipo (Punta a punta), no hay segundo paso:
 
   | Circuito | Por dónde va | Largo | Dificultad |
   |---|---|---|---|
@@ -55,6 +58,21 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   `lupa.mjs` (plano de detalle: suelo, obstáculos, eje y vallas) y `revisa.mjs [circuito|todos]` (auditoría del
   recorrido contra el mapa: eje sobre acera o fuera de la calzada, lenguas de acera que se meten en la pista, pasos de
   menos de 2 m libres y objetos fijos dentro del carril, con sus coordenadas para mirarlos con la lupa).
+  **Las vallas** rojas y blancas que cierran las calles las pone `vallas.mjs` (lo llama `construye.mjs`; con
+  `--solo-vallas` las recalcula sin tocar nada más). Van en la boca de cada calle, donde la pondría quien organiza la
+  carrera: pasada la curva de los bordillos y a 1,5 m o más de la línea de la acera por la que se corre, tres metros
+  más adentro si hay sitio, de fachada a fachada y dejando hueco a árboles, postes y coches aparcados. Hasta la 0.26
+  iban en el primer sitio que quedaba fuera del pasillo de carrera, que es más estrecho que la calzada que se ve: en
+  los cruces quedaban encima del asfalto y las de dos calles de la misma esquina se cortaban en X (40 parejas; 102
+  vallas a menos de 1,5 m del pasillo).
+  Cuando todas las calles tienen la suya, el generador suelta un coche por el circuito entero (`fugas.mjs`: inunda el mapa
+  desde el eje con los choques y las alturas del juego) y cierra cada calzada por la que aún se pueda ir: el otro lado de
+  una avenida con mediana, una rotonda que la red dibuja a medias, una isleta. De 160 salidas abiertas en los 22 circuitos
+  se pasa a ninguna; por las aceras, las plazas y los descampados se sigue pudiendo salir. `tools/test/vallas.mjs` lo
+  comprueba en diez segundos: ninguna salida por la calzada, ninguna valla en X, ninguna cruza la pista ni se acerca a
+  menos de 1,5 m (con `HOJA=<carpeta>` dibuja un plano de cada una). En las cuestas, la valla choca desde lo más bajo de su
+  suelo hasta lo más alto (`tramoDeValla`, en `src/game/track.js`): con la altura de su centro, una de 25 m se atravesaba
+  por la punta de arriba.
   Al regenerar, `construye.mjs` **conserva los puntos de control ya publicados** (los que siguen cayendo sobre el
   recorrido nuevo se quedan donde estaban, y la cuenta de controles no cambia aunque la pista mida unos metros más o
   menos), para que las vueltas y los fantasmas de la clasificación sigan valiendo cuando el mapa base mueve un bordillo.
@@ -97,9 +115,10 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - **4 coches** inventados, sin marcas: Urbano Uno (utilitario negro de cristales tintados), Rambla GT, Garraf RS y Marina
   Hyper. Cada uno se modela en Blender con un motor propio de superficies (`tools/blender/rc_body.py`, `rc_trim.py`,
   `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle.
-- **Cinco cámaras**: persecución, persecución lejana, capó, parachoques e interior (tecla C). La de persecución va
-  60 cm por encima del techo de cada coche y mira un poco por delante de él, para ver la calle por encima del coche
-  y no solo el coche (`sobre` y `ahead` en `src/game/camera.js`).
+- **Cinco cámaras** (tecla C): persecución, persecución lejana, capó, parachoques e interior. Se empieza con la
+  **persecución lejana** desde la 0.27; a quien ya jugaba con la cercana se le cambia una vez al abrir esa versión, y luego
+  manda lo que elija (`src/game/settings.js`). La cercana va 60 cm por encima del techo de cada coche y mira un poco por
+  delante de él, para ver la calle por encima del coche y no solo el coche (`sobre` y `ahead` en `src/game/camera.js`).
 - **Nada tapa el coche** (2026-12-21). Las hojas que quedan entre la cámara y el coche, a menos de 1,5 m de la línea
   que los une, y las que están a menos de 2 m de la cámara se aclaran con un tramado: la copa se abre y deja ver el coche,
   y su sombra sigue (`uFocus` y `uNearFade` de `src/world/trees.js`, del mapa; el juego los pone en
@@ -132,7 +151,7 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   Donde no hay sitio en la acera, el panel va plano sobre lo que cierra la curva por fuera, como en los circuitos
   urbanos de verdad: encima de la valla del circuito, de un muro bajo, una barandilla o un seto (con dos patas cortas),
   o en la cara de la fachada o del muro alto, a la altura de los otros; sin colisión propia (ya choca lo que lo
-  sostiene) y nunca dentro del pasillo. Así quedan 564 de los 588 paneles de los 22 circuitos (397 de pie y 167
+  sostiene) y nunca dentro del pasillo. Así quedan 565 de los 601 paneles de los 22 circuitos (401 de pie y 164
   montados); `tools/test/atascos.mjs` corre cada circuito con los paneles y cuenta los atascos. Todo es una malla de líneas,
   una de caras y una de cajas por circuito, animadas en el shader (`src/game/flechas.js`).
 - **Minimapa con el plano de Gavà**: debajo del circuito se ven las manzanas, las calles con su anchura real, los
@@ -200,6 +219,12 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   de varias vueltas la primera no, porque lleva dentro la salida). Al elegir circuito
   salen los mejores tiempos de todos y, al acabar, el puesto mundial; el reto del día tiene además su propia tabla. Si no hay conexión
   al acabar la vuelta, queda guardada y se envía sola más tarde, aunque se cierre el juego (`src/game/envios.js`).
+  **Cada nombre es de una sola cuenta**, sin correo ni contraseña, y la misma cuenta sirve en el móvil y en el ordenador:
+  en Piloto → «Nombre y cuenta», un aparato crea un código de ocho letras y el otro lo escribe. Se juntan los tiempos de
+  los dos (en cada circuito queda el mejor, con su vuelta grabada, que pasa a ser también «Tu récord» y «Tu fantasma» en
+  el otro); el nivel, los logros y las copas siguen siendo de cada aparato. De la cuenta se puede salir, y desde el que
+  la creó, sacar a los demás. Si el nombre ya es de otro, el juego lo dice al abrirse y mientras tanto se sale como
+  «Piloto 3F2A» (`src/game/cuenta.js`, `src/ui/cuenta.js`; el servidor, en `server/README.md`).
   Prueba de punta a punta con varios pilotos contra el servidor local: `tools/test/clasif.mjs`.
 - **Tu rival**: en contrarreloj corre contigo, en dorado, el fantasma de quien tienes **justo delante en la
   clasificación mundial** de ese circuito (o del reto de hoy); si aún no tienes tiempo, el del último de la tabla. El
@@ -598,7 +623,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.26.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.27.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -700,11 +725,16 @@ dónde se recoloca cada uno). Cuando un coche se sale, `tools/test/traza.mjs` y
 `tools/test/traza_fina.mjs` enseñan los segundos anteriores (mandos, guiñada, carga y deslizamiento de cada eje), y
 `tools/test/lento.mjs <circuito> <coche>` dice dónde se queda parado y qué controles cruza por fuera de su ancho (una
 vuelta el doble de larga en `vuelta.mjs` es un control que no contó).
-`tools/test/flujo.mjs` recorre los menús de verdad con teclado en un navegador sin ventana (portada → circuito →
-coche → carrera → pausa) y guarda una captura de cada pantalla.
+`tools/test/flujo.mjs` recorre los menús de verdad con teclado en un navegador sin ventana (portada → sitio →
+recorrido → coche → carrera → pausa) y guarda una captura de cada pantalla.
 `tools/test/movil.mjs [movil|movil-pequeno|movil-ancho|movil-vertical|tableta|tableta-vertical]` hace ese mismo
 recorrido **tocando la pantalla** en un teléfono o una tableta emulados (pisa el acelerador táctil 5 s) y revisa cada
 pantalla: nada fuera, botones de 40 px, letra de 9 px (`PANTALLAS=1` añade ajustes, clasificaciones y créditos).
+`tools/test/circuitos.mjs [ancho] [alto] [movil]` prueba el menú de circuitos: los sitios, sus recorridos, a dónde lleva
+cada camino (carrera, modos, sala) y que nada se corta ni se pisa (hasta 844×340, un móvil con las barras del navegador); `tools/test/zonas.mjs`, sin navegador, que ningún
+circuito se quede fuera. `tools/test/cuentas.mjs` (con el servidor local en marcha) prueba la cuenta en línea con dos
+navegadores que se llaman igual: el aviso, el código, los tiempos juntos, los récords de uno en el otro, y salir de la
+cuenta o sacar al otro.
 `tools/test/deslizar.mjs [movil|tableta]` conduce una contrarreloj con dos dedos en un teléfono o una tableta
 emulados (uno en el gas, otro deslizando) y comprueba el giro con el dedo: sin flechas, la zona bajo los botones, cuánto
 gira a medio recorrido y a fondo, que el coche gira, que al pasarse y volver gira en el acto, que al levantar el dedo
@@ -935,7 +965,9 @@ ancho libre con cinco cortes por punto del eje, para que la línea de los rivale
 - **El servidor**: `bash server/publicar_servidor.sh` lo publica en Cloudflare preguntando antes de tocar la cuenta
   (crea la base de datos la primera vez; `--prueba` hace solo lo local); los pasos a mano, en `server/README.md`. Hay
   que volver a publicarlo cada vez que cambien los circuitos o la comprobación de vueltas. Las salas en línea usan el
-  servidor `multijugador` ya publicado, que no necesita nada nuevo para este juego.
+  servidor `multijugador` ya publicado, que no necesita nada nuevo para este juego. Si una versión trae cambios en los
+  dos, **primero el servidor y después la web**: el juego de antes sigue entendiéndose con el servidor nuevo, y el nuevo
+  con el de antes se queda sin cuentas.
 
 ## Créditos y licencias de los datos
 

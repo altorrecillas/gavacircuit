@@ -30,7 +30,9 @@ await hasta((e) => e.pantalla === 'menu');
 await foto('menu');
 await page.keyboard.press('Enter');                      // primera opción del menú
 await foto('circuito');
-await page.keyboard.press('Enter');                      // el circuito que tiene el foco
+await page.keyboard.press('Enter');                      // el sitio que tiene el foco
+await foto('recorrido');
+await page.keyboard.press('Enter');                      // y su recorrido
 await foto('coche');
 await page.keyboard.press('Enter');                      // el coche elegido
 await foto('salida');

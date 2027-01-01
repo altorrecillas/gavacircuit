@@ -57,10 +57,7 @@ export class Session {
     // vallas y arco: también para la física
     this.view = new TrackView(track, { ground, statics: st, world });
     scene.add(this.view.group);
-    st.extra = track.barriers.map((b) => {
-      const y = world.heightAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
-      return { x0: b[0], z0: b[1], x1: b[2], z1: b[3], kind: 5, y0: y - 1.5, y1: y + 0.95 };
-    }).concat(this.view.segs, decks ? decks.rails().map((r) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], kind: 5, y0: r[4] - 0.6, y1: r[4] + r[5] })) : []);
+    st.extra = track.barrierSegs((x, z) => ground.height(x, z)).concat(this.view.segs, decks ? decks.rails().map((r) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], kind: 5, y0: r[4] - 0.6, y1: r[4] + r[5] })) : []);
     const pt = { x: 0, z: 0 };
     const mkDriver = (sp, skill, seed) => {
       const free = (x, z) => { pt.x = x; pt.z = z; const h = world.heightAt(x, z); return !st.pushOut(pt, sp.hw + 0.45, h + 0.3, h + 1.3, false); };
@@ -325,6 +322,9 @@ export class Session {
       this.lapDist0 = me.dist; this.paceK = 0;
       if (!ev.valid) { ui.hud.aviso('Vuelta anulada', 'mal'); audio.aviso('mal'); }
       else {
+        // (uno mejor de la misma cuenta puede haber llegado de otro aparato después de empezar: game/cuenta.js)
+        const ya = g.records.get(this.track.id, this.spec.id);
+        if (ya && (!this.record || ya.ms < this.record.ms)) this.record = { ...ya };
         const old = this.record ? this.record.ms : null;
         // (aparte del récord propio: uno del modo fácil de antes puede ser mejor que el rival y no estar en la tabla)
         const rv = cuenta && this.rival && !this.rival.batido && L.ms < this.rival.ms ? this.rival : null;

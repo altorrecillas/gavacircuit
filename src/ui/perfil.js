@@ -82,19 +82,20 @@ export function pPiloto(ui, { pest = 'resumen' } = {}) {
   const coche = ui.coche(ui.settings && ui.settings.get('coche'));
   const nMed = [0, 0, 0, 0, 0]; for (const c of ui.circuitos) nMed[perfil.medalla(c.id)]++;
   const nLog = LOGROS.filter((l) => perfil.conseguido(l.id)).length;
-  const nombre = String((ui.settings && ui.settings.get('nombre')) || '').trim() || 'Piloto';
+  const elNombre = h('b'), ponNombre = () => { elNombre.textContent = String((ui.settings && ui.settings.get('nombre')) || '').trim() || 'Piloto'; };
+  ponNombre();
 
   // ---- la ficha de la izquierda
   const ficha = h('div.panel.pil-ficha.an', { style: { '--i': 0 } },
     h('div.pil-id', insignia(nv.nivel, 'gr'),
-      h('div', h('small', 'Nivel ' + nv.nivel + (nv.max ? ' · máximo' : '')), h('b', nombre), h('span.pil-tit', perfil.titulo()))),
+      h('div', h('small', 'Nivel ' + nv.nivel + (nv.max ? ' · máximo' : '')), elNombre, h('span.pil-tit', perfil.titulo()))),
     barraNivel(nv),
     h('p.pil-xp', nv.max ? h('span', miles(nv.xp) + ' XP') : [h('span', miles(nv.xp - nv.desde) + ' / ' + miles(nv.hasta - nv.desde) + ' XP'), h('em', 'Nivel ' + (nv.nivel + 1) + ' a ' + miles(nv.hasta - nv.xp) + ' XP')]),
     nv.siguiente ? h('p.pil-sig', ico('insignia'), h('span', 'Nivel ' + nv.siguiente.n + ': ', h('b', '«' + nv.siguiente.nombre + '»'))) : null,
     h('div.pil-cuentas',
       h('div', h('small', 'Medallas'), h('div.pil-meds', [4, 3, 2, 1].map((n) => h('span', medallaSVG(n), h('b', nMed[n]))))),
       h('div', h('small', 'Logros'), h('b', nLog + '/' + LOGROS.length))),
-    boton('Cambiar nombre', { ico: 'piloto', clase: 'bt-sec pil-nombre', alPulsar: () => ui.ir('ajustes', { pest: 'juego', foco: 'nombre' }) }));
+    boton('Nombre y cuenta', { ico: 'piloto', clase: 'bt-sec pil-nombre', alPulsar: () => (ui.cuenta ? ui.ir('cuenta') : ui.ir('ajustes', { pest: 'juego', foco: 'nombre' })) }));
 
   // ---- pestañas
   const dato = (ic, t, v, sub, k) => h('div.pil-dato.an', { 'data-f': true, 'data-son': 'no', style: { '--i': k } }, ico(ic), h('small', t), h('b', v), sub ? h('span', sub) : null);
@@ -192,6 +193,7 @@ export function pPiloto(ui, { pest = 'resumen' } = {}) {
     h('div.pil-c', ficha, cuerpo));
   pinta(act, true);
   return {
+    cuenta: ponNombre,
     id: 'piloto', el, velo: 'lleno', ayuda: [['mover', 'Mover'], ['pest', 'Pestaña'], ['atras', 'Atrás']],
     entrar() { ui.vista({ tipo: 'menu' }); },
     foco: () => botones[act],

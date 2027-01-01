@@ -52,6 +52,25 @@ export function trazadoSVG(pista, { clase = '', marcas = true } = {}) {
     + `<path class="tz-borde" d="${d}" pathLength="1"/><path class="tz-linea" d="${d}" pathLength="1"/>${extra}</svg>`);
 }
 
+// Varios recorridos a la vez, cada uno en su sitio y con el color de su tipo: los de un barrio, al elegir circuito. Los que
+// comparten calle van uno encima de otro, del más largo al más corto, y los de abajo son más gruesos para que se vean.
+export function trazadosSVG(pistas, clases) {
+  const gs = pistas.map((p) => geometria(p)), m = 6;
+  const minX = Math.min(...gs.map((g) => g.minX)), minZ = Math.min(...gs.map((g) => g.minZ));
+  const ancho = Math.max(...gs.map((g) => g.maxX)) - minX, alto = Math.max(...gs.map((g) => g.maxZ)) - minZ, k = 100 / Math.max(ancho, alto, 1);
+  const orden = gs.map((g, i) => ({ g, i, L: pistas[i].longitud || g.pts.length })).sort((a, b) => b.L - a.L);
+  let bordes = '', lineas = '';
+  orden.forEach(({ g, i }, n) => {
+    let d = '';
+    for (let j = 0; j < g.pts.length; j += 2) d += (j ? 'L' : 'M') + ((g.pts[j] - minX) * k).toFixed(2) + ' ' + ((g.pts[j + 1] - minZ) * k).toFixed(2);
+    if (g.cerrado) d += 'Z';
+    const w = 1.5 + (orden.length - 1 - n) * 1.1;
+    bordes += `<path class="tz-borde" style="stroke-width:${(w + 2).toFixed(1)}" d="${d}" pathLength="1"/>`;
+    lineas += `<path class="tz-linea ${clases[i]}" style="stroke-width:${w.toFixed(1)}" d="${d}" pathLength="1"/>`;
+  });
+  return svg(`<svg class="trazado dibuja varios" viewBox="${-m} ${-m} ${(ancho * k + 2 * m).toFixed(1)} ${(alto * k + 2 * m).toFixed(1)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${bordes}${lineas}</svg>`);
+}
+
 // caché de pistas: pide cada una una sola vez
 export class Pistas {
   constructor(cargar) { this.cargar = cargar; this.mapa = new Map(); }

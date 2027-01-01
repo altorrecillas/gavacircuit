@@ -130,7 +130,7 @@ await F.page.screenshot({ path: path.join(OUT, 'clasif_6_carrera.jpg'), type: 'j
 await B.abre();
 await B.ve(() => { const g = window.__g; if (g.state === 'portada') g.ui._empezar ? g.ui._empezar() : g.ui.emit('empezar'); });
 await espera(1);
-await B.ve((c) => window.__g.ui.ir('circuito', { modo: 'carrera', circuito: c }), C);
+await B.ve((c) => window.__g.ui.ir('recorrido', { modo: 'carrera', circuito: c, lista: window.__g.circuitos }), C);
 await espera(3);
 f = await B.ve(() => Array.from(document.querySelectorAll('.sel-tiempos .mt-f')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
 const top = (await tabla(C)).slice(0, 4).map((x) => x.nombre);

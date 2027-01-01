@@ -10,6 +10,7 @@
 //                                      ms, sectores, version: '1', fantasma: bytes });
 //   if (r?.aceptado && r.mejora) …                            // r.puesto, r.total, r.record, r.id
 //   const rival = api.decodificarFantasma(await api.fantasma(tabla.tiempos[0].id));
+//   const c = await api.cuenta({ nombre: 'Alex' });          // el nombre es de una sola cuenta (game/cuenta.js)
 
 // Dirección del servidor. Cambia BASE_PUBLICA por la que dé `wrangler deploy` al publicarlo.
 const BASE_PUBLICA = 'https://gavacircuit.servidor-multijugador.workers.dev';
@@ -96,7 +97,8 @@ export function fantasma(id) {
 
 // Envía una vuelta. `fantasma` son los bytes GCF1 (Uint8Array, ver codificarFantasma);
 // `jugador` y `clave` son por defecto los de identidad().
-//   → { aceptado: true, mejora, puesto, total, record, id, mejor }   el servidor la ha dado por buena
+//   → { aceptado: true, mejora, puesto, total, record, id, mejor, nombre }   el servidor la ha dado por buena
+//        (`nombre`: con el que sale en la tabla. Si la cuenta aún no tenía y el pedido es de otra, `nombreOcupado`)
 //   → { aceptado: false, error, detalle, estado }                    el servidor la ha rechazado
 //        (estado 422: la vuelta no es válida; 403: la clave no es la de ese jugador;
 //         429: demasiados envíos, y entonces trae también `espera`, en segundos)
@@ -121,6 +123,43 @@ export function enviarTiempo(tiempo) {
     const datos = await r.json();
     return r.ok ? datos : { ...datos, aceptado: false, error: datos.error || 'error', detalle: datos.detalle || '', estado: r.status };
   }, espera * 4);          // (la vuelta grabada ocupa hasta 60 kB: con mala cobertura tarda más que una consulta)
+}
+
+// ---------------------------------------------------------------- cuenta
+//
+// Un nombre es de una sola cuenta, y una cuenta puede usarse en varios aparatos: cada uno conserva su identidad y el
+// servidor sabe a qué cuenta pertenece (server/src/cuentas.js). Las cuatro devuelven null si no hay conexión o el servidor
+// es de los de antes, y { ok: false, error, detalle, estado } si dice que no.
+
+const pedirCuenta = (ruta, datos) =>
+  pedir('/api/cuenta' + ruta, { method: 'POST', body: JSON.stringify({ ...identidad(), ...datos }) }, async (r) => {
+    const d = await r.json();
+    return r.ok ? d : r.status === 404 || r.status >= 500 ? null : { ...d, ok: false, estado: r.status };
+  });
+
+// Cómo está la cuenta de este aparato y, con `nombre`, ponérselo.
+//   → { ok: true, nombre (o null), visible (como sale en las tablas), aparatos, tiempos }
+//   → errores: nombre_ocupado (409), nombre_invalido y nombre_no_permitido (422)
+export function cuenta({ nombre } = {}) {
+  return pedirCuenta('', { nombre });
+}
+
+// Un código para usar esta cuenta en otro aparato: { ok: true, codigo: "K7QM-3XPA", caduca (segundos) }. Vale una vez.
+export function codigoCuenta() {
+  return pedirCuenta('/codigo', {});
+}
+
+// Este aparato deja la cuenta a la que se había unido y empieza una suya, sin nombre ni tiempos. Desde el que la creó, la
+// dejan todos los demás. → como cuenta()
+export function salirCuenta() {
+  return pedirCuenta('/salir', {});
+}
+
+// Pasa este aparato a la cuenta que dio el código, y junta los tiempos de las dos. Sin `confirma` solo dice de quién es:
+//   → { ok: true, mirando: true, cuenta: {…}, tuya: {…} }   y con `confirma`, { ok: true, cuenta: {…} }
+//   → errores: codigo_invalido (422), misma_cuenta (409), demasiadas_peticiones (429)
+export function unirCuenta(codigo, confirma = false) {
+  return pedirCuenta('/unir', { codigo, confirma });
 }
 
 // ---------------------------------------------------------------- identidad

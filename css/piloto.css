@@ -431,3 +431,33 @@
 .gc[data-tactil="1"] .cs-coche { min-height: 40px; }
 .gc[data-tactil="1"] :is(.pil-dato small, .pil-med-s small, .pil-logro-t > small, .pil-cuentas small, .pil-id small, .pil-chip small, .cartel small, .re-pil-m small, .re-pil-l small, .re-pil-s small, .re-copa-p small, .re-copa > div small,
   .cp-copa-t small, .cp-tcab, .cp-prem small, .cp-pr-r.sig small, .pd-tit small, .cp-tn .tu, .cp-riv span, .cp-tn small, .pil-prog small, .pil-dato span, .cp-copa-t span, .cp-pr-t span, .piloto-tit) { font-size: max(.76rem, 9px); }
+
+/* ---------------------------------------------------------------- cuenta en línea (ui/cuenta.js) */
+/* lo que dice el servidor del nombre, bajo la etiqueta del campo */
+.fila-e .cu-est { min-height: 1.25em; color: var(--gris); }
+.fila-e .cu-est[data-e="tuyo"] { color: #7fd18b; } .fila-e .cu-est:is([data-e="ocupado"], [data-e="mal"]) { color: #ff8d7a; }
+.cu-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.4rem; min-height: 0; align-self: center; align-items: start; max-width: 82rem; }
+.cu-yo, .cu-ops, .cu-op { display: flex; flex-direction: column; gap: .8rem; min-width: 0; } .cu-ops { gap: 1rem; }
+.cu-yo h3, .cu-op h3 { margin: 0; }
+.cu-yo .fila { margin: 0; grid-template-columns: 1fr; gap: .4rem; padding: .7rem .8rem .8rem; } .cu-yo .fila-c { min-width: 0; } .cu-yo .txt { width: 100%; }
+.cu-nota { margin: 0; color: rgba(241, 237, 228, .78); font-size: .95rem; line-height: 1.4; }
+.cu-datos { display: flex; gap: 2.2rem; }
+.cu-aviso { display: none; gap: .8rem; padding: .8rem 1rem; background: rgba(255, 90, 60, .13); box-shadow: inset 3px 0 0 var(--rojo); }
+.cu-aviso.ver { display: flex; } .cu-aviso .ico { flex: none; width: 1.5rem; height: 1.5rem; color: #ff8d7a; } .cu-aviso p { margin: 0; font-size: .95rem; line-height: 1.4; }
+.cu-codigo { display: flex; align-items: center; gap: 1.2rem; min-height: 3.6rem; }
+.cu-codigo b { font: italic 700 condensed 2.9rem/1 var(--f-tit); letter-spacing: .12em; color: var(--ambar); user-select: text; -webkit-user-select: text; }
+.cu-codigo span { color: var(--gris); font-size: .9rem; font-variant-numeric: tabular-nums; } .cu-codigo .bt-t { color: inherit; font-size: inherit; }
+.cu-unir { display: flex; align-items: stretch; gap: .8rem; }
+.cu-unir .fila { flex: 1; min-width: 0; margin: 0; } .cu-unir .fila-c { min-width: 0; } .cu-unir .txt { width: 13rem; font-size: 1.35rem; letter-spacing: .14em; text-align: center; text-transform: uppercase; }
+.cu-unir .bt { height: auto; }
+.cu-dice { margin: 0; min-height: 1.4em; font-size: .98rem; color: #7fd18b; } .cu-dice.mal { color: #ff8d7a; }
+.p-cuenta.espera .bt { opacity: .55; pointer-events: none; }
+/* en el menú principal: el nombre que hay puesto es de otra cuenta */
+.piloto.ocupado .piloto-t b { color: #ff8d7a; } .piloto.ocupado .piloto-tit { color: #ff8d7a; }
+@media (max-height: 540px) {
+  .cu-cuerpo { gap: .8rem; align-self: start; max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .cu-yo, .cu-op { gap: .45rem; padding: .7rem .9rem; } .cu-ops { gap: .6rem; }
+  .cu-nota, .cu-aviso p { font-size: .86rem; line-height: 1.3; } .cu-aviso { padding: .5rem .7rem; }
+  .cu-codigo { min-height: 3rem; } .cu-codigo b { font-size: 2.3rem; } .cu-codigo .bt { height: 3rem; }
+  .cu-unir .fila { padding: .3rem .6rem; } .cu-unir .txt { width: 11.5rem; font-size: 1.15rem; } .cu-datos .dato b { font-size: 1.25rem; }
+}

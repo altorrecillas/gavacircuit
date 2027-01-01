@@ -94,6 +94,17 @@ export class Track {
     return Math.abs(lat) <= g.half ? f : -1;
   }
 
-  // vallas para las colisiones del mapa (statics.extra)
-  barrierSegs(kind = 5) { return this.barriers.map((b) => ({ x0: b[0], z0: b[1], x1: b[2], z1: b[3], kind, height: 1 })); }
+  // vallas para las colisiones del mapa (statics.extra); alto(x, z): el suelo
+  barrierSegs(alto) { return this.barriers.map((b) => tramoDeValla(b, alto)); }
+}
+
+// una valla [x0, z0, x1, z1] como obstáculo. En una cuesta choca desde lo más bajo de su suelo hasta lo más alto: se dibuja
+// siguiendo la pendiente, y con la altura de su centro (hasta la 0.26) una de 25 m se atravesaba por la punta de arriba.
+// Un solo segmento y no uno cada dos metros, porque un coche tocaría tres a la vez y lo empujaría cada uno.
+export const ALTO_VALLA = 0.95;
+export function tramoDeValla([x0, z0, x1, z1], alto) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0)));
+  let a = Infinity, b = -Infinity;
+  for (let i = 0; i <= n; i++) { const y = alto(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); a = Math.min(a, y); b = Math.max(b, y); }
+  return { x0, z0, x1, z1, kind: 5, y0: a - 1.5, y1: b + ALTO_VALLA, valla: true };
 }

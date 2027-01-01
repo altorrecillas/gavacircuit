@@ -11,6 +11,7 @@
 // pista y se apagan al pasarlas (también cuando el circuito pasa cerca de sí mismo); los paneles siguen ahí, apagados.
 // Brillan sin luz propia, con el resplandor del posproceso. Ajustes › Juego › Flechas en las curvas.
 import * as THREE from 'three';
+import { ALTO_VALLA } from './track.js';
 
 const DS = 2.5;                         // metros entre puntos del eje (game/track.js)
 const KMIN = 1 / 70;                    // a partir de qué curvatura es curva (radio de menos de 70 m)
@@ -334,11 +335,12 @@ export class Flechas {
     for (const i of q.seg) { const o = i * N; if (S[o + 6] < yHi && S[o + 7] > yLo) prueba(S[o], S[o + 1], S[o + 2], S[o + 3], S[o + 7], S[o + 4]); }
     for (const e of st.extra || []) {
       if ((e.y0 ?? -Infinity) >= yHi || (e.y1 ?? Infinity) <= yLo) continue;
-      // (las vallas del circuito en las pruebas de Node no dicen su altura: la de game/session.js)
-      prueba(e.x0, e.z0, e.x1, e.z1, e.y1 ?? this.ground.height((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2) + 0.95, e.kind ?? 5);
+      prueba(e.x0, e.z0, e.x1, e.z1, e.valla ? NaN : e.y1, e.kind ?? 5);
     }
     if (!ok) return null;
     h.d = best * max;
+    // (una valla del circuito sigue la cuesta, y su y1 es el de su punta más alta: aquí, el de este punto)
+    if (Number.isNaN(h.top)) h.top = this.ground.height(ax + ex * best, az + ez * best) + ALTO_VALLA;
     return h;
   }
 

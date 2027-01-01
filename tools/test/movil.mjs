@@ -123,7 +123,9 @@ if (process.env.PANTALLAS) {
 await page.evaluate(() => { const g = window.__g; g.ui.foco(document.querySelector('.menu-lista [data-f]'), { silencio: true }); });
 await toca();                                            // primera opción del menú
 await foto('circuito');
-await toca();                                            // el circuito elegido
+await toca();                                            // el sitio elegido
+await foto('recorrido');
+await toca();                                            // y su recorrido
 await foto('coche');
 await toca();
 await foto('salida');

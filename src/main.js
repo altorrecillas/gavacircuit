@@ -27,6 +27,8 @@ import { Backdrop } from './game/backdrop.js';
 import { Clima, HORAS_SOL, resuelveClima } from './game/clima.js';
 import { Post } from './game/post.js';
 import { Envios } from './game/envios.js';
+import { Cuenta } from './game/cuenta.js';
+import { ghostStore } from './game/ghost.js';
 import { CarEnv } from './game/reflejos.js';
 import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
 import { Sala, SALA_PUBLICA } from './net/sala.js';
@@ -70,12 +72,13 @@ const pistas = new Map();
 const pista = async (id) => pistas.get(id) || (await (await fetch(`src/game/data/pistas/${id}.json`)).json());
 const indice = await (await fetch('src/game/data/circuitos.json')).json();
 const circuitos = indice.circuitos;
-const envios = new Envios({ api, settings, records });        // las vueltas que van a la clasificación mundial
+const cuenta = new Cuenta({ api, settings, records, ghostStore });   // el nombre en línea, que es de una sola cuenta
+const envios = new Envios({ api, settings, records, cuenta });      // las vueltas que van a la clasificación mundial
 let ui, audio;
 try {
   if (params.has('sinui')) throw new Error('pedido por ?sinui');
   const { UI } = await import('./ui/ui.js');
-  ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION, pwa });
+  ui = new UI(document.getElementById('ui'), { settings, records, cars: CARS, circuitos, pista, api, input, version: VERSION, pwa, cuenta });
   ui.envios = envios;
 } catch (e) {
   console.warn('sin interfaz:', e);
@@ -120,7 +123,7 @@ world.post = post;
 const governor = params.has('pr') ? null : new SceneGovernor(renderer, { cap: pixelRatioCap(), min: Q.prMin, memoria: 'gavacircuit.resolucion' });
 const tracks = new Map();
 const trackOf = (id) => { if (!pistas.has(id)) return null; if (!tracks.has(id)) tracks.set(id, new Track(pistas.get(id))); return tracks.get(id); };
-const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, circuitos, pistas, piloto: params.has('auto') };
+const g = { scene, camera, renderer, world, ground, rig, fx, post, carEnv, audio, ui, input, settings, records, api, envios, cuenta, circuitos, pistas, piloto: params.has('auto') };
 // el tiempo (game/clima.js): la hora y el clima de los ajustes en los menús, los de cada prueba en carrera
 const clima = g.clima = new Clima(g);
 const climaMenu = (instantaneo) => { const c = settings.get('clima') || 'despejado'; clima.pon({ hora: settings.get('hora'), clima: c === 'azar' ? clima.clima : c }, instantaneo); };
@@ -134,7 +137,7 @@ let session = null, lastPlay = null, wait = null, sala = null, estadoVisto = '',
 arrancarPwa();          // instalable y con copia para abrir sin conexión (sw.js); en local solo con ?sw=1
 
 // ---- lo que pide la interfaz
-ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu', trasRecarga()); });
+ui.on('empezar', () => { audio.unlock(); audio.musica('menu'); state = 'menu'; ui.show('menu', trasRecarga()); miraCuenta(); });
 ui.on('vista', (v) => { if (state !== 'juego' && state !== 'cargando' && state !== 'resultado' && state !== 'repeticion') backdrop.set(v); });
 ui.on('jugar', (o) => play(o));
 ui.on('pausa', () => pause(true));
@@ -182,7 +185,7 @@ async function salaAccion(o) {
   if (a === 'crear' || a === 'unirse' || a === 'rapida') {
     if (sala) sala.cerrar();
     const sp = carById(settings.get('coche')) || CARS[0], cols = settings.get('color') || {};
-    const s = sala = new Sala({ base: SALAS_BASE, nombre: settings.get('nombre') || 'Piloto', coche: sp.id, color: cols[sp.id] ?? sp.colores[0], circuito: settings.get('circuito') || circuitos[0].id, vueltas: settings.get('vueltas') || 3 });
+    const s = sala = new Sala({ base: SALAS_BASE, nombre: cuenta.visible(envios.nombreDeSerie()), coche: sp.id, color: cols[sp.id] ?? sp.colores[0], circuito: settings.get('circuito') || circuitos[0].id, vueltas: settings.get('vueltas') || 3 });
     s.on('cambio', () => { if (sala === s && ui.pantalla === 'sala') ui.show('sala', s.vista()); });
     s.on('salida', (d) => { if (sala === s) playOnline(d); });
     s.on('ya', () => { if (session && session.online) session.go = true; });
@@ -279,6 +282,23 @@ document.addEventListener('visibilitychange', () => {
 
 // lo que quedó sin enviar a la clasificación (sin conexión, o el juego cerrado a medias): sale en los menús
 const mandaPendientes = () => envios.repasa(circuitos).then(() => { if (envios.pendientes) return envios.vacia().then((n) => { if (n) ui.resumen?.(true); }); }).catch((e) => console.warn('[clasificación]', e));
+// la cuenta, al llegar al menú y luego cada diez minutos como mucho: si el nombre sigue siendo suyo y si hay mejores
+// tiempos hechos en otro aparato. Si el nombre ha resultado ser de otra cuenta, se dice una vez (y queda en rojo en el menú)
+let cuentaMirada = -Infinity;
+async function miraCuenta() {
+  if (performance.now() - cuentaMirada < 600000) return;
+  cuentaMirada = performance.now();
+  try {
+    await envios.turno;                                              // (primero, lo que estuviera saliendo)
+    if (!await cuenta.repasa()) return;
+    if (cuenta.ocupado && cuenta.d.avisado !== cuenta.pedido && state === 'menu' && ui.subpantalla === 'principal') {
+      cuenta.avisado();
+      ui.confirmar({ titulo: 'Ese nombre ya tiene dueño', si: 'Arreglarlo', no: 'Ahora no',
+        texto: `«${cuenta.pedido}» es de otra cuenta. Si es la tuya, de otro aparato, puedes unir los dos con un código; si no, elige otro nombre.`, alSi: () => ui.ir('cuenta') });
+    }
+    if (cuenta.d.aparatos > 1 && await cuenta.trae(await ui.resumen())) ui.resumen(true);
+  } catch (e) { console.warn('[cuenta]', e); }
+}
 function toMenu(datos) {
   if (envios.pendientes && !calidadPendiente()) mandaPendientes();     // (si se va a recargar, al volver)
   paraRepeticion();
@@ -288,6 +308,7 @@ function toMenu(datos) {
   state = 'menu'; ui.show('menu', datos); audio.musica('menu'); audio.pausa(false);
   backdrop.set({ tipo: 'menu' });
   climaMenu();
+  miraCuenta();
 }
 function pause(on) {
   if (state !== 'juego' || !session || session.state === 'fin') return;

@@ -1,7 +1,8 @@
 // Ajustes y perfil del jugador, guardados en el navegador.
 const KEY = 'gavacircuit.ajustes';
 const DEF = {
-  nombre: '', coche: 'urbano', color: {}, circuito: '', camara: 0,
+  nombre: '', coche: 'urbano', color: {}, circuito: '',
+  camara: 1,                // la de game/camera.js (CAM_MODES): 1, la persecución lejana
   calidad: 'auto', volGeneral: 0.8, volMotor: 0.8, volEfectos: 0.8, volMusica: 0.5,
   // conduccion: 'derrape' (tocar el freno girando cruza el coche) o 'agarre' (solo derrapa con el freno de mano)
   musicaCarrera: 0.6,          // cuánto suena la música durante la carrera, respecto a la del menú (0 = sin música en carrera)
@@ -21,9 +22,10 @@ export class Settings {
     let g = null;
     try { g = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
     // valores de serie que han cambiado: quien ya jugaba los tiene guardados como estaban y se los pone esta vez (luego
-    // manda lo que elija). 2: la ayuda de trazada viene puesta
-    if (g) { if (!(g.v >= 2)) g.ayudaTrazada = true; delete g.facil; Object.assign(this.v, g); }
-    this.v.v = 2;
+    // manda lo que elija). 2: la ayuda de trazada viene puesta. 3: la cámara es la persecución lejana (a quien juegue desde
+    // el capó, el parachoques o dentro no se le toca)
+    if (g) { if (!(g.v >= 2)) g.ayudaTrazada = true; if (!(g.v >= 3) && !g.camara) g.camara = DEF.camara; delete g.facil; Object.assign(this.v, g); }
+    this.v.v = 3;
     if (g) this.save();
     this.subs = [];
   }

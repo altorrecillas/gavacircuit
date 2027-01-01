@@ -113,10 +113,10 @@ async function leer(respuesta) {
 const get = async (ruta, cabeceras = { Origin: ORIGEN }) => leer(await fetch(`${BASE}${ruta}`, { headers: cabeceras }));
 
 // POST /api/tiempo como lo manda el navegador: el JSON como texto, con Origin.
-async function post(cuerpo, { ip = ipNueva(), origen = ORIGEN } = {}) {
+async function post(cuerpo, { ip = ipNueva(), origen = ORIGEN, ruta = "/api/tiempo" } = {}) {
   const cabeceras = { "Content-Type": "text/plain;charset=UTF-8", "CF-Connecting-IP": ip };
   if (origen) cabeceras.Origin = origen;
-  return leer(await fetch(`${BASE}/api/tiempo`, { method: "POST", headers: cabeceras, body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo) }));
+  return leer(await fetch(`${BASE}${ruta}`, { method: "POST", headers: cabeceras, body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo) }));
 }
 
 // Envía una vuelta válida y comprueba que se acepta. Devuelve la respuesta.
@@ -250,7 +250,7 @@ test("guarda la primera vuelta, descarga su fantasma byte a byte y solo la susti
   const ip = ipNueva();
   const primera = envio(principal.id, principal, { ms: T, quien: ana, nombre: "Ana", coche: "urbano", version: "fis-1" });
   const r1 = await aceptado(primera, { ip });
-  assert.deepEqual({ ...r1, id: "" }, { aceptado: true, mejora: true, puesto: 1, total: 1, record: true, id: "", mejor: T });
+  assert.deepEqual({ ...r1, id: "" }, { aceptado: true, mejora: true, puesto: 1, total: 1, record: true, id: "", mejor: T, nombre: "Ana" });
   assert.match(r1.id, /^[0-9a-z]{12}$/);
 
   // El fantasma vuelve idéntico, como bytes y con caché larga (no cambia nunca).
@@ -267,7 +267,7 @@ test("guarda la primera vuelta, descarga su fantasma byte a byte y solo la susti
   // Una vuelta peor y una igual se aceptan, pero no sustituyen a la guardada.
   for (const ms of [T + 1500, T]) {
     const r = await aceptado(envio(principal.id, principal, { ms, quien: ana, nombre: "Ana", coche: "marina" }), { ip });
-    assert.deepEqual(r, { aceptado: true, mejora: false, puesto: 1, total: 1, record: false, id: r1.id, mejor: T });
+    assert.deepEqual(r, { aceptado: true, mejora: false, puesto: 1, total: 1, record: false, id: r1.id, mejor: T, nombre: "Ana" });
   }
   let tabla = await clasificacion(principal.id);
   assert.equal(tabla.total, 1);
@@ -283,7 +283,7 @@ test("guarda la primera vuelta, descarga su fantasma byte a byte y solo la susti
   // Una vuelta mejor, con otro coche: la fila se sustituye y recibe un id nuevo.
   const mejor = envio(principal.id, principal, { ms: T - 1200, quien: ana, nombre: "Ana", coche: "garraf", version: "fis-2" });
   const r2 = await aceptado(mejor, { ip });
-  assert.deepEqual({ ...r2, id: "" }, { aceptado: true, mejora: true, puesto: 1, total: 1, record: true, id: "", mejor: T - 1200 });
+  assert.deepEqual({ ...r2, id: "" }, { aceptado: true, mejora: true, puesto: 1, total: 1, record: true, id: "", mejor: T - 1200, nombre: "Ana" });
   assert.notEqual(r2.id, r1.id);
   ids.ana = r2.id;
 
@@ -440,22 +440,198 @@ test("la clave: solo el dispositivo que creó al jugador puede enviar sus tiempo
   assert.deepEqual([fila.id, fila.nombre, fila.ms], [r2.id, "Eva", ms - 2000]);
 });
 
-test("los nombres se guardan limpios y, si el jugador se lo cambia, cambia en todos sus tiempos", async () => {
+test("los nombres se guardan limpios, y solo la primera vuelta pone el de la cuenta", async () => {
   const quien = identidadNueva();
   const ip = ipNueva();
   const fila = async (c) => (await get(`/api/clasificacion/cerca?circuito=${c.id}&jugador=${quien.jugador}&radio=0`)).datos.tiempos[0];
 
-  await aceptado(envio(otro.id, otro, { ms: msNormal(otro) + 4000, quien, nombre: "  <b>Fèlix</b>   el\tRàpid & cia. " }), { ip });
-  assert.equal((await fila(otro)).nombre, "bFèlix/b el Ràpi"); // sin < > &, espacios de más fuera, 16 caracteres
-  await aceptado(envio(principal.id, principal, { ms: T + 4000, quien, nombre: "Fèlix" }), { ip });
+  const r1 = await aceptado(envio(otro.id, otro, { ms: msNormal(otro) + 4000, quien, nombre: "  <b>Fèlix</b>   el\tRàpid & cia. " }), { ip });
+  assert.equal(r1.nombre, "bFèlix/b el Ràpi"); // sin < > &, espacios de más fuera, 16 caracteres
+  assert.equal((await fila(otro)).nombre, "bFèlix/b el Ràpi");
+  // Otro nombre en una vuelta no cambia el de la cuenta (podría venir de un aparato que no se ha enterado del cambio).
+  const r2 = await aceptado(envio(principal.id, principal, { ms: T + 4000, quien, nombre: "Otro" }), { ip });
+  assert.equal(r2.nombre, "bFèlix/b el Ràpi");
+  assert.equal(r2.nombreOcupado, undefined);
+  // Se cambia en /api/cuenta, y cambia en todos sus tiempos.
+  const c = await post({ ...quien, nombre: "  Fèlix " }, { ip, ruta: "/api/cuenta" });
+  assert.deepEqual([c.estado, c.datos], [200, { ok: true, nombre: "Fèlix", visible: "Fèlix", aparatos: 1, tiempos: 2, titular: true }]);
   assert.equal((await fila(principal)).nombre, "Fèlix");
   assert.equal((await fila(otro)).nombre, "Fèlix");
 
-  // Una palabrota se cambia por «Piloto»; y el cambio llega aunque la vuelta no mejore.
-  const r = await aceptado(envio(otro.id, otro, { ms: msNormal(otro) + 9000, quien, nombre: "ElPutoAmo" }), { ip });
-  assert.equal(r.mejora, false);
-  assert.equal((await fila(otro)).nombre, "Piloto");
-  assert.equal((await fila(principal)).nombre, "Piloto");
+  // Una palabrota no es un nombre: sale con el de serie, sin decir que esté ocupado.
+  const grosero = identidadNueva();
+  const r3 = await aceptado(envio(otro.id, otro, { ms: msNormal(otro) + 9000, quien: grosero, nombre: "ElPutoAmo" }), { ip });
+  assert.deepEqual([r3.nombre, r3.nombreOcupado], [`Piloto ${grosero.jugador.slice(0, 4).toUpperCase()}`, undefined]);
+});
+
+// ---------------------------------------------------------------- cuentas
+
+const pideCuenta = (ruta, quien, datos = {}, ip) => post({ ...quien, ...datos }, { ruta: `/api/cuenta${ruta}`, ...(ip ? { ip } : {}) });
+const serieDe = (quien) => `Piloto ${quien.jugador.slice(0, 4).toUpperCase()}`;
+// Los totales que se guardan, contra las filas que hay (ninguna prueba pasa de 100 en un circuito).
+async function totalesCuadran(id) {
+  const t = await clasificacion(id, "&limite=100");
+  assert.equal(t.total, t.tiempos.length, `el total de ${id}`);
+  for (const coche of COCHES) {
+    const k = await clasificacion(id, `&coche=${coche}&limite=100`);
+    assert.equal(k.total, t.tiempos.filter((x) => x.coche === coche).length, `el total de ${id} con ${coche}`);
+  }
+  return t.tiempos;
+}
+
+test("un nombre es de una sola cuenta, sin contar mayúsculas, acentos ni signos", async () => {
+  const movil = identidadNueva();
+  const pc = identidadNueva();
+  let r = await pideCuenta("", movil, { nombre: "Ramón" });
+  assert.deepEqual([r.estado, r.datos], [200, { ok: true, nombre: "Ramón", visible: "Ramón", aparatos: 1, tiempos: 0, titular: true }]);
+  for (const nombre of ["Ramón", "ramon", "RAMÓN", "Ra món", "Ramon."]) {
+    r = await pideCuenta("", pc, { nombre });
+    assert.deepEqual([r.estado, r.datos.error], [409, "nombre_ocupado"], nombre);
+  }
+  assert.equal(r.datos.cuenta.visible, serieDe(pc));
+  // Una vuelta con ese nombre (un juego de antes, que no pregunta) entra igual, con el de serie y avisando.
+  const v = await aceptado(envio(otro.id, otro, { ms: msNormal(otro) + 41000, quien: pc, nombre: "ramón" }));
+  assert.deepEqual([v.nombre, v.nombreOcupado], [serieDe(pc), true]);
+  // El suyo lo puede escribir de otra manera, y al cambiarlo queda libre.
+  assert.equal((await pideCuenta("", movil, { nombre: "RAMON" })).datos.nombre, "RAMON");
+  assert.equal((await pideCuenta("", movil, { nombre: "Ramona" })).datos.nombre, "Ramona");
+  assert.equal((await pideCuenta("", pc, { nombre: "Ramón" })).datos.nombre, "Ramón");
+  assert.equal((await pideCuenta("", pc)).datos.nombre, "Ramón");
+
+  // Los que pone el juego no son de nadie; los que no valen, tampoco.
+  for (const [nombre, error] of [["Piloto", "nombre_no_permitido"], ["piloto 12AB", "nombre_no_permitido"], ["ElPutoAmo", "nombre_no_permitido"], ["A", "nombre_invalido"], [7, "nombre_invalido"]]) {
+    r = await pideCuenta("", pc, { nombre });
+    assert.deepEqual([r.estado, r.datos.error], [422, error], String(nombre));
+  }
+  // Ni con la clave de otro, ni sin Origin, ni con GET.
+  assert.equal((await pideCuenta("", { jugador: pc.jugador, clave: movil.clave }, { nombre: "Robado" })).estado, 403);
+  assert.equal((await post({ ...pc }, { ruta: "/api/cuenta", origen: null })).estado, 403);
+  assert.equal((await get("/api/cuenta")).estado, 405);
+  assert.equal((await post("{", { ruta: "/api/cuenta" })).estado, 400);
+});
+
+test("dos peticiones a la vez del mismo nombre: solo una se lo queda", async () => {
+  const gente = Array.from({ length: 6 }, identidadNueva);
+  const r = await Promise.all(gente.map((q) => pideCuenta("", q, { nombre: "Simultáneo" })));
+  assert.deepEqual(r.map((x) => x.estado).sort(), [200, 409, 409, 409, 409, 409]);
+});
+
+test("un código une dos aparatos: quedan los mejores tiempos de los dos, con un solo nombre", async () => {
+  const movil = identidadNueva();
+  const pc = identidadNueva();
+  const base = msNormal(otro) + 50000;
+  const baseP = T + 50000;
+  await aceptado(envio(otro.id, otro, { ms: base, quien: movil, nombre: "Alejandro", coche: "urbano" }));
+  await aceptado(envio(principal.id, principal, { ms: baseP, quien: movil, nombre: "Alejandro", coche: "rambla" }));
+  const mejorPc = await aceptado(envio(otro.id, otro, { ms: base - 700, quien: pc, nombre: "Alejandro", coche: "garraf" }));
+  assert.equal(mejorPc.nombreOcupado, true);
+  await aceptado(envio(principal.id, principal, { ms: baseP + 900, quien: pc, nombre: "Alejandro", coche: "marina" }));
+
+  const c = await pideCuenta("/codigo", movil);
+  assert.match(c.datos.codigo, /^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/);
+  assert.equal(c.datos.caduca, 600);
+  // Mirar no cambia nada, y se puede escribir en minúsculas y sin el guion.
+  const escrito = c.datos.codigo.toLowerCase().replace("-", " ");
+  const mira = await pideCuenta("/unir", pc, { codigo: escrito });
+  assert.deepEqual([mira.estado, mira.datos], [200, { ok: true, mirando: true,
+    cuenta: { nombre: "Alejandro", visible: "Alejandro", aparatos: 1, tiempos: 2, titular: true }, tuya: { nombre: null, visible: serieDe(pc), aparatos: 1, tiempos: 2, titular: true } }]);
+  const une = await pideCuenta("/unir", pc, { codigo: escrito, confirma: true });
+  assert.deepEqual([une.estado, une.datos], [200, { ok: true, cuenta: { nombre: "Alejandro", visible: "Alejandro", aparatos: 2, tiempos: 2, titular: false } }]);
+
+  // En cada circuito, una fila suya: la mejor de las dos.
+  let filas = (await totalesCuadran(otro.id)).filter((t) => t.nombre === "Alejandro");
+  assert.deepEqual(filas.map((t) => [t.id, t.ms, t.coche]), [[mejorPc.id, base - 700, "garraf"]]);
+  filas = (await totalesCuadran(principal.id)).filter((t) => t.nombre === "Alejandro");
+  assert.deepEqual(filas.map((t) => [t.ms, t.coche]), [[baseP, "rambla"]]);
+  assert.equal((await get(`/api/fantasma/${mejorPc.id}`)).estado, 200);
+
+  // Los dos aparatos ven y mejoran los mismos tiempos.
+  for (const q of [movil, pc]) {
+    const cerca = (await get(`/api/clasificacion/cerca?circuito=${otro.id}&jugador=${q.jugador}&radio=0`)).datos;
+    assert.equal(cerca.tuyo, mejorPc.id);
+    const res = (await get(`/api/resumen?jugador=${q.jugador}`)).datos.circuitos.find((x) => x.circuito === principal.id);
+    assert.equal(res.tuyo.ms, baseP);
+  }
+  const peor = await aceptado(envio(otro.id, otro, { ms: base - 300, quien: movil, nombre: "Alejandro" }));
+  assert.deepEqual([peor.mejora, peor.id], [false, mejorPc.id]);
+  const mejor = await aceptado(envio(otro.id, otro, { ms: base - 1500, quien: pc, nombre: "Alejandro" }));
+  assert.deepEqual([mejor.mejora, mejor.nombre], [true, "Alejandro"]);
+  assert.equal((await totalesCuadran(otro.id)).filter((t) => t.nombre === "Alejandro").length, 1);
+  // Cambiar el nombre en uno lo cambia en los dos.
+  await pideCuenta("", pc, { nombre: "Álex" });
+  assert.equal((await pideCuenta("", movil)).datos.nombre, "Álex");
+
+  // El código no vale otra vez, ni uno inventado; y un aparato que ya está dentro no se une a sí mismo.
+  const tercero = identidadNueva();
+  for (const codigo of [c.datos.codigo, "AAAA-AAAA", "K7", "", 7, undefined]) {
+    const r = await pideCuenta("/unir", tercero, { codigo, confirma: true });
+    assert.deepEqual([r.estado, r.datos.error], [422, "codigo_invalido"], String(codigo));
+  }
+  const c2 = (await pideCuenta("/codigo", pc)).datos.codigo;
+  assert.equal((await pideCuenta("/unir", movil, { codigo: c2, confirma: true })).datos.error, "misma_cuenta");
+  // Pedir otro anula el anterior; y un aparato nuevo, sin nada, también se une.
+  const c3 = (await pideCuenta("/codigo", movil)).datos.codigo;
+  assert.equal((await pideCuenta("/unir", tercero, { codigo: c2, confirma: true })).estado, 422);
+  assert.deepEqual((await pideCuenta("/unir", tercero, { codigo: c3, confirma: true })).datos.cuenta, { nombre: "Álex", visible: "Álex", aparatos: 3, tiempos: 2, titular: false });
+});
+
+test("unir: el nombre que queda, los aparatos que arrastra y los códigos usados a la vez", async () => {
+  // Quien da el código no tiene nombre: se queda el de la otra cuenta.
+  const [a, b, c, d] = Array.from({ length: 4 }, identidadNueva);
+  await pideCuenta("", b, { nombre: "Berenguer" });
+  let codigo = (await pideCuenta("/codigo", a)).datos.codigo;
+  assert.equal((await pideCuenta("/unir", b, { codigo, confirma: true })).datos.cuenta.nombre, "Berenguer");
+  // Si los dos tienen, el de quien da el código; y el otro queda libre.
+  await pideCuenta("", c, { nombre: "Cèlia" });
+  codigo = (await pideCuenta("/codigo", c)).datos.codigo;
+  assert.deepEqual((await pideCuenta("/unir", a, { codigo, confirma: true })).datos.cuenta, { nombre: "Cèlia", visible: "Cèlia", aparatos: 3, tiempos: 0, titular: false }); // (con a viene b)
+  assert.equal((await pideCuenta("", b)).datos.nombre, "Cèlia");
+  assert.equal((await pideCuenta("", d, { nombre: "Berenguer" })).estado, 200);
+
+  // El mismo código en varios aparatos a la vez: solo entra uno.
+  codigo = (await pideCuenta("/codigo", d)).datos.codigo;
+  const r = await Promise.all(Array.from({ length: 5 }, () => pideCuenta("/unir", identidadNueva(), { codigo, confirma: true })));
+  assert.deepEqual(r.map((x) => x.estado).sort(), [200, 422, 422, 422, 422]);
+  // Dos cuentas que se cruzan los códigos a la vez no acaban apuntándose una a otra.
+  const [e, f] = [identidadNueva(), identidadNueva()];
+  const [ce, cf] = await Promise.all([pideCuenta("/codigo", e), pideCuenta("/codigo", f)]);
+  await Promise.all([pideCuenta("/unir", e, { codigo: cf.datos.codigo, confirma: true }), pideCuenta("/unir", f, { codigo: ce.datos.codigo, confirma: true })]);
+  const { titular, ...cruzados } = (await pideCuenta("", e, { nombre: "Cruzados" })).datos; // (cuál de los dos manda depende de quién llegue antes)
+  assert.equal(typeof titular, "boolean");
+  assert.deepEqual(cruzados, { ok: true, nombre: "Cruzados", visible: "Cruzados", aparatos: 2, tiempos: 0 });
+  assert.equal((await pideCuenta("", f)).datos.nombre, "Cruzados");
+});
+
+test("unirse mientras entran vueltas y cambios de nombre: nada se queda en la cuenta vieja", async () => {
+  for (let i = 0; i < 4; i++) {
+    const [movil, pc] = [identidadNueva(), identidadNueva()];
+    const ms = msNormal(otro) + 60000 + i * 100;
+    await aceptado(envio(otro.id, otro, { ms, quien: pc, nombre: `Corre ${i}` }));
+    const codigo = (await pideCuenta("/codigo", movil)).datos.codigo;
+    const [une, vuelta, nombre] = await Promise.all([
+      pideCuenta("/unir", pc, { codigo, confirma: true }),
+      post(envio(otro.id, otro, { ms: ms - 50, quien: pc, nombre: `Corre ${i}` })),
+      pideCuenta("", pc, { nombre: `Corro ${i}` }),
+    ]);
+    assert.equal(une.estado, 200);
+    for (const r of [vuelta, nombre]) assert.ok([200, 503].includes(r.estado), r.texto);
+    const filas = (await totalesCuadran(otro.id)).filter((t) => t.ms <= ms && t.ms >= ms - 50);
+    assert.equal(filas.length, 1);
+    for (const q of [movil, pc]) assert.equal((await get(`/api/clasificacion/cerca?circuito=${otro.id}&jugador=${q.jugador}&radio=0`)).datos.tuyo, filas[0].id);
+    assert.equal((await pideCuenta("", movil)).datos.visible, filas[0].nombre);
+  }
+});
+
+test("límite de intentos con códigos: 20 por hora y por IP", async () => {
+  const hastaLaHora = 3600000 - (Date.now() % 3600000);
+  if (hastaLaHora < 10000) await espera(hastaLaHora + 500);
+  const quien = identidadNueva();
+  const ip = ipNueva();
+  for (let i = 0; i < 20; i++) assert.equal((await pideCuenta("/unir", quien, { codigo: "ABCD-2345" }, ip)).estado, 422);
+  const r = await pideCuenta("/unir", quien, { codigo: "ABCD-2345" }, ip);
+  assert.deepEqual([r.estado, r.datos.error], [429, "demasiadas_peticiones"]);
+  assert.ok(r.datos.espera > 0);
+  assert.equal((await pideCuenta("", quien, {}, ip)).estado, 200); // (cada cosa lleva su cuenta)
 });
 
 // ---------------------------------------------------------------- reto diario

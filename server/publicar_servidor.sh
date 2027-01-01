@@ -69,7 +69,10 @@ fi
 
 # ------------------------------------------------------------------ 2. sesión de Cloudflare
 info "Comprobando tu sesión de Cloudflare…"
-if ! "${W[@]}" whoami 2>&1 | tee /tmp/gavacircuit-cuenta.log | grep -qiE 'associated with the email|You are logged in'; then
+# (a un fichero y luego se mira: con «whoami | tee | grep -q», grep corta en cuanto encuentra la línea, tee acaba en error y,
+# con pipefail, parecía que no había sesión)
+"${W[@]}" whoami >/tmp/gavacircuit-cuenta.log 2>&1 || true
+if ! grep -qiE 'associated with the email|You are logged in' /tmp/gavacircuit-cuenta.log; then
   aviso "Wrangler no tiene sesión iniciada: se abrirá el navegador para autorizarlo en tu cuenta."
   "${W[@]}" login
   "${W[@]}" whoami >/tmp/gavacircuit-cuenta.log 2>&1 || salir "No se ha podido iniciar sesión."

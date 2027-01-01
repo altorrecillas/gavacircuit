@@ -4,16 +4,16 @@
 //   ui.on('jugar', (d) => …);  ui.show('menu');  ui.hud.frame(estado);  ui.navegar(input.pollPad().pressed);
 //
 // Pantallas que decide el juego (ui.show): carga, portada, menu, hud, pausa, resultado, repeticion, sala.
-// Desde 'menu' la interfaz navega sola (ui.subpantalla: principal, circuito, coche, salida, online,
+// Desde 'menu' la interfaz navega sola (ui.subpantalla: principal, circuito, recorrido, coche, salida, online,
 // clasificaciones, garaje, ajustes, creditos, piloto, campeonato, copa-salida, copa, podio, modos, modo-circuito, modo-coche,
-// modo-salida) y avisa de lo que hace el jugador con eventos (ui.on).
+// modo-salida, cuenta) y avisa de lo que hace el jugador con eventos (ui.on).
 // Se maneja con ratón, táctil, teclado (flechas, Intro, Escape, Q/E para pestañas) y mando (ui.navegar).
 import { h, reducido } from './dom.js';
 import { icono } from './iconos.js';
 import { Pistas } from './trazado.js';
 import { HUD } from './hud.js';
 import { pCarga, pPortada } from './inicio.js';
-import { pPrincipal, pCircuito, pCoche, pSalida, pGaraje, pCreditos } from './menus.js';
+import { pPrincipal, pCircuito, pRecorrido, pCoche, pSalida, pGaraje, pCreditos } from './menus.js';
 import { pAjustes } from './ajustes.js';
 import { pClasificaciones } from './tablas.js';
 import { pOnline, pSala } from './sala.js';
@@ -22,6 +22,7 @@ import { pRepeticion } from './repeticion.js';
 import { pPiloto, instalarPiloto } from './perfil.js';
 import { pCampeonato, pCopaSalida, pCopa, pPodio } from './campeonato.js';
 import { pModos, pModoCircuito, pModoCoche, pModoSalida, instalarModos, esModoUI } from './modos.js';
+import { pCuenta } from './cuenta.js';
 import { pLibre, pLibreSalida, pLibrePruebas, instalarLibre } from './libre.js';
 
 const DIRS = { ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha' };
@@ -32,6 +33,8 @@ export class UI {
     this.root = root; this.o = o;
     this.settings = o.settings; this.records = o.records; this.cars = o.cars || []; this.circuitos = o.circuitos || [];
     this.api = o.api || null; this.input = o.input || null; this.version = o.version || '';
+    this.cuenta = o.cuenta || null;     // el nombre en línea y sus aparatos (game/cuenta.js)
+    if (this.cuenta) this.cuenta.on(() => { for (const p of this.pila) if (p.cuenta) p.cuenta(); });
     this.pwa = o.pwa || null;           // instalar y actualizar la aplicación (game/pwa.js); sin él no sale nada de eso
     this.camaras = o.camaras || ['Persecución', 'Persecución lejana', 'Capó', 'Parachoques', 'Interior'];
     this.horas = o.horas || [{ v: 'manana', t: 'Mañana' }, { v: 'mediodia', t: 'Mediodía' }, { v: 'tarde', t: 'Tarde' }, { v: 'atardecer', t: 'Atardecer' }, { v: 'noche', t: 'Noche' }];
@@ -89,6 +92,12 @@ export class UI {
       const s = el.dataset.son;
       if (s !== 'no') this._son(s || 'ok');
     }, true);
+    // la rueda del ratón mueve las tiras de tarjetas, que se desplazan de lado (con un panel táctil ya va sola)
+    root.addEventListener('wheel', (e) => {
+      const t = e.target.closest && e.target.closest('.tira');
+      if (!t || t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      e.preventDefault(); t.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    }, { passive: false });
     root.addEventListener('contextmenu', (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
     if (this.settings && this.settings.onChange) this.settings.onChange((k, v) => this.hud.alAjuste(k, v));
   }
@@ -245,9 +254,10 @@ export class UI {
 
   // navegación propia dentro del menú: ui.ir('circuito', { modo }) …
   ir(sub, datos, { directo = false } = {}) {
-    const fab = { principal: pPrincipal, circuito: pCircuito, coche: pCoche, salida: pSalida, garaje: pGaraje, creditos: pCreditos,
+    const fab = { principal: pPrincipal, circuito: pCircuito, recorrido: pRecorrido, coche: pCoche, salida: pSalida, garaje: pGaraje, creditos: pCreditos,
       ajustes: pAjustes, clasificaciones: pClasificaciones, online: pOnline,
       piloto: pPiloto, campeonato: pCampeonato, 'copa-salida': pCopaSalida, copa: pCopa, podio: pPodio,
+      ...(this.cuenta ? { cuenta: pCuenta } : {}),
       modos: pModos, 'modo-circuito': pModoCircuito, 'modo-coche': pModoCoche, 'modo-salida': pModoSalida,
       libre: pLibre, 'libre-salida': pLibreSalida, 'libre-pruebas': pLibrePruebas }[sub];
     if (!fab) { console.warn('[ui] subpantalla desconocida:', sub); return; }
@@ -268,6 +278,15 @@ export class UI {
       this.pila.pop();
       this._montar(this.pila[this.pila.length - 1], -1);
     }
+  }
+  // vuelve a una pantalla que está debajo en la pila (lo elegido en varias seguidas: la sala, al cambiar de circuito)
+  vuelve(id) {
+    const i = this.pila.findLastIndex((p) => p.id === id);
+    if (i < 0) { this.atras(); return; }
+    if (i === this.pila.length - 1) return;
+    this._son('atras');
+    this.pila.length = i + 1;
+    this._montar(this.pila[i], -1);
   }
   // pregunta encima de la pantalla visible; el foco se queda dentro hasta que se contesta
   confirmar({ titulo, texto, si = 'Aceptar', no = 'Cancelar', alSi, peligro = false }) {
@@ -299,10 +318,13 @@ export class UI {
     const ant = this.actual;
     if (ant === p) return;
     if (ant) {
+      // (al quitar del documento un campo de texto con el cursor dentro, el navegador puede no avisar de que se ha salido)
+      if (ant.el.contains(document.activeElement)) document.activeElement.blur();
       if (ant.salir) ant.salir();
       const el = ant.el;
       el.classList.remove('entra'); el.classList.add('sale'); el.dataset.dir = dir;
-      setTimeout(() => el.remove(), reducido() ? 0 : 240);
+      // (con dos cambios muy seguidos puede ser otra vez la que se ve: entonces no se quita)
+      setTimeout(() => { if (this.actual !== ant) el.remove(); }, reducido() ? 0 : 240);
     }
     this.actual = p;
     this._foco = null;
@@ -366,6 +388,9 @@ export class UI {
       const n = prim + sep * 3 + centro * 0.35 + d * 0.02;
       if (n < nota) { nota = n; mejor = c; }
     }
+    // al entrar en una tira de tarjetas, la elegida: la más cercana sería otra, y el foco ya la elige
+    const tira = mejor && mejor.closest('.tira');
+    if (tira && !tira.contains(f)) mejor = tira.querySelector('.tarjeta.sel') || mejor;
     if (mejor) this.foco(mejor);
   }
   aceptar() {

@@ -43,12 +43,14 @@ prueba rompibles     logica    node $HOOK tools/test/rompibles.mjs
 prueba vale          logica    node $HOOK tools/test/vale.mjs todos 8
 prueba vuelta        logica    node $HOOK tools/test/vuelta.mjs cantintorer todos
 prueba atascos       logica    node $HOOK tools/test/atascos.mjs todos
+prueba vallas        logica    node $HOOK tools/test/vallas.mjs todos
 prueba modos_logica  logica    node $HOOK tools/test/modos_logica.mjs
 prueba libre_logica  logica    node $HOOK tools/test/libre_logica.mjs
 prueba perfil_log    logica    node tools/test/perfil.mjs logica
 prueba campeon_log   logica    node tools/test/campeonato.mjs logica
 prueba dificultad   logica    node $HOOK tools/test/dificultad.mjs comprueba
 prueba resol_logica logica    node tools/test/resolucion_logica.mjs
+prueba zonas         logica    node tools/test/zonas.mjs
 prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
 # con navegador: las de siempre
 prueba flujo         navegador node tools/test/flujo.mjs
@@ -73,16 +75,20 @@ prueba danos         navegador node tools/test/danos.mjs
 prueba rompibles_j   navegador node tools/test/rompibles_juego.mjs medium
 prueba clima         navegador node tools/test/clima.mjs
 prueba clima_movil   navegador MOVIL=1 CIRCUITOS=cantintorer node tools/test/clima.mjs
+prueba circuitos     navegador node tools/test/circuitos.mjs
+prueba circuitos_mv  navegador node tools/test/circuitos.mjs 844 390 movil
+prueba circuitos_bajo navegador node tools/test/circuitos.mjs 844 340 movil
 prueba perfil        navegador node tools/test/perfil.mjs
 prueba campeonato    navegador node tools/test/campeonato.mjs
 prueba modos         navegador node tools/test/modos.mjs
 prueba libre         navegador node tools/test/libre.mjs
 prueba libre_movil   navegador MOVIL=1 node tools/test/libre.mjs
 prueba capturas      navegador node tools/ui_capturas.mjs --base=http://127.0.0.1:8140
-# (clasif y rival necesitan además el servidor LOCAL de clasificaciones en el 8788: npm --prefix server run dev)
+# (clasif, rival y cuentas necesitan además el servidor LOCAL de clasificaciones en el 8788: npm --prefix server run dev)
 if curl -s -o /dev/null http://127.0.0.1:8788/api/salud; then
   prueba clasif navegador node tools/test/clasif.mjs
   prueba rival  navegador CIRCUITO=bobiles node tools/test/rival.mjs
+  prueba cuentas navegador node tools/test/cuentas.mjs
 fi
 # (online, el servidor de salas LOCAL en el 8787: en servidor-multijugador, wrangler dev --port 8787)
 if curl -s -o /dev/null http://127.0.0.1:8787/; then

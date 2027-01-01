@@ -1,7 +1,8 @@
 // Ajustes: juego, imagen, sonido y mandos (con la tabla de controles de teclado, mando y táctil).
 import { h, cambiar, coma } from './dom.js';
 import { icono } from './iconos.js';
-import { cabecera, selector, interruptor, deslizador, campoTexto } from './piezas.js';
+import { cabecera, selector, interruptor, deslizador } from './piezas.js';
+import { campoNombre } from './cuenta.js';
 
 const TECLA = { Space: 'Espacio', Escape: 'Esc', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús der.', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Intro', ControlLeft: 'Ctrl', ControlRight: 'Ctrl' };
 const nombreTecla = (c) => TECLA[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
@@ -11,8 +12,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
   const g = (k) => (st ? st.get(k) : undefined);
   const pon = (k) => (v) => { ui.ajuste(k, v); ui._son('mover'); };
   const pct = (v) => Math.round(v * 100) + ' %';
-  const filaNombre = campoTexto({ etiqueta: 'Nombre de piloto', nota: 'Así apareces en las clasificaciones y en las salas', valor: g('nombre') || '', max: 16, marcador: 'Piloto',
-    patron: /[<>]/g, alCambiar: (v) => ui.ajuste('nombre', v) });
+  const filaNombre = campoNombre(ui, { etiqueta: 'Nombre de piloto', nota: 'Así apareces en las clasificaciones y en las salas' });
   filaNombre.dataset.k = 'nombre';
 
   let calidad = g('calidad'), relojCal = 0;
@@ -105,6 +105,7 @@ export function pAjustes(ui, { pest = 'juego', foco } = {}) {
   return {
     id: 'ajustes', el, velo: 'lleno', ayuda: [['mover', 'Mover'], ['lados', 'Cambiar'], ['pest', 'Pestaña'], ['atras', 'Atrás']],
     entrar() { if (ui.pantalla !== 'pausa') ui.vista({ tipo: 'menu' }); },
+    cuenta: filaNombre.pinta,
     salir() { if (relojCal) confirmaCalidad(); },
     foco: () => (foco ? filas.querySelector('[data-k="' + foco + '"]') : null) || filas.querySelector('[data-f]'),
     tecla(k) {

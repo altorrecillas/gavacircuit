@@ -45,5 +45,5 @@ export async function cargarMapa({ despeje = false } = {}) {
 export function ponPista(track, statics, ground) {
   const D = ground.decks;
   if (D) D.along(track.d.linea, 4);
-  statics.extra = track.barrierSegs().concat(D ? D.rails().map((r) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], kind: 5, y0: r[4] - 0.6, y1: r[4] + r[5] })) : []);
+  statics.extra = track.barrierSegs((x, z) => ground.height(x, z)).concat(D ? D.rails().map((r) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], kind: 5, y0: r[4] - 0.6, y1: r[4] + r[5] })) : []);
 }

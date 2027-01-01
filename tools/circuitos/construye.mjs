@@ -5,16 +5,20 @@
 //                                    vallas que cierran las bocacalles, parrilla de salida
 // y el índice src/game/data/circuitos.json (lo comparten el juego y el servidor de clasificaciones).
 // Con --plano dibuja además tools/circuitos/planos/<id>.jpg.
+// Con --solo-vallas no toca la pista (ni eje, ni controles, ni parrilla): solo vuelve a poner las vallas (vallas.mjs) en
+// los circuitos ya publicados. --en=<carpeta> los escribe ahí en vez de en el juego, para compararlos antes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { cargarRed, nudoCerca, ruta, sinAcentos, ROOT } from './red.mjs';
 import { cargarMapa } from '../test/mapa.mjs';
 import { SURF } from '../../src/world/ground.js';
 import { DEFINICIONES, ENLACES } from './definiciones.mjs';
+import { ponVallas } from './vallas.mjs';
 
 const PASO = 2.5;
 const args = process.argv.slice(2);
-const plano = args.includes('--plano');
+const plano = args.includes('--plano'), soloVallas = args.includes('--solo-vallas');
+const en = (args.find((a) => a.startsWith('--en=')) || '').slice(5);
 // Los controles ya publicados no se mueven: el servidor de clasificaciones valida las vueltas con ellos y los parciales
 // de los récords guardados se miden en ellos. Al reconstruir (porque cambia el mapa), cada control se queda donde estaba
 // mientras siga sobre la pista; solo se recolocan los que ya no caen en ella. --controles-nuevos los reparte de cero.
@@ -27,7 +31,8 @@ const solo = args.filter((a) => !a.startsWith('--'));
 const redBase = cargarRed({ clases: [2, 3, 4, 5, 6, 7, 8] });   // sin calles peatonales (9): ramblas y paseos con bancos y árboles
 const redUnida = cargarRed({ clases: [2, 3, 4, 5, 6, 7, 8], unePuntas: true, enlaces: ENLACES });   // con las calles partidas por el mapa unidas (def.unePuntas)
 let red = redBase;
-const { terrain, statics, ground } = await cargarMapa();
+// (con solo las vallas, el mapa como en el juego: ya sin los coches que quita cada pista)
+const { terrain, statics, ground } = await cargarMapa({ despeje: soloVallas });
 
 // ---- rayo contra lo sólido del mapa a la altura de un coche: distancia hasta el primer obstáculo (o max)
 function rayo(x, z, dx, dz, max) {
@@ -43,8 +48,8 @@ function rodable(x, z, todoAsfalto) {
   return !statics.pushOut(_pt, CLR, h + 0.3, h + 1.3, false);
 }
 
-function construye(def) {
-  const aviso = [];
+// por qué calles pasa: los nudos y las aristas de la red, en orden
+function recorrido(def, aviso) {
   red = def.unePuntas ? redUnida : redBase;
   // ---- 1. puntos de paso: cada uno es una zona (los nudos a menos de 25 m, de la calle pedida si se nombra)
   const way = def.paso.map((w, wi) => {
@@ -75,6 +80,25 @@ function construye(def) {
   if (def.cerrado) nodos.pop();
   const seen = new Map();
   nodos.forEach((n, i) => { if (seen.has(n)) aviso.push(`pasa dos veces por el nudo (${red.nodes[n].x.toFixed(0)}, ${red.nodes[n].z.toFixed(0)})`); seen.set(n, i); });
+  return { nodos, aristas };
+}
+
+// las vallas de una pista ya hecha
+function soloLasVallas(def, p) {
+  const { nodos, aristas } = recorrido(def, []), L = p.linea, M = L.length / 4, pts = [], wl = [], wr = [];
+  for (let i = 0; i < M; i++) { pts.push([L[i * 4], L[i * 4 + 1]]); wl.push(L[i * 4 + 2]); wr.push(L[i * 4 + 3]); }
+  const at = (i) => (p.cerrado ? (i + M) % M : Math.max(0, Math.min(M - 1, i)));
+  const dirs = pts.map((_, i) => { const a = pts[at(i - 1)], b = pts[at(i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+  // la red de ahora tiene que ser la de cuando se hizo la pista: si una calle ha cambiado, hay que rehacerla entera
+  const lejos = nodos.filter((n) => Math.min(...pts.map((q) => Math.hypot(q[0] - red.nodes[n].x, q[1] - red.nodes[n].z))) > 15).length;
+  if (lejos) console.log(`   AVISO: ${def.id}: ${lejos} de ${nodos.length} nudos del recorrido caen a más de 15 m de la pista publicada`);
+  const barreras = ponVallas({ red, aristas, nodos, pts, dirs, wl, wr, cerrado: p.cerrado, statics, ground, terrain });
+  console.log(`${def.id.padEnd(24)} ${p.barreras.length} vallas -> ${barreras.length}`);
+  return { ...p, barreras };
+}
+
+function construye(def) {
+  const aviso = [], { nodos, aristas } = recorrido(def, aviso);
   // ---- 3. eje: remuestreo cada PASO y suavizado sin salirse de la calzada
   const raw = nodos.map((n) => [red.nodes[n].x, red.nodes[n].z]);
   const N0 = raw.length, closed = def.cerrado;
@@ -384,57 +408,7 @@ function construye(def) {
   if (gates[g1]) gates[g1].sector = true; if (gates[g2]) gates[g2].sector = true;
   if (antes && conservados < nGates - 1) console.log(`   AVISO: ${nGates - 1 - conservados} de ${nGates - 1} controles publicados ya no caen en la pista y se han recolocado`);
   // ---- 7. vallas en las bocacalles
-  const enRuta = new Set(aristas), nodoRuta = new Set(nodos);
-  const barreras = [];
-  const lejosDePista = (ax, az, bx, bz, iNear) => {       // ¿el segmento queda fuera del pasillo de la pista?
-    for (let k = -30; k <= 30; k++) {
-      const j = closed ? at(iNear + k) : iNear + k; if (j < 0 || j >= M) continue;
-      const [px, pz] = pts[j];
-      const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-9;
-      const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / l2));
-      const d = Math.hypot(px - ax - ex * t, pz - az - ez * t);
-      const lx = dirs[j][1], lz = -dirs[j][0], lado = (ax + ex * t - px) * lx + (az + ez * t - pz) * lz;
-      if (d < (lado > 0 ? wl[j] : wr[j]) + 0.9) return false;
-    }
-    return true;
-  };
-  const nearIdx = (x, z) => { let b = 0, bd = Infinity; for (let i = 0; i < M; i++) { const d = (pts[i][0] - x) ** 2 + (pts[i][1] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
-  for (const nd of nodos) {
-    const node = red.nodes[nd];
-    if (node.e.length < 3) continue;
-    const iNear = nearIdx(node.x, node.z);
-    for (const e0 of node.e) {
-      if (enRuta.has(e0)) continue;
-      // por la bocacalle adelante hasta D metros (pasando nudos intermedios sin desviarse)
-      for (let D = 6; D <= 42; D += 3) {
-        let e = e0, cur = nd, left = D, px = node.x, pz = node.z, tx = 0, tz = 0, ok = true, w = red.edges[e0].w, park = red.edges[e0].park;
-        for (let guard = 0; guard < 60; guard++) {
-          const ed = red.edges[e], other = ed.a === cur ? ed.b : ed.a, o = red.nodes[other];
-          const l = ed.len; tx = (o.x - red.nodes[cur].x) / l; tz = (o.z - red.nodes[cur].z) / l;
-          if (left <= l) { px = red.nodes[cur].x + tx * left; pz = red.nodes[cur].z + tz * left; break; }
-          left -= l; cur = other;
-          if (nodoRuta.has(other)) { ok = false; break; }                // la bocacalle vuelve a la pista: se queda corta
-          const nexts = o.e.filter((x) => x !== e);
-          if (!nexts.length) { ok = false; break; }                      // calle sin salida más corta que D: no hace falta valla
-          // seguir por la más recta
-          let bestE = nexts[0], bc = -2;
-          for (const x of nexts) { const ex = red.edges[x], oo = red.nodes[ex.a === other ? ex.b : ex.a]; const ll = Math.hypot(oo.x - o.x, oo.z - o.z) || 1; const c = ((oo.x - o.x) * tx + (oo.z - o.z) * tz) / ll; if (c > bc) { bc = c; bestE = x; } }
-          e = bestE;
-        }
-        if (!ok) break;
-        const nx = -tz, nz = tx;
-        const half = Math.min(12, w / 2 + park + 3.2);
-        const a = Math.min(half, rayo(px, pz, nx, nz, half + 0.5)), b = Math.min(half, rayo(px, pz, -nx, -nz, half + 0.5));
-        const ax = px + nx * a, az = pz + nz * a, bx = px - nx * b, bz = pz - nz * b;
-        if (!lejosDePista(ax, az, bx, bz, iNear)) continue;
-        // no cerrar donde ya hay una valla casi encima (dos calzadas de la misma calle)
-        if (barreras.some((q) => Math.hypot((q[0] + q[2]) / 2 - px, (q[1] + q[3]) / 2 - pz) < 3)) break;
-        const r = (v) => Math.round(v * 100) / 100;
-        barreras.push([r(ax), r(az), r(bx), r(bz)]);
-        break;
-      }
-    }
-  }
+  const barreras = ponVallas({ red, aristas, nodos, pts, dirs, wl, wr, cerrado: closed, statics, ground, terrain });
   // ---- 8. parrilla: 8 puestos en dos filas al tresbolillo, detrás de la línea
   const parrilla = [];
   for (let k = 0; k < 8; k++) {
@@ -484,8 +458,8 @@ for (const def of DEFINICIONES) {
     hechas.push(p); continue;
   }
   let p;
-  try { p = construye(def); } catch (e) { console.log('ERROR', e.message); continue; }
-  fs.writeFileSync(f, JSON.stringify(p));
+  try { p = soloVallas ? soloLasVallas(def, JSON.parse(fs.readFileSync(f, 'utf8'))) : construye(def); } catch (e) { console.log('ERROR', e.message); continue; }
+  fs.writeFileSync(en ? path.join(en, def.id + '.json') : f, JSON.stringify(p));
   hechas.push(p);
   if (plano) {
     const { dibuja } = await import('./dibuja.mjs');
@@ -495,7 +469,7 @@ for (const def of DEFINICIONES) {
     await dibuja(path.join(ROOT, 'tools/circuitos/planos', p.id + '.jpg'), [x0 - 80, z0 - 80, x1 + 80, z1 + 80], esc, { pistas: [p] });
   }
 }
-fs.writeFileSync(idxFile, JSON.stringify({
+if (!en) fs.writeFileSync(idxFile, JSON.stringify({
   version: 1,
   circuitos: hechas.map((p) => ({ id: p.id, tipo: p.tipo, nombre: p.nombre, lugar: p.lugar, descripcion: p.descripcion, dificultad: p.dificultad, cerrado: p.cerrado, longitud: p.longitud, vueltas: p.vueltas, desnivel: p.desnivel, controles: p.controles })),
 }, null, 1));

@@ -3,6 +3,7 @@
 import { h, cambiar, hex, km } from './dom.js';
 import { icono, silueta } from './iconos.js';
 import { boton, cabecera, espera, chapa, selector, campoTexto, dificultad } from './piezas.js';
+import { campoNombre } from './cuenta.js';
 import { miniTrazado } from './menus.js';
 
 const RE_COD = /[^A-Z0-9]/g;
@@ -13,6 +14,7 @@ export function pOnline(ui) {
   const yo = () => { const k = ui.coche(st && st.get('coche')); return { coche: k.id, color: ui.colorDe(k), nombre: ui.nombre() }; };
   const pide = (accion, extra) => ui.emit('sala', { accion, ...yo(), ...(extra || {}) });
   const lado = h('div.on-lado');
+  let nombre = null;
   const unir = () => {
     if (codigo.length < 2) { ui._son('error'); campo.classList.remove('mal'); void campo.offsetWidth; campo.classList.add('mal'); campo.entrada.focus(); return; }
     ui._son('ok');
@@ -25,7 +27,7 @@ export function pOnline(ui) {
     cambiar(lado,
       h('div.panel.on-piloto',
         h('h3', 'Tu piloto'),
-        campoTexto({ etiqueta: 'Nombre', valor: (st && st.get('nombre')) || '', max: 16, marcador: 'Piloto', patron: /[<>]/g, alCambiar: (v) => ui.ajuste('nombre', v) }),
+        nombre = campoNombre(ui),
         h('div.on-coche', silueta(k.id, hex(color)), h('div', h('small', k.clase), h('b', k.nombre))),
         boton('Cambiar de coche', { ico: 'garaje', clase: 'bt-sec', alPulsar: () => ui.ir('coche', { titulo: 'En línea', alElegir: () => ui.atras() }) })));
   };
@@ -44,6 +46,7 @@ export function pOnline(ui) {
       lado));
   return {
     id: 'online', el, velo: 'lleno', ayuda: [['mover', 'Mover'], ['ok', 'Elegir'], ['atras', 'Atrás']],
+    cuenta: () => { if (nombre) nombre.pinta(); },
     entrar() { pintaLado(); const k = ui.coche(st && st.get('coche')); ui.vista({ tipo: 'coche', coche: k.id, color: ui.colorDe(k) }); },
     foco: () => el.querySelector('.on-op'),
   };
@@ -60,7 +63,7 @@ export function pSala(ui, datos) {
     ui.emit('sala', { accion: 'salir' });
     // vuelve a la entrada del multijugador, que está debajo en la pila
     ui._pantalla = 'menu';
-    ui.pila = ui.pila.filter((p) => p.id !== 'sala' && p.id !== 'circuito' && p.id !== 'coche');
+    ui.pila = ui.pila.filter((p) => !['sala', 'circuito', 'recorrido', 'coche'].includes(p.id));
     ui._montar(ui.pila[ui.pila.length - 1], -1);
   };
   const yo = () => (d.jugadores || []).find((j) => j.yo) || null;
@@ -88,8 +91,8 @@ export function pSala(ui, datos) {
       if (anf) {
         btEmp = boton('Empezar carrera', { ico: 'play', clase: 'bt-pral bt-salida', sub: todos ? null : 'Faltan pilotos por estar listos', alPulsar: () => ui.emit('sala', { accion: 'empezar' }) });
         btEmp.dataset.k = 'empezar';
-        btCirc = boton('Cambiar circuito', { ico: 'vueltas', clase: 'bt-sec', alPulsar: () => ui.ir('circuito', { titulo: 'Sala ' + (d.codigo || ''), circuito: c.id,
-          alElegir: (n) => { ui.emit('sala', { accion: 'config', circuito: n.id, vueltas: n.cerrado ? n.vueltas : 1 }); ui.atras(); } }) });
+        btCirc = boton('Cambiar circuito', { ico: 'vueltas', clase: 'bt-sec', alPulsar: () => ui.ir('circuito', { modo: 'sala', titulo: 'Sala ' + (d.codigo || ''), circuito: c.id,
+          alElegir: (n) => { ui.emit('sala', { accion: 'config', circuito: n.id, vueltas: n.cerrado ? n.vueltas : 1 }); ui.vuelve('sala'); } }) });
         btCirc.dataset.k = 'circuito';
         selV = selector({ etiqueta: 'Vueltas', fijo: !c.cerrado, opciones: c.cerrado ? Array.from({ length: 10 }, (_, i) => ({ v: i + 1, t: String(i + 1) })) : [{ v: 1, t: '1' }], valor: d.vueltas || c.vueltas,
           alCambiar: (v) => { ui._son('mover'); ui.emit('sala', { accion: 'config', circuito: c.id, vueltas: v }); } });

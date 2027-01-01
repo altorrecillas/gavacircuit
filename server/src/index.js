@@ -8,14 +8,18 @@
 //   POST /api/tiempo                                         → envía una vuelta con su fantasma
 //   GET  /api/fantasma/<id>                                  → los bytes GCF1 de una vuelta
 //   GET  /api/diario                                         → el reto de hoy
+//   POST /api/cuenta, /api/cuenta/codigo, /api/cuenta/unir   → el nombre y los aparatos de una cuenta (cuentas.js)
 // Las salas multijugador no están aquí: el juego usa el servidor «multijugador».
 
 import datosCircuitos from "../../src/game/data/circuitos.json";
 import { COCHES, prepararCircuitos, resolverCircuito, diarioDe, fechaUTC } from "./circuitos.js";
 import { validarEnvio, esUUID } from "./validar.js";
+import * as cuentas from "./cuentas.js";
 
-const VERSION = "1.0.0";
-const CUERPO_MAX = 512 * 1024; // bytes de un POST
+const { sha256, SQL_CUENTA } = cuentas;
+const VERSION = "1.1.0";
+const CUERPO_MAX = 512 * 1024; // bytes de un POST con una vuelta
+const CUERPO_CUENTA = 4096; // y de uno de cuentas
 const ENVIOS_POR_HORA = 30; // envíos aceptados por IP en cada hora de reloj
 const HORA = 3600000;
 const DIA = 86400000;
@@ -75,6 +79,15 @@ async function atender(request, env, origen) {
   if (ruta === "/api/tiempo") {
     if (metodo !== "POST") return metodoNoPermitido("POST");
     return enviarTiempo(request, env, origen);
+  }
+  const deCuenta = { "/api/cuenta": cuentas.cuenta, "/api/cuenta/codigo": cuentas.codigo, "/api/cuenta/unir": cuentas.unir, "/api/cuenta/salir": cuentas.salir };
+  if (Object.hasOwn(deCuenta, ruta)) {
+    if (metodo !== "POST") return metodoNoPermitido("POST");
+    if (!origen) return error(403, "origen_no_permitido", "las cuentas solo se usan desde la web del juego (falta Origin)");
+    const { cuerpo, fallo } = await leerJSON(request, CUERPO_CUENTA);
+    if (fallo) return fallo;
+    const r = await deCuenta[ruta](cuerpo, { DB: env.DB, ip: request.headers.get("CF-Connecting-IP") || "local", ahora: Date.now() });
+    return json(r.datos, r.estado);
   }
 
   const fantasma = ruta.match(RUTA_FANTASMA);
@@ -138,7 +151,7 @@ async function cerca(url, env) {
   const radio = entero(url.searchParams.get("radio"), 3, 0, RADIO_MAX);
 
   const DB = env.DB;
-  const yo = await DB.prepare(`SELECT ${COLUMNAS} FROM tiempos WHERE jugador = ?1 AND circuito = ?2`).bind(jugador, destino.id).first();
+  const yo = await DB.prepare(`SELECT ${COLUMNAS} FROM tiempos WHERE jugador = ${SQL_CUENTA} AND circuito = ?2`).bind(jugador, destino.id).first();
   if (!yo) return json({ circuito: destino.id, puesto: null, tuyo: null, tiempos: [] });
 
   const [mejores, peores, delante, total] = await DB.batch([
@@ -192,7 +205,7 @@ async function resumen(url, env) {
                   (SELECT COUNT(*) FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha)) + 1 AS puesto,
                   (SELECT t.nombre FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha) ORDER BY t.ms DESC, t.fecha DESC LIMIT 1) AS dn,
                   (SELECT t.ms FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha) ORDER BY t.ms DESC, t.fecha DESC LIMIT 1) AS dms
-           FROM tiempos yo WHERE yo.jugador = ?1 AND yo.circuito IN (${trozo.map((_, k) => `?${k + 2}`).join(", ")})`,
+           FROM tiempos yo WHERE yo.jugador = ${SQL_CUENTA} AND yo.circuito IN (${trozo.map((_, k) => `?${k + 2}`).join(", ")})`,
         ).bind(jugador, ...trozo),
       );
     }
@@ -237,20 +250,17 @@ async function descargarFantasma(id, env) {
 // ---------------------------------------------------------------- envío de un tiempo
 
 // POST /api/tiempo, cuerpo { circuito, coche, nombre, jugador, clave, ms, sectores, version, fantasma }
-//   → { aceptado: true, mejora, puesto, total, record, id, mejor }
+//   → { aceptado: true, mejora, puesto, total, record, id, mejor, nombre, nombreOcupado? }
+// El tiempo va a la cuenta de ese jugador (cuentas.js) y sale con el nombre de la cuenta, que es lo que dice `nombre`. El
+// del envío solo sirve para estrenarla: si es de otra cuenta, la vuelta entra igual, como «Piloto 3F2A», y se avisa con
+// `nombreOcupado` (las versiones del juego anteriores a la 0.27 no saben preguntarlo antes).
 // Solo se guarda si mejora el tiempo que ese jugador tenía en ese circuito. `puesto`, `id` y
 // `mejor` (ms) son siempre los de su mejor vuelta, sea esta o la anterior.
 async function enviarTiempo(request, env, origen) {
   if (!origen) return error(403, "origen_no_permitido", "los tiempos solo se envían desde la web del juego (falta Origin)");
 
-  const texto = await leerCuerpo(request, CUERPO_MAX);
-  if (texto === null) return error(413, "cuerpo_grande", `el envío ocupa más de ${CUERPO_MAX} bytes`);
-  let cuerpo;
-  try {
-    cuerpo = JSON.parse(texto);
-  } catch {
-    return error(400, "json_invalido", "el cuerpo no es JSON");
-  }
+  const { cuerpo, fallo } = await leerJSON(request, CUERPO_MAX);
+  if (fallo) return fallo;
 
   // Primero lo que no cuesta nada: un envío no válido no llega a tocar la base de datos.
   const ahora = Date.now();
@@ -262,12 +272,12 @@ async function enviarTiempo(request, env, origen) {
   const ventana = Math.floor(ahora / HORA);
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   // De la IP solo se guarda una huella, distinta en cada hora.
-  const [huella, claveHash] = await Promise.all([sha256(`${ventana}:${ip}`), sha256(`${d.jugador}:${d.clave}`)]);
+  const [huella, claveHash] = await Promise.all([sha256(`${ventana}:${cuentas.redDe(ip)}`), cuentas.hashClave(d.jugador, d.clave)]);
 
   const [limite, conocido, previo] = await DB.batch([
     DB.prepare("SELECT n FROM limites WHERE ventana = ?1 AND huella = ?2").bind(ventana, huella),
-    DB.prepare("SELECT clave_hash FROM jugadores WHERE jugador = ?1").bind(d.jugador),
-    DB.prepare("SELECT ms FROM tiempos WHERE jugador = ?1 AND circuito = ?2").bind(d.jugador, d.circuito),
+    DB.prepare(cuentas.SQL_APARATO).bind(d.jugador),
+    DB.prepare(`SELECT ms FROM tiempos WHERE jugador = ${SQL_CUENTA} AND circuito = ?2`).bind(d.jugador, d.circuito),
   ]);
   if ((limite.results[0]?.n ?? 0) >= ENVIOS_POR_HORA) {
     const espera = Math.ceil(((ventana + 1) * HORA - ahora) / 1000);
@@ -283,9 +293,12 @@ async function enviarTiempo(request, env, origen) {
   if (!esNuevo && conocido.results[0].clave_hash !== claveHash) {
     return error(403, "clave_incorrecta", "la clave no es la de ese jugador");
   }
+  const cuenta = esNuevo ? d.jugador : conocido.results[0].cuenta;
+  const estrena = !(conocido.results[0]?.nombre) && !cuentas.noVale(d.nombre); // la cuenta aún no tiene nombre y trae uno
 
   const id = idNuevo();
   const lote = [
+    cuentas.NO_UNIDA(DB, cuenta),
     DB.prepare("DELETE FROM limites WHERE ventana < ?1").bind(ventana),
     DB.prepare("INSERT INTO limites (ventana, huella, n) VALUES (?1, ?2, 1) ON CONFLICT (ventana, huella) DO UPDATE SET n = n + 1").bind(ventana, huella),
   ];
@@ -294,8 +307,11 @@ async function enviarTiempo(request, env, origen) {
       DB.prepare("INSERT INTO jugadores (jugador, clave_hash, creado) VALUES (?1, ?2, ?3) ON CONFLICT (jugador) DO NOTHING").bind(d.jugador, claveHash, ahora),
     );
   }
-  // Si el jugador ha cambiado de nombre, cambia en todos sus tiempos.
-  lote.push(DB.prepare("UPDATE tiempos SET nombre = ?2 WHERE jugador = ?1 AND nombre <> ?2").bind(d.jugador, d.nombre));
+  // (OR IGNORE: si ese nombre es de otra cuenta, se queda sin él)
+  if (estrena) lote.push(DB.prepare("UPDATE OR IGNORE jugadores SET nombre = ?2, nombre_clave = ?3 WHERE jugador = ?1 AND nombre IS NULL").bind(cuenta, d.nombre, cuentas.claveNombre(d.nombre)));
+  const SQL_NOMBRE = "COALESCE((SELECT j.nombre FROM jugadores j WHERE j.jugador = ?1), ?2)";
+  const serie = cuentas.nombreDeSerie(cuenta);
+  lote.push(DB.prepare(`UPDATE tiempos SET nombre = ${SQL_NOMBRE} WHERE jugador = ?1 AND nombre <> ${SQL_NOMBRE}`).bind(cuenta, serie));
 
   if (previo.results.length === 0 || d.ms < previo.results[0].ms) {
     // Las tres van juntas (el lote es una transacción) y cada una comprueba por sí misma
@@ -305,15 +321,15 @@ async function enviarTiempo(request, env, origen) {
     lote.push(
       DB.prepare(
         "UPDATE totales SET n = n - 1 WHERE circuito = ?1 AND coche = (SELECT coche FROM tiempos WHERE jugador = ?2 AND circuito = ?1 AND ms > ?3)",
-      ).bind(d.circuito, d.jugador, d.ms),
+      ).bind(d.circuito, cuenta, d.ms),
       DB.prepare(
         `INSERT INTO tiempos (id, circuito, coche, jugador, nombre, ms, sectores, version, fecha, fantasma)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+         VALUES (?3, ?4, ?5, ?1, ${SQL_NOMBRE}, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT (jugador, circuito) DO UPDATE SET
            id = excluded.id, coche = excluded.coche, nombre = excluded.nombre, ms = excluded.ms,
            sectores = excluded.sectores, version = excluded.version, fecha = excluded.fecha, fantasma = excluded.fantasma
          WHERE excluded.ms < tiempos.ms`,
-      ).bind(id, d.circuito, d.coche, d.jugador, d.nombre, d.ms, JSON.stringify(d.sectores), d.version, ahora, d.fantasma.buffer),
+      ).bind(cuenta, serie, id, d.circuito, d.coche, d.ms, JSON.stringify(d.sectores), d.version, ahora, d.fantasma.buffer),
       DB.prepare(
         `INSERT INTO totales (circuito, coche, n) SELECT ?1, ?2, 1 WHERE EXISTS (SELECT 1 FROM tiempos WHERE id = ?3)
          ON CONFLICT (circuito, coche) DO UPDATE SET n = n + 1`,
@@ -333,17 +349,36 @@ async function enviarTiempo(request, env, origen) {
   // Cómo queda el jugador (las dos últimas consultas del lote).
   lote.push(
     DB.prepare(
-      `SELECT yo.id, yo.ms,
+      `SELECT yo.id, yo.ms, yo.nombre,
               (SELECT COUNT(*) FROM tiempos t WHERE t.circuito = yo.circuito AND (t.ms, t.fecha) < (yo.ms, yo.fecha)) + 1 AS puesto
        FROM tiempos yo WHERE yo.jugador = ?1 AND yo.circuito = ?2`,
-    ).bind(d.jugador, d.circuito),
+    ).bind(cuenta, d.circuito),
     DB.prepare("SELECT COALESCE(SUM(n), 0) AS total FROM totales WHERE circuito = ?1").bind(d.circuito),
   );
-  const resultados = await DB.batch(lote);
+  let resultados;
+  try {
+    resultados = await DB.batch(lote);
+  } catch (e) {
+    if (cuentas.seUnio(e)) return error(503, "reintenta", "la cuenta se acaba de unir a otra"); // (el juego lo manda otra vez)
+    throw e;
+  }
   const yo = resultados[resultados.length - 2].results[0];
   const total = resultados[resultados.length - 1].results[0].total;
   const mejora = yo.id === id;
-  return json({ aceptado: true, mejora, puesto: yo.puesto, total, record: mejora && yo.puesto === 1, id: yo.id, mejor: yo.ms });
+  const r = { aceptado: true, mejora, puesto: yo.puesto, total, record: mejora && yo.puesto === 1, id: yo.id, mejor: yo.ms, nombre: yo.nombre };
+  if (estrena && yo.nombre === serie) r.nombreOcupado = true;
+  return json(r);
+}
+
+// El JSON del cuerpo de un POST: { cuerpo } o { fallo }, la respuesta de error.
+async function leerJSON(request, max) {
+  const texto = await leerCuerpo(request, max);
+  if (texto === null) return { fallo: error(413, "cuerpo_grande", `el envío ocupa más de ${max} bytes`) };
+  try {
+    return { cuerpo: JSON.parse(texto) };
+  } catch {
+    return { fallo: error(400, "json_invalido", "el cuerpo no es JSON") };
+  }
 }
 
 // Lee el cuerpo como texto sin pasar de `max` bytes. Devuelve null si es mayor.
@@ -407,11 +442,6 @@ function entero(texto, defecto, min, max) {
   const n = texto === null || texto === "" ? NaN : Number(texto);
   if (!Number.isFinite(n)) return defecto;
   return Math.min(max, Math.max(min, Math.floor(n)));
-}
-
-async function sha256(texto) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
-  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // Id corto y aleatorio de una fila (60 bits).

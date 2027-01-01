@@ -1,11 +1,12 @@
 // Menú principal y el camino hasta la salida: circuito → coche y color → opciones. También garaje y créditos.
 import { h, cambiar, tiempo, km, coma, miles, hex } from './dom.js';
 import { icono, logo, silueta } from './iconos.js';
-import { trazadoSVG } from './trazado.js';
+import { trazadoSVG, trazadosSVG } from './trazado.js';
 import { boton, cabecera, dificultad, selectorDificultad, dato, barra, muestra, selector, interruptor } from './piezas.js';
 import { ico, insignia, barraNivel } from './perfil.js';
 import { perfil } from '../game/perfil.js';
 import { mejoresTiempos } from './tablas.js';
+import { zonasDe, tipoDe } from '../game/zonas.js';
 
 const TITULO = { contrarreloj: 'Contrarreloj', carrera: 'Carrera', online: 'En línea', sala: 'En línea' };
 const PASOS = ['Circuito', 'Coche', 'Salida'];
@@ -57,7 +58,7 @@ export function pPrincipal(ui) {
       tarjetas.push(h('div.tj.tj-reto.an', { role: 'button', 'data-f': true, style: { '--i': 8 },
         _alFoco: () => { desc.textContent = rc.racha && !rc.hoy ? `Llevas ${rc.racha} ${rc.racha === 1 ? 'día' : 'días seguidos'} con el reto: corre el de hoy para no perder la racha.`
           : 'El reto de hoy: mismo circuito y mismo coche para todo el mundo. Clasificación propia, solo durante un día.'; },
-        onclick: () => ui.emit('jugar', { modo: 'contrarreloj', circuito: c.id, coche: k.id, color: ui.colorDe(k), vueltas: c.vueltas, rivales: 0, dificultad: st ? st.get('dificultad') : 1, reto: { id: d.id, fecha: d.fecha } }) },
+        onclick: () => { ui.modo = 'contrarreloj'; ui.emit('jugar', { modo: 'contrarreloj', circuito: c.id, coche: k.id, color: ui.colorDe(k), vueltas: c.vueltas, rivales: 0, dificultad: st ? st.get('dificultad') : 1, reto: { id: d.id, fecha: d.fecha } }); } },
         miniTrazado(ui, c.id),
         h('div.tj-c', h('small', icono('calendario'), 'Reto de hoy'), h('b', c.nombre), h('span', k.nombre),
           h('div.tj-m', h('span', h('i', 'Récord'), d.record ? tiempo(d.record.ms) : '—'), h('span', h('i', 'Tú'), d.tuyo ? tiempo(d.tuyo.ms) : '—'),
@@ -74,12 +75,12 @@ export function pPrincipal(ui) {
     }
     cambiar(lado,
       // (ui/perfil.js: nivel, título y experiencia; pulsando, la página del piloto)
-      h('div.piloto.an', { role: 'button', 'data-f': true, style: { '--i': 8 }, title: 'Tu perfil de piloto',
+      h('div.piloto.an' + (ui.cuenta && ui.cuenta.ocupado ? '.ocupado' : ''), { role: 'button', 'data-f': true, style: { '--i': 8 }, title: 'Tu perfil de piloto',
         _alFoco: () => { desc.textContent = 'Tu perfil: nivel, estadísticas, medallas de cada circuito, logros y premios.'; },
         onclick: () => ui.ir('piloto') },
         insignia(perfil.nivel().nivel, 'pq'),
         h('div.piloto-t', h('small', 'Piloto'), h('b', String((ui.settings && ui.settings.get('nombre')) || '').trim() || 'Pon tu nombre'),
-          h('span.piloto-tit', perfil.titulo()), barraNivel(perfil.nivel())),
+          h('span.piloto-tit', ui.cuenta && ui.cuenta.ocupado ? 'Ese nombre es de otra cuenta' : perfil.titulo()), barraNivel(perfil.nivel())),
         h('div.piloto-coche', silueta(coche.id, hex(color)), h('span', coche.nombre))),
       h('div.tjs', tarjetas));
   };
@@ -110,6 +111,7 @@ export function pPrincipal(ui) {
   return {
     id: 'principal', el, velo: 'izq abajo', ayuda: AYUDA.slice(0, 2),
     salir() { if (sinPwa) { sinPwa(); sinPwa = null; } },
+    cuenta() { if (ui.actual && ui.actual.el === el && !lado.contains(ui._foco)) pinta(ui.red.resumen); },
     entrar() {
       pintaVer();
       if (ui.pwa && ui.pwa.alCambiar && !sinPwa) sinPwa = ui.pwa.alCambiar(() => { if (ui.actual && ui.actual.el === el && !ver.contains(ui._foco)) pintaVer(); });
@@ -123,53 +125,143 @@ export function pPrincipal(ui) {
 
 // ---------------------------------------------------------------- elegir circuito
 // circuito: vuelta larga que une barrios · tramo: de un punto a otro · sprint: vuelta corta dentro de un barrio
-const TIPOS = { circuito: 'Circuito', tramo: 'Tramo', sprint: 'Sprint' };
-// (los modos de ui/modos.js pasan su lista de circuitos, sus pasos, sus marcas, sus vueltas y el texto del botón)
-export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titulo, lista: soloEstos, pasos: pasosDe, marcasDe, vueltasDe, boton: textoBoton } = {}) {
-  const lista = soloEstos && soloEstos.length ? soloEstos : ui.circuitos;
+// Dos pasos: primero el barrio y, dentro, cuál de sus recorridos, con lo que es cada uno (game/zonas.js). Si solo hay de un
+// tipo (Punta a punta), o el barrio tiene uno solo, no hay segundo paso. Lo que se pide es lo mismo en los dos:
+//   lista: los que valen · alElegir(c): qué hacer con el elegido (si no, a por el coche) · marcasDe, vueltasDe, boton,
+//   titulo, pasos: los de ui/modos.js
+export function pCircuito(ui, o = {}) {
+  const lista = o.lista && o.lista.length ? o.lista : ui.circuitos, zonas = zonasDe(lista);
+  return zonas ? pZona(ui, { ...o, lista }, zonas) : pRecorrido(ui, { ...o, lista });
+}
+const escoge = (ui, { modo = 'contrarreloj', alElegir }, c) => {
+  ui._son('ok');
+  if (alElegir) { alElegir(c); return; }
+  ui.ajuste('circuito', c.id);
+  ui.ir('coche', { modo, circuito: c.id });
+};
+const cabCircuito = (ui, { modo = 'contrarreloj', titulo, pasos, alElegir }, sub) =>
+  cabecera(ui, { titulo: titulo || TITULO[modo] || 'Circuito', sub, pasos: pasos !== undefined ? pasos : alElegir ? null : PASOS, paso: 0 });
+
+// las marcas de un recorrido: las del modo (marcasDe) o el récord propio, el mundial y el puesto
+const marcasDeRuta = (ui, { marcasDe }, c) => {
+  if (marcasDe) return marcasDe(c);
+  const mio = ui.records ? ui.records.best(c.id) : null;
+  const r = ui.red.resumen, fila = r && r.circuitos ? r.circuitos.find((x) => x.circuito === c.id) : null;
+  const mundial = fila && fila.record;
+  return h('div.marcas',
+    h('div.marca', h('small', 'Tu récord'), h('b', mio ? tiempo(mio.ms) : '-:--.---'), h('span', mio ? ui.coche(mio.coche).nombre : 'Sin tiempo todavía')),
+    h('div.marca.mundial', h('small', icono('red'), 'Récord mundial'),
+      h('b', mundial ? tiempo(mundial.ms) : '-:--.---'),
+      h('span', r === undefined ? 'Consultando…' : r === null ? 'Sin conexión' : mundial ? mundial.nombre + ' · ' + ui.coche(mundial.coche).nombre : 'Nadie ha marcado tiempo')),
+    // bajo el puesto, a quién hay que batir para subir uno y por cuánto (lo da el resumen del servidor)
+    fila && fila.tuyo ? h('div.marca', h('small', 'Tu puesto'), h('b', fila.tuyo.puesto + '.º'),
+      h('span', fila.tuyo.delante ? `a ${coma((fila.tuyo.ms - fila.tuyo.delante.ms) / 1000, 3)} s de ${fila.tuyo.delante.nombre}` : 'de ' + miles(fila.total))) : null);
+};
+// cuando contesta el servidor: otra vez, con los récords y el puesto de ahora, y el foco donde estaba
+const repinta = (ui, el, info, pinta) => {
+  if (!el.isConnected) return;
+  const f = ui._foco, k = f && info.contains(f) ? [...info.querySelectorAll('[data-f]')].indexOf(f) : -1;
+  pinta();
+  if (k >= 0) ui.foco(info.querySelectorAll('[data-f]')[k] || info.querySelector('[data-f]'), { silencio: true });
+};
+// Al volver atrás, el navegador deja la tira en el principio y la elegida puede no verse: se pone en el centro (arrimada al
+// borde, el encaje de la tira en sus tarjetas, `scroll-snap`, la puede devolver a donde estaba).
+const aLaVista = (t) => {
+  const tira = t && t.parentElement; if (!tira) return;
+  const a = tira.getBoundingClientRect(), b = t.getBoundingClientRect();
+  if (b.left < a.left || b.right > a.right) tira.scrollLeft += (b.left + b.right - a.left - a.right) / 2;
+};
+const datosDeRuta = ({ vueltasDe }, c) => h('div.datos',
+  dato('Longitud', km(c.longitud), { ico: 'regla' }),
+  dato('Desnivel', c.desnivel + ' m', { ico: 'monte' }),
+  ...[vueltasDe ? vueltasDe(c) : [c.cerrado ? 'Vueltas' : 'Tramo', c.cerrado ? String(c.vueltas) : 'De A a B']].map(([t, v]) => dato(t, v, { ico: 'vueltas' })),
+  h('div.dato.con-ico', icono('rayo'), h('small', 'Dificultad'), dificultad(c.dificultad)));
+
+function pZona(ui, o, zonas) {
+  const { circuito, boton: textoBoton, alElegir } = o;
+  // de las que tienen el último elegido, la que lo tiene de suyo (el sprint del barrio, si lo es)
+  const id = circuito || (ui.settings && ui.settings.get('circuito'));
+  let sel = Math.max(0, zonas.findIndex((z) => z.id === id), zonas.findIndex((z) => z.rutas.some((c) => c.id === id)));
+  let reloj = 0;
+  const info = h('div.sel-info.zn-info'), mapa = h('div.sel-mapa'), cuerpo = h('div.sel-cuerpo', info, mapa);
+  const mejores = o.marcasDe ? null : mejoresTiempos(ui);      // (de los que no tienen segundo paso)
+  const tarjetas = zonas.map((z, i) => h('div.tarjeta.tarjeta-circ.tarjeta-zona.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
+    _alFoco: (raton) => { if (!raton) elige(i); },
+    onclick: () => { if (sel === i) seguir(); else { ui._son('mover'); elige(i); } } },
+    miniTrazado(ui, z.rutas[0].id),
+    h('div.tarjeta-pie', h('b', z.rutas.length === 1 ? z.rutas[0].nombre : z.nombre), h('span', z.rutas.length === 1 ? tipoDe(z.rutas[0]).nombre : z.rutas.length + ' recorridos'))));
+  const abre = (c) => ui.ir('recorrido', { ...o, zona: zonas[sel], lista: zonas[sel].rutas, circuito: c ? c.id : circuito });
+  const seguir = () => {
+    const z = zonas[sel];
+    if (z.rutas.length === 1) { escoge(ui, o, z.rutas[0]); return; }
+    ui._son('ok'); abre();
+  };
+  function pinta() {
+    const z = zonas[sel], una = z.rutas.length === 1 ? z.rutas[0] : null;
+    cambiar(info,
+      h('small.sel-lugar', una ? tipoDe(una).nombre + ' · ' + una.lugar : z.rutas.length + ' recorridos'),
+      h('h2', una ? una.nombre : z.nombre),                  // (en Eliminación, de la montaña solo queda Ca n'Espinós)
+      h('p.sel-desc', una ? una.descripcion : z.texto),
+      // (los recorridos del barrio, con su color en el mapa: pulsando uno se abre el segundo paso con él puesto)
+      h('div.zn-rutas' + (z.rutas.length > 3 ? '.cuatro' : ''), z.rutas.map((c) => h('div.zn-r.' + (c.tipo || 'sprint'), una ? null : { role: 'button', 'data-f': true, 'data-son': 'no', onclick: () => { ui._son('ok'); abre(c); } },
+        h('i'), h('b', tipoDe(c).nombre), h('span', una ? tipoDe(c).explica : tipoDe(c).que), h('em', km(c.longitud))))),
+      una ? [datosDeRuta(o, una), marcasDeRuta(ui, o, una)] : null,
+      boton(una ? textoBoton || (alElegir ? 'Elegir este circuito' : 'Elegir coche') : 'Elegir recorrido', { ico: 'der', clase: 'bt-pral', alPulsar: seguir, son: 'no' }));
+    Promise.all(z.rutas.map((c) => ui.pistas.get(c.id))).then((ps) => {
+      if (zonas[sel] !== z) return;
+      const hay = ps.map((p, i) => [p, z.rutas[i]]).filter(([p]) => p && p.linea);
+      if (hay.length) cambiar(mapa, una ? trazadoSVG(hay[0][0], { clase: 'dibuja' }) : trazadosSVG(hay.map(([p]) => p), hay.map(([, c]) => c.tipo || 'sprint')));
+    });
+    tarjetas.forEach((t, i) => t.classList.toggle('sel', i === sel));
+    if (mejores) {
+      cuerpo.classList.toggle('con-tiempos', !!una);
+      if (una) { cuerpo.appendChild(mejores.el); mejores.pon(una.id); } else { mejores.quita(); mejores.el.remove(); }
+    }
+  }
+  function elige(i) {
+    if (i === sel) return;
+    sel = i; pinta();
+    clearTimeout(reloj);
+    reloj = setTimeout(() => ui.vista({ tipo: 'circuito', circuito: zonas[sel].rutas[0].id }), 140);
+  }
+  const el = h('section.p-sel.p-circuito.p-zona',
+    cabCircuito(ui, o, 'Elige sitio'),
+    cuerpo,
+    h('div.tira', tarjetas));
+  pinta();
+  return {
+    id: 'circuito', el, velo: 'izq abajo arriba', ayuda: [['lados', 'Sitio'], ['ok', 'Elegir'], ['atras', 'Atrás']],
+    entrar() {
+      ui.vista({ tipo: 'circuito', circuito: zonas[sel].rutas[0].id });
+      aLaVista(tarjetas[sel]);
+      ui.resumen().then(() => repinta(ui, el, info, pinta));
+    },
+    salir() { clearTimeout(reloj); if (mejores) mejores.quita(); },
+    foco: () => tarjetas[sel],
+  };
+}
+
+// El segundo paso: los recorridos de un barrio (`zona`), con lo que es cada tipo. Sin zona, la tira de siempre.
+export function pRecorrido(ui, o = {}) {
+  const { circuito, alElegir, lista, zona, marcasDe, boton: textoBoton } = o;
   let sel = Math.max(0, lista.findIndex((c) => c.id === (circuito || (ui.settings && ui.settings.get('circuito')))));
   let reloj = 0;
   const info = h('div.sel-info'), mapa = h('div.sel-mapa'), mejores = marcasDe ? null : mejoresTiempos(ui);
-  const tarjetas = lista.map((c, i) => h('div.tarjeta.tarjeta-circ.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
+  const tarjetas = lista.map((c, i) => h('div.tarjeta.' + (zona ? 'tarjeta-rec' : 'tarjeta-circ') + '.an', { role: 'button', 'data-f': true, 'data-son': 'no', style: { '--i': i },
     _alFoco: (raton) => { if (!raton) elige(i); },
     onclick: () => { if (sel === i) seguir(); else { ui._son('mover'); elige(i); } } },
     miniTrazado(ui, c.id),
-    h('div.tarjeta-pie', h('b', c.nombre), h('span', km(c.longitud)), dificultad(c.dificultad)),
-    h('i.tarjeta-n', String(i + 1).padStart(2, '0')),
-    h('i.tarjeta-tipo.' + (c.tipo || 'sprint'), TIPOS[c.tipo] || TIPOS.sprint)));
-  const seguir = () => {
-    const c = lista[sel];
-    ui._son('ok');
-    if (alElegir) { alElegir(c); return; }
-    ui.ajuste('circuito', c.id);
-    ui.ir('coche', { modo, circuito: c.id });
-  };
-  const marcas = (c) => {
-    if (marcasDe) return marcasDe(c);
-    const mio = ui.records ? ui.records.best(c.id) : null;
-    const r = ui.red.resumen, fila = r && r.circuitos ? r.circuitos.find((x) => x.circuito === c.id) : null;
-    const mundial = fila && fila.record;
-    return h('div.marcas',
-      h('div.marca', h('small', 'Tu récord'), h('b', mio ? tiempo(mio.ms) : '-:--.---'), h('span', mio ? ui.coche(mio.coche).nombre : 'Sin tiempo todavía')),
-      h('div.marca.mundial', h('small', icono('red'), 'Récord mundial'),
-        h('b', mundial ? tiempo(mundial.ms) : '-:--.---'),
-        h('span', r === undefined ? 'Consultando…' : r === null ? 'Sin conexión' : mundial ? mundial.nombre + ' · ' + ui.coche(mundial.coche).nombre : 'Nadie ha marcado tiempo')),
-      // bajo el puesto, a quién hay que batir para subir uno y por cuánto (lo da el resumen del servidor)
-      fila && fila.tuyo ? h('div.marca', h('small', 'Tu puesto'), h('b', fila.tuyo.puesto + '.º'),
-        h('span', fila.tuyo.delante ? `a ${coma((fila.tuyo.ms - fila.tuyo.delante.ms) / 1000, 3)} s de ${fila.tuyo.delante.nombre}` : 'de ' + miles(fila.total))) : null);
-  };
+    zona ? h('div.rec-t', h('b.' + (c.tipo || 'sprint'), tipoDe(c).nombre), h('p', tipoDe(c).explica), h('span', h('em', km(c.longitud)), ' · ' + c.nombre))
+      : [h('div.tarjeta-pie', h('b', c.nombre), h('span', km(c.longitud)), dificultad(c.dificultad)), h('i.tarjeta-n', String(i + 1).padStart(2, '0'))]));
+  const seguir = () => escoge(ui, o, lista[sel]);
   function pinta() {
     const c = lista[sel];
     cambiar(info,
-      h('small.sel-lugar', (TIPOS[c.tipo] || TIPOS.sprint) + ' · ' + c.lugar),
+      h('small.sel-lugar', tipoDe(c).nombre + ' · ' + c.lugar),
       h('h2', c.nombre),
       h('p.sel-desc', c.descripcion),
-      h('div.datos',
-        dato('Longitud', km(c.longitud), { ico: 'regla' }),
-        dato('Desnivel', c.desnivel + ' m', { ico: 'monte' }),
-        ...[vueltasDe ? vueltasDe(c) : [c.cerrado ? 'Vueltas' : 'Tramo', c.cerrado ? String(c.vueltas) : 'De A a B']].map(([t, v]) => dato(t, v, { ico: 'vueltas' })),
-        h('div.dato.con-ico', icono('rayo'), h('small', 'Dificultad'), dificultad(c.dificultad))),
-      marcas(c),
+      datosDeRuta(o, c),
+      marcasDeRuta(ui, o, c),
       boton(textoBoton || (alElegir ? 'Elegir este circuito' : 'Elegir coche'), { ico: 'der', clase: 'bt-pral', alPulsar: seguir, son: 'no' }));
     ui.pistas.get(c.id).then((p) => { if (lista[sel] === c && p && p.linea) cambiar(mapa, trazadoSVG(p, { clase: 'dibuja' })); });
     tarjetas.forEach((t, i) => t.classList.toggle('sel', i === sel));
@@ -181,16 +273,17 @@ export function pCircuito(ui, { modo = 'contrarreloj', circuito, alElegir, titul
     clearTimeout(reloj);
     reloj = setTimeout(() => ui.vista({ tipo: 'circuito', circuito: lista[sel].id }), 140);
   }
-  const el = h('section.p-sel.p-circuito',
-    cabecera(ui, { titulo: titulo || TITULO[modo] || 'Circuito', sub: 'Elige circuito', pasos: pasosDe !== undefined ? pasosDe : alElegir ? null : PASOS, paso: 0 }),
+  const el = h('section.p-sel.p-circuito' + (zona ? '.p-recorrido' : ''),
+    cabCircuito(ui, o, zona ? h('span', h('span.rec-zona', zona.nombre + ' · '), 'Elige recorrido') : 'Elige circuito'),
     h('div.sel-cuerpo' + (mejores ? '.con-tiempos' : ''), info, mapa, mejores ? mejores.el : null),
     h('div.tira', tarjetas));
   pinta();
   return {
-    id: 'circuito', el, velo: 'izq abajo arriba', ayuda: [['lados', 'Circuito'], ['ok', 'Elegir'], ['atras', 'Atrás']],
+    id: zona ? 'recorrido' : 'circuito', el, velo: 'izq abajo arriba', ayuda: [['lados', zona ? 'Recorrido' : 'Circuito'], ['ok', 'Elegir'], ['atras', 'Atrás']],
     entrar() {
       ui.vista({ tipo: 'circuito', circuito: lista[sel].id });
-      ui.resumen().then(() => { if (el.isConnected) { const f = ui._foco, enInfo = f && info.contains(f); pinta(); if (enInfo) ui.foco(info.querySelector('[data-f]'), { silencio: true }); } });
+      aLaVista(tarjetas[sel]);
+      ui.resumen().then(() => repinta(ui, el, info, pinta));
     },
     salir() { clearTimeout(reloj); if (mejores) mejores.quita(); },
     foco: () => tarjetas[sel],
@@ -266,7 +359,7 @@ export function pCoche(ui, { modo = 'contrarreloj', circuito, garaje = false, al
   pinta();
   return {
     id: garaje ? 'garaje' : 'coche', el, velo: 'izq abajo arriba', ayuda: [['lados', 'Coche'], ['ok', garaje ? 'Usar' : 'Elegir'], ['atras', 'Atrás']],
-    entrar() { avisa(true); },
+    entrar() { avisa(true); aLaVista(tarjetas[sel]); },
     salir() { clearTimeout(reloj); },
     foco: () => tarjetas[sel],
   };

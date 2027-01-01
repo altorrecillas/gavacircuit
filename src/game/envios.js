@@ -14,8 +14,9 @@ const CLAVE = 'gavacircuit.envios', REPASO = 2;
 const llave = (destino) => 'envio:' + destino;
 
 export class Envios {
-  constructor({ api, settings, records, alEnviar }) {
+  constructor({ api, settings, records, cuenta, alEnviar }) {
     this.api = api; this.settings = settings; this.records = records;
+    this.cuenta = cuenta || null;            // el nombre en línea (game/cuenta.js): se entera de con cuál ha entrado
     this.alEnviar = alEnviar || null;        // se llama cuando entra alguna vuelta que estaba pendiente
     this.mem = new Map();                    // las grabaciones de esta sesión (por si no hay IndexedDB)
     this.d = { cola: {}, retos: {} };
@@ -82,6 +83,7 @@ export class Envios {
       return null;
     }
     this.intento = 0;
+    if (this.cuenta) this.cuenta.vuelta(r, datos.nombre);
     if (!r.aceptado) console.warn('[clasificación] vuelta no admitida en «' + destino + '»: ' + (r.error || '') + ' ' + (r.detalle || ''));
     this._quita(destino, v.ms);
     return r;

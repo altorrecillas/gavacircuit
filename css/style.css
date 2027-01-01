@@ -321,7 +321,8 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 
 /* ---------------------------------------------------------------- pantallas con cabecera */
 .p-sel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 1.3rem; padding: var(--pt) var(--pr) calc(var(--pb) + 2.9rem) var(--pl); }
-.sel-cuerpo { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); column-gap: 2rem; min-height: 0; }
+/* (la fila, con tope: el dibujo de un recorrido largo y estrecho, la Avinguda del Mar, la estiraba y bajaba la información) */
+.sel-cuerpo { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 2rem; min-height: 0; }
 .sel-info { align-self: center; min-width: 0; }
 .sel-lugar { display: block; color: var(--ambar); font: 700 condensed .9rem/1 var(--f-tit); letter-spacing: .28em; text-transform: uppercase; }
 .sel-info h2 { font: italic 700 condensed 4.1rem/.92 var(--f-tit); text-transform: uppercase; letter-spacing: .005em; margin: .45rem 0 .8rem; text-wrap: balance; animation: an-entra .38s var(--inercia) backwards; }
@@ -363,14 +364,28 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .tarjeta.sel::after { transform: scaleX(1); }
 .tarjeta-n { position: absolute; left: .7rem; top: .55rem; font: italic 700 condensed .8rem var(--f-tit); letter-spacing: .1em; color: rgba(241, 237, 228, .4); }
 .tarjeta.sel .tarjeta-n { color: var(--ambar); }
-.tarjeta-tipo { position: absolute; right: .7rem; top: .55rem; font: 700 condensed .62rem/1 var(--f-tit); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: rgba(241, 237, 228, .55); }
-.tarjeta-tipo.circuito { color: var(--ambar); }
-.tarjeta-tipo.tramo { color: var(--electrico); }
+/* el color de cada tipo de recorrido: en la lista del barrio, en su mapa y en las tarjetas del segundo paso */
+.p-circuito { --sprint: var(--blanco); --circuito: var(--ambar); --tramo: var(--electrico); }
+.varios .sprint { stroke: var(--sprint); } .varios .circuito { stroke: var(--circuito); } .varios .tramo { stroke: var(--tramo); }
+.zn-rutas { display: flex; flex-direction: column; gap: .3rem; max-width: 30rem; margin-bottom: 1.4rem; }
+.zn-r { --t: var(--sprint); display: grid; grid-template-columns: .7rem 5.6rem minmax(0, 1fr) auto; align-items: center; column-gap: .8rem; min-height: 2.5rem; padding: 0 .9rem; background: rgba(12, 13, 16, .62); }
+.zn-r.circuito { --t: var(--circuito); } .zn-r.tramo { --t: var(--tramo); }
+.zn-r[role] { cursor: pointer; } .zn-r.foco { background: rgba(62, 48, 18, .92); box-shadow: inset 3px 0 0 var(--ambar); }
+.zn-r i { height: .32rem; background: var(--t); } .zn-r b { font: italic 700 condensed 1.15rem/1 var(--f-tit); text-transform: uppercase; color: var(--t); }
+.zn-r span { color: rgba(241, 237, 228, .8); font-size: .92rem; line-height: 1.25; } .zn-r em { font: 700 condensed 1rem var(--f-tit); font-style: normal; font-variant-numeric: tabular-nums; }
+.zn-r:not([role]) { grid-template-columns: .7rem auto minmax(0, 1fr) auto; }
+.tarjeta-rec { flex: 1 1 0; max-width: 34rem; }
+.tarjeta-rec .mini-tz { position: absolute; left: .9rem; top: 50%; width: 6rem; height: 6rem; margin-top: -3rem; }
+.rec-t { position: absolute; left: 7.9rem; right: .9rem; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: .35rem; }
+.rec-t b { font: italic 700 condensed 1.7rem/1 var(--f-tit); text-transform: uppercase; color: var(--sprint); } .rec-t b.circuito { color: var(--circuito); } .rec-t b.tramo { color: var(--tramo); }
+.rec-t p { margin: 0; font-size: .95rem; line-height: 1.3; color: rgba(241, 237, 228, .86); }
+.rec-t span { color: var(--gris); font-size: .84rem; line-height: 1.2; } .rec-t em { font-style: normal; color: rgba(241, 237, 228, .9); font-variant-numeric: tabular-nums; }
 /* los circuitos que unen dos barrios tienen nombres largos: tarjeta algo más ancha para que quepan en dos líneas */
 .tarjeta-circ { flex-basis: 11rem; } .tarjeta-circ .tarjeta-pie b { font-size: 1.04rem; }
+.tarjeta-zona { flex-basis: 8.4rem; }
 .tarjeta-circ .mini-tz { position: absolute; left: 50%; top: .45rem; width: 5.6rem; height: 4.9rem; margin-left: -2.8rem; }
 .tarjeta-pie { position: absolute; left: .75rem; right: .75rem; bottom: .75rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .5rem; }
-.tarjeta-pie b { flex: 1 0 100%; font: italic 700 condensed 1.12rem/1.1 var(--f-tit); letter-spacing: .03em; text-transform: uppercase; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; margin-bottom: .15rem; }
+.tarjeta-pie b { flex: 1 0 100%; font: italic 700 condensed 1.12rem/1.1 var(--f-tit); letter-spacing: .03em; text-transform: uppercase; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; margin-bottom: .15rem; padding-top: .2em; }
 .tarjeta-pie span { font-size: .8rem; color: var(--gris); white-space: nowrap; }
 .tarjeta-pie .dif em { display: none; }
 .tarjeta-coche { max-width: 22rem; height: 10.4rem; }
@@ -903,7 +918,13 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .tarjeta { height: 6.6rem; flex-basis: 8.6rem; }
   .tarjeta-circ { flex-basis: 9.8rem; } .tarjeta-circ .tarjeta-pie b { font-size: .96rem; }
   .tarjeta-circ .mini-tz { width: 3.6rem; height: 2.9rem; margin-left: -1.8rem; top: .25rem; }
-  .tarjeta-circ .tarjeta-pie > span:not(.dif) { display: none; }
+  .tarjeta-circ:not(.tarjeta-zona) .tarjeta-pie > span:not(.dif) { display: none; }
+  .tarjeta-zona { flex-basis: 7.6rem; } .tarjeta-zona .mini-tz { width: 3rem; height: 2.3rem; margin-left: -1.5rem; }
+  .zn-rutas { margin-bottom: .8rem; gap: .2rem; } .zn-r { min-height: 2rem; }
+  /* (cuatro recorridos, uno por fila, no caben en el alto de un móvil) */
+  .zn-rutas.cuatro { display: grid; grid-template-columns: 1fr 1fr; } .zn-rutas.cuatro .zn-r { grid-template-columns: .7rem minmax(0, 1fr) auto; } .zn-rutas.cuatro span { display: none; }
+  .tarjeta-rec .mini-tz { left: .5rem; width: 3.6rem; height: 3.6rem; margin-top: -1.8rem; }
+  .rec-t { left: 4.7rem; right: .6rem; gap: .2rem; } .rec-t b { font-size: 1.3rem; } .rec-t p { font-size: .84rem; line-height: 1.2; } .rec-t span { font-size: .78rem; }
   .tarjeta-pie { left: .55rem; right: .55rem; bottom: .5rem; } .tarjeta-pie b { font-size: 1rem; }
   .tarjeta-coche { height: 6.8rem; } .tarjeta-sil { width: 7rem; margin-left: -3.5rem; top: .5rem; }
   .coche-lado { gap: .8rem; padding: .8rem 1rem; width: min(22rem, 100%); }
@@ -953,6 +974,11 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
   .gc[data-tactil="1"] .h-contra { top: calc(var(--ht) + 6.6rem); }
   .sem-luces i { width: 2.8rem; height: 2.8rem; } .sem-n { font-size: 5rem; } .h-sem { top: 26%; gap: .5rem; }
 }
+/* (en los móviles más bajos, tampoco tres; y con uno solo sobra la lista: lo dicen el título y los datos) */
+@media (max-height: 370px) {
+  .zn-rutas:not(:has([role])) { display: none; }
+  .zn-rutas:has([role]) { display: grid; grid-template-columns: 1fr 1fr; } .zn-r[role] { grid-template-columns: .7rem minmax(0, 1fr) auto; } .zn-r[role] span { display: none; }
+}
 
 /* ---------------------------------------------------------------- móvil y tableta: letra legible y botones para el dedo
    Con la raíz en su mínimo de 10,5 px los rótulos salían a 7-8 px en un móvil. En pantallas bajas la raíz sigue a
@@ -984,13 +1010,12 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
      instalar (o de actualizar) sube junto al logotipo */
   .menu-ver { position: static; } .menu-ver > span { position: absolute; left: var(--pl); bottom: calc(var(--pb) - .3rem); }
   .menu-ver .menu-app { position: absolute; left: calc(var(--pl) + 16.8rem); top: calc(var(--pt) - .2rem); }
-  /* el tipo de circuito baja al pie de la tarjeta, junto a la dificultad: arriba pisaba el dibujo del trazado */
-  .tarjeta-tipo { top: auto; bottom: .5rem; right: .6rem; font-size: .76rem; letter-spacing: .08em; }
 }
 /* pantallas casi cuadradas (tabletas 4:3): la tabla de la carrera reparte mejor sus columnas */
 @media (max-aspect-ratio: 3/2) { .re-f { grid-template-columns: 2rem minmax(0, 1.2fr) minmax(0, 1fr) 5.8rem 5rem; column-gap: .5rem; padding: 0 .6rem; } }
 /* teléfonos pequeños apaisados (667×375 y menos): lo justo para que nada se corte */
 @media (max-height: 540px) and (max-width: 740px) {
+  .rec-zona { display: none; }
   .res-circ .mini-tz, .res-coche .silueta, .res-circ span, .res-coche span, .res-circ .dif { display: none; }
   .res-circ b, .res-coche b { font-size: 1.4rem; }
   .re-cuerpo { column-gap: .9rem; } .re-f { grid-template-columns: 1.6rem minmax(0, 1fr) 5.6rem; column-gap: .5rem; padding: 0 .5rem; } .re-f > :nth-child(n+5) { display: none; }
@@ -1005,7 +1030,7 @@ html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; fon
 .gc[data-tactil="1"] .tc span { font-size: max(.8rem, 9px); }
 /* y ningún rótulo baja de 9 px, por pequeño que sea el teléfono */
 .gc[data-tactil="1"] :is(.dato small, .h-t small, .tarjeta-n, .fila-e small, .cab-tit small, .tarjeta-pie span, .hud small, .h-sec i, .barra small, .cab-pasos li b, .cab-pasos li span, .res-marca small, .res-circ small, .res-coche small, .portada-pie, .piloto small, .piloto-coche, .marca small, .marca span, .cl-sub, .dif em, .menu-ver, .cred-logo small, .sala-circ-t small, .tj-m i, .on-coche small, .cl-cabf) { font-size: max(.8rem, 9px); }
-.gc[data-tactil="1"] .tarjeta-tipo { font-size: max(.62rem, 9px); letter-spacing: .08em; }
+.gc[data-tactil="1"] .zn-r[role] { min-height: 40px; }
 .gc[data-tactil="1"] .hud .h-kmh small { font-size: max(.038em, 9px); }
 .gc[data-tactil="1"] .muestra { width: max(2.7rem, 34px); height: max(2.9rem, 40px); }
 .gc[data-tactil="1"] .muestras { gap: .45rem; }
