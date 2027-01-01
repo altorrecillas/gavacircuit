@@ -87,11 +87,15 @@ const e0 = await estado();
 di(e0.gas && e0.kmh > 15, `con el pedal pisado: ${Math.round(e0.kmh)} km/h`);
 const x0 = Math.round(D.w * 0.3), y0 = Math.round(D.h * 0.6);
 const dedo = await page.touchscreen.touchStart(x0, y0);
-const desliza = async (h, a, b, pasos = 8) => { for (let i = 1; i <= pasos; i++) { await h.move(a[0] + (b[0] - a[0]) * i / pasos, a[1] + (b[1] - a[1]) * i / pasos); await espera(16); } };
+// el navegador entrega los movimientos del dedo con el fotograma siguiente: al acabar se espera un poco, o lo que se lea
+// a continuación puede ser aún el penúltimo paso
+const desliza = async (h, a, b, pasos = 8) => {
+  for (let i = 1; i <= pasos; i++) { await h.move(a[0] + (b[0] - a[0]) * i / pasos, a[1] + (b[1] - a[1]) * i / pasos); await espera(16); }
+  await espera(80);
+};
 const e1 = await estado();
 di(e1.on && Math.abs(e1.swipe) < 0.01 && e1.gas, `al apoyar el dedo: no gira aún (${f2(e1.swipe)}) y el gas sigue pisado`);
 await desliza(dedo, [x0, y0], [x0 + r / 2, y0 - 6]);
-await espera(80);
 const e2 = await estado(), esperado = giroDedo(Math.round(x0 + r / 2) - x0, r);
 di(Math.abs(e2.swipe - esperado) < 0.03, `medio recorrido a la derecha: volante ${f2(e2.swipe)} (esperado ${f2(esperado)})`);
 await desliza(dedo, [x0 + r / 2, y0 - 6], [x0 + r, y0 - 4]);
