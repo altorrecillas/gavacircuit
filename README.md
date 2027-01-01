@@ -181,11 +181,9 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   ×1 y 6,5 m a ×1,6; a 90 km/h, 30,6, 24,9 y 19,1 m; el radio más cerrado a 30 km/h, 4,8, 4,0 y 3,0 m. Es como la
   puesta a punto del coche: lo tiene quien quiera y los tiempos cuentan igual. `GIRO=1.6 node … tools/test/giro.mjs`
   mide con otro valor (ni a ×0,6 ni a ×1,6 hace trompos ningún coche).
-- **Modo fácil** (Ajustes › Juego, y en la pantalla de salida): las farolas, los semáforos y los árboles no paran el
-  coche, pasa a través (`veh.facil`, con `omit` en las colisiones del mapa). Edificios, muros, vallas y coches siguen
-  siendo sólidos. Los récords y fantasmas del modo fácil se guardan aparte y no van a la clasificación mundial; en las
-  salas en línea no se aplica. Si se pone o se quita en la pausa, vale al momento. Pruebas: `tools/test/facil.mjs` y
-  `tools/test/ayudas.mjs`.
+- **Farolas, árboles, matorrales, señales y semáforos se rompen** y el coche sigue: se parten, caen hacia delante y se
+  pierde algo de velocidad, sin golpe ni desvío. Siempre y en todos los modos, también en línea y para los rivales.
+  Edificios, muros, vallas, contenedores y coches siguen siendo sólidos. Detalles en «Lo que se rompe».
 - **Ayuda de trazada**, puesta de serie (se quita en Ajustes › Juego o en la salida): la línea ideal en el asfalto, los
   próximos 150 m. El color depende de la velocidad a la que se va: **verde**, se pasa; **ámbar**, muy justo; **rojo**, hay
   que frenar (donde empieza el rojo es el punto de frenada). Cuenta con lo que gira el coche del jugador
@@ -199,7 +197,7 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   fuerza y contra qué, los cristales y las piezas que saltan. Detalles en «El sonido».
 - **Clasificaciones mundiales** por circuito con el fantasma de cada vuelta, reto diario y **salas en línea**. Cuentan las
   vueltas que mejoran el récord propio en cualquier modo: contrarreloj, carrera, campeonato, modos y salas (en una carrera
-  de varias vueltas la primera no, porque lleva dentro la salida; en modo fácil no se envía ninguna). Al elegir circuito
+  de varias vueltas la primera no, porque lleva dentro la salida). Al elegir circuito
   salen los mejores tiempos de todos y, al acabar, el puesto mundial; el reto del día tiene además su propia tabla. Si no hay conexión
   al acabar la vuelta, queda guardada y se envía sola más tarde, aunque se cierre el juego (`src/game/envios.js`).
   Prueba de punta a punta con varios pilotos contra el servidor local: `tools/test/clasif.mjs`.
@@ -266,12 +264,54 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
 - **En el móvil y como aplicación**: se instala desde el navegador (botón «Instalar» del menú), se abre a pantalla
   completa, arranca al momento y funciona sin conexión.
 
+### Lo que se rompe
+
+Lo que un coche se lleva por delante no lo para (`src/game/rompibles.js`): los **árboles** de todas las especies se parten
+a un palmo del suelo y dejan el tocón, con la madera a la vista; las **farolas**, los **semáforos** (también los de brazo),
+las **señales** y los postes de parada y de calle se arrancan de su placa, con lo que llevan puesto; y los
+**matorrales**, bolardos, papeleras, bancos y armarios de semáforos salen despedidos dando vueltas. Saltan hojas,
+astillas, chispas o cristales, suena lo que es y la cámara lo nota. Son los mismos modelos y materiales del mapa, así
+que cae justo lo que había plantado.
+
+- **Cuánto frena**: entre un 1,2 % (una señal, un matorral) y un 7 % (un árbol), con tope en m/s para quien va deprisa, y
+  nunca más de un 12 % seguido aunque se cruce una hilera entera (se repone a razón de un 10 % por segundo). No desvía
+  el coche, no cuenta como golpe (ni corta un derrape ni estropea una carrera limpia) y en la chapa deja solo marcas.
+- **Cómo cae**: los postes y los árboles giran sobre su base hacia delante y hacia fuera del paso del coche, buscando
+  un hueco, hasta que algo suyo toca el suelo; si delante hay una fachada, un muro o un coche aparcado, quedan
+  apoyados. El movimiento sale solo de los datos del golpe, en pasos fijos: por eso la **repetición** lo enseña igual en
+  cualquier instante, adelante o atrás, y antes del golpe está todo en pie. Lo roto deja de estorbar también a las
+  cámaras (su obstáculo se apaga en `world.statics` y vuelve con él).
+- **De noche**, la farola que cae se apaga: su charco de luz, su halo y su reflejo en el suelo mojado.
+- **Cuánto dura**: las piezas se quedan de 14 a 30 s en el suelo según la calidad y luego se hunden; el tocón o la placa,
+  hasta acabar. Al reiniciar o empezar otra carrera vuelve a estar todo. En Gavà abierta cada cosa vuelve a su sitio un
+  minuto después, cuando el jugador ya está a más de 420 m.
+- **Quién rompe**: el jugador, los rivales, los coches de los demás en las salas y los del tráfico que salen despedidos de
+  un golpe. En línea cada uno ve caer lo que tocan los coches que ve (`tools/test/online.mjs` lo comprueba con dos).
+- **Coste**: cada coche lleva la lista de lo que tiene a 16 m y solo mira eso (0,001 ms por paso de física); las piezas
+  comparten geometría y materiales con el mapa (ningún sombreador nuevo en plena carrera) y se ven como mucho de 5 a
+  18 a la vez, y otros tantos matorrales.
+
+Hasta la 0.25 había un «Modo fácil» en Ajustes en el que se pasaba a través de farolas y árboles, con sus récords aparte.
+Ya no existe: la primera vez que se abre esta versión sus récords se juntan con los demás y queda el mejor de cada
+circuito y coche. Los que vienen de allí no se mandan a la clasificación mundial (se guardaron avisando de eso): mientras
+uno de ellos sea el mejor, se manda la mejor vuelta hecha después.
+
+Como ya no hay postes que paren a quien se sale, se puede pasar más lejos de la calzada: el juego da por buena una vuelta
+hasta 6 m por fuera de cada control y el servidor de clasificaciones solo hasta 3 (con más se colarían vueltas al revés),
+así que alguna de las muy abiertas no entra en la tabla. Con pilotos torpes, 8 de 311 (`tools/test/vale.mjs`; antes, 1 de
+303).
+
+Pruebas: `tools/test/rompibles.mjs` (sin navegador: lanza un coche a 60 km/h contra cada tipo de objeto y cada especie en
+sitios de verdad del mapa; que se rompa, que el coche siga recto, que caiga bien, que la repetición dé lo mismo y que los
+muros sigan parando), `tools/test/rompibles_juego.mjs` (en el juego: la farola que se apaga, la repetición, el reinicio,
+los sombreadores y lo que cuesta) y `tools/test/ayudas.mjs` (los récords de antes).
+
 ### Daños
 
 Los coches se abollan donde reciben el golpe (`src/game/danos.js`; los sombreadores, en `src/game/carModel.js`). Cada
 coche lleva la cuenta de cinco zonas (morro, trasera, lado izquierdo, lado derecho y techo), que suben con la fuerza y
-la dirección de cada golpe contra el mapa (fachadas, muros, vallas, árboles, farolas…) y contra los otros coches, y de
-ahí sale lo que se ve:
+la dirección de cada golpe contra el mapa (fachadas, muros, vallas, contenedores…) y contra los otros coches, y de ahí
+sale lo que se ve (lo que se rompe al pasar, farolas y árboles, solo deja alguna marca en la chapa):
 
 - **abolladuras** en el sitio del golpe, con la chapa arrugada y en pliegues lo que queda de lado (la deformación se
   hace en el sombreador de vértices: ninguna llamada de dibujo más);
@@ -558,7 +598,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.25.2**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.26.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.

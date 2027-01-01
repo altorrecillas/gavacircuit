@@ -11,7 +11,6 @@ const DEF = {
   // elegidos hasta tocarlos en Ajustes)
   vibracion: true, autoGas: false, inclinar: false, cambio: 'auto',
   fantasmaPropio: true, fantasmaMundial: true, fantasmaRival: true, minimapa: true, minimapaGiro: false, ayudaTrazada: true, flechasCurva: true,
-  facil: false,             // modo fácil: farolas y árboles no paran el coche (game/vehicle.js); sus tiempos van aparte
   rivales: 5, dificultad: 1, vueltas: 3, hora: 'tarde', desenfoque: true, resplandor: true,
   clima: 'despejado',       // el tiempo de las carreras (game/clima.js): 'despejado' | 'lluvia' | 'azar'
   danos: 'visual',          // daños de los coches (game/danos.js): 'visual' | 'efecto' (también se notan al conducir) | 'off'
@@ -23,7 +22,7 @@ export class Settings {
     try { g = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
     // valores de serie que han cambiado: quien ya jugaba los tiene guardados como estaban y se los pone esta vez (luego
     // manda lo que elija). 2: la ayuda de trazada viene puesta
-    if (g) { if (!(g.v >= 2)) g.ayudaTrazada = true; Object.assign(this.v, g); }
+    if (g) { if (!(g.v >= 2)) g.ayudaTrazada = true; delete g.facil; Object.assign(this.v, g); }
     this.v.v = 2;
     if (g) this.save();
     this.subs = [];
@@ -36,9 +35,19 @@ export class Settings {
 // récords locales por circuito y coche: { ms, sectores, fecha }, y el fantasma propio en IndexedDB (game/ghost.js)
 const RKEY = 'gavacircuit.records';
 export const records = {
-  // (los del modo fácil van aparte: no se comparan con los demás ni salen a la clasificación mundial)
-  all(facil) { try { return JSON.parse(localStorage.getItem(facil ? RKEY + '.facil' : RKEY) || '{}'); } catch (_) { return {}; } },
-  get(circuito, coche, facil) { const a = this.all(facil); return a[circuito + '|' + coche] || null; },
-  best(circuito, facil) { const a = this.all(facil); let b = null; for (const k in a) if (k.startsWith(circuito + '|') && (!b || a[k].ms < b.ms)) b = { ...a[k], coche: k.split('|')[1] }; return b; },
-  set(circuito, coche, rec, facil) { const a = this.all(facil); a[circuito + '|' + coche] = rec; try { localStorage.setItem(facil ? RKEY + '.facil' : RKEY, JSON.stringify(a)); } catch (_) {} },
+  all() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (_) { return {}; } },
+  get(circuito, coche) { const a = this.all(); return a[circuito + '|' + coche] || null; },
+  best(circuito) { const a = this.all(); let b = null; for (const k in a) if (k.startsWith(circuito + '|') && (!b || a[k].ms < b.ms)) b = { ...a[k], coche: k.split('|')[1] }; return b; },
+  set(circuito, coche, rec) { const a = this.all(); a[circuito + '|' + coche] = rec; try { localStorage.setItem(RKEY, JSON.stringify(a)); } catch (_) {} },
 };
+// Hasta la 0.25 había un «modo fácil» (farolas y árboles no paraban el coche) con sus récords aparte. Ahora siempre es así:
+// esta vez, los dos se juntan y queda el mejor de cada circuito y coche. Los que vienen de allí llevan `aparte`: se
+// guardaron con el aviso de que no irían a la clasificación mundial, y no van (game/session.js, _ghostDone; envios.js)
+try {
+  const f = JSON.parse(localStorage.getItem(RKEY + '.facil') || 'null');
+  if (f) {
+    const a = records.all();
+    for (const k in f) if (f[k] && f[k].ms > 0 && (!a[k] || f[k].ms < a[k].ms)) a[k] = { ...f[k], aparte: true };
+    localStorage.setItem(RKEY, JSON.stringify(a)); localStorage.removeItem(RKEY + '.facil');
+  }
+} catch (_) { /* sin almacén: nada que juntar */ }

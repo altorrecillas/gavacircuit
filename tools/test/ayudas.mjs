@@ -1,7 +1,8 @@
 // Lo que se encuentra el jugador con las ayudas, en el juego de verdad:
-//   1) quien abre el juego por primera vez tiene la ayuda de trazada puesta y el modo fácil quitado;
+//   1) quien abre el juego por primera vez tiene la ayuda de trazada puesta;
 //   2) quien ya jugaba (ajustes guardados con la trazada quitada, como venía antes) la recibe puesta una vez; si la quita, se queda quitada;
-//   3) el interruptor «Modo fácil» sale en Ajustes y en la salida, cambia el récord que se enseña y llega al coche, también en la pausa.
+//   3) el «Modo fácil» ya no existe (las farolas y los árboles se rompen siempre, tools/test/rompibles.mjs): no sale en
+//      ninguna pantalla, y quien lo usaba conserva sus récords y su fantasma, juntos con los demás (el mejor de cada uno).
 //   node tools/test/ayudas.mjs        (necesita el juego en el 8140)
 import path from 'node:path';
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ async function abre(ctx, query, guardado) {
   for (let i = 0; i < 300; i++) { await espera(0.5); const s = await page.evaluate(() => { const g = window.__g; return g && (g.state === 'juego' ? g.session && g.session.state !== 'montando' : g.state === 'portada' || g.state === 'menu'); }).catch(() => false); if (s) break; }
   return page;
 }
-const lee = (p) => p.evaluate(() => { const g = window.__g, s = g.session; return { traza: g.settings.get('ayudaTrazada'), facil: g.settings.get('facil'), linea: !!(s && s.view && s.view.line), coche: !!(s && s.veh && s.veh.facil), sesion: !!(s && s.facil), record: s && s.record ? s.record.ms : null }; });
+const lee = (p) => p.evaluate(() => { const g = window.__g, s = g.session; return { traza: g.settings.get('ayudaTrazada'), linea: !!(s && s.view && s.view.line), record: s && s.record ? s.record.ms : null }; });
 const foto = (p, n) => p.screenshot({ path: path.join(OUT, `ayudas_${n}.jpg`), type: 'jpeg', quality: 88 });
 
 // 1) jugador nuevo
@@ -31,39 +32,36 @@ let ctx = await browser.createBrowserContext();
 let p = await abre(ctx, '&directo=contrarreloj&circuito=barceloneta&coche=rambla');
 let e = await lee(p);
 ok(e.traza === true && e.linea, 'jugador nuevo: la trazada viene puesta y se ve la línea');
-ok(e.facil === false && !e.coche, 'jugador nuevo: el modo fácil viene quitado');
 for (let i = 0; i < 40; i++) { await espera(0.5); if (await p.evaluate(() => window.__g.session.state === 'carrera')) break; }
 await espera(1); await foto(p, 'trazada');
 await ctx.close();
 
-// 2) jugador de antes, y 3) el modo fácil
+// 2) jugador de antes, y 3) sus récords del modo fácil
 ctx = await browser.createBrowserContext();
 p = await abre(ctx, '', { nombre: 'Prueba', ayudaTrazada: false, volumen: 0.5 });
 e = await lee(p); ok(e.traza === true, 'jugador de antes: la recibe puesta');
 await p.evaluate(() => window.__g.ui.ajuste('ayudaTrazada', false));
-await p.evaluate(() => { localStorage.setItem('gavacircuit.records', JSON.stringify({ 'barceloneta|rambla': { ms: 31000, sectores: [10000, 10000, 11000], fecha: 1 } })); localStorage.setItem('gavacircuit.records.facil', JSON.stringify({ 'barceloneta|rambla': { ms: 29000, sectores: [9000, 10000, 10000], fecha: 1 } })); });
+await p.evaluate(() => {
+  const r = (ms) => ({ ms, sectores: [10000, 10000, ms - 20000], fecha: 1 });
+  localStorage.setItem('gavacircuit.records', JSON.stringify({ 'barceloneta|rambla': r(31000), 'centre|rambla': r(61000) }));
+  localStorage.setItem('gavacircuit.records.facil', JSON.stringify({ 'barceloneta|rambla': r(29000), 'centre|rambla': r(65000), 'gavamar|urbano': r(80000) }));
+});
 await p.close();
 p = await abre(ctx, '');
 e = await lee(p); ok(e.traza === false, 'si la quita, se queda quitada al volver a abrir el juego');
 await p.evaluate(() => { const g = window.__g; if (g.state === 'portada') g.ui._empezar ? g.ui._empezar() : g.ui.emit('empezar'); }); await espera(1);
-const fila = (t) => p.evaluate((t) => { const f = Array.from(document.querySelectorAll('.fila-int')).find((x) => x.textContent.includes(t)); if (!f) return null; f.click(); return f.classList.contains('on'); }, t);
-const rec = () => p.evaluate(() => document.querySelector('.res-marca').innerText.replace(/\s+/g, ' '));
+const G = await p.evaluate(() => { const r = window.__g.records; return { mejor: r.get('barceloneta', 'rambla'), normal: r.get('centre', 'rambla'), solo: r.get('gavamar', 'urbano'), viejo: localStorage.getItem('gavacircuit.records.facil') }; });
+ok(G.mejor.ms === 29000 && G.mejor.aparte && G.normal.ms === 61000 && !G.normal.aparte && G.solo.ms === 80000 && G.viejo === null, 'los récords de los dos modos, juntos: queda el mejor de cada circuito y coche');
+const texto = () => p.evaluate(() => document.body.innerText);
 await p.evaluate(() => window.__g.ui.ir('salida', { modo: 'contrarreloj', circuito: 'barceloneta', coche: 'rambla' })); await espera(1.5);
-const r0 = await rec(), on = await fila('Modo fácil'); await espera(0.5); const r1 = await rec();
-ok(on === true && /31[.,]0/.test(r0) && /29[.,]0/.test(r1) && /f[aá]cil/i.test(r1), `salida: el interruptor cambia el récord (${r0} → ${r1})`);
+const r0 = await p.evaluate(() => document.querySelector('.res-marca').innerText.replace(/\s+/g, ' '));
+ok(/29[.,]0/.test(r0) && !/modo f[aá]cil/i.test(await texto()), `salida: sale ese récord y no hay modo fácil (${r0})`);
 await foto(p, 'salida');
 await p.evaluate(() => window.__g.ui.ir('ajustes')); await espera(1.5); await foto(p, 'ajustes');
-ok(await p.evaluate(() => { const f = Array.from(document.querySelectorAll('.fila-int')).find((x) => x.textContent.includes('Modo fácil')); return !!f && f.classList.contains('on'); }), 'Ajustes: sale puesto');
+ok(!/modo f[aá]cil/i.test(await texto()), 'Ajustes: no hay modo fácil');
 await p.close();
 p = await abre(ctx, '&directo=contrarreloj&circuito=barceloneta&coche=rambla');
-e = await lee(p); ok(e.coche && e.sesion && e.record === 29000, 'en la pista, el coche va en modo fácil y con su récord');
-await p.evaluate(() => window.__g.ui.ajuste('facil', false)); e = await lee(p);
-ok(!e.coche && e.sesion, 'quitado en la pausa: el coche vuelve a chocar y los tiempos de esta salida siguen aparte');
-await p.close();
-p = await abre(ctx, '&directo=contrarreloj&circuito=barceloneta&coche=rambla');
-e = await lee(p); ok(!e.coche && !e.sesion && e.record === 31000, 'al volver a salir, todo normal');
-await p.evaluate(() => window.__g.ui.ajuste('facil', true)); e = await lee(p);
-ok(e.coche && e.sesion && e.record === 29000, 'puesto en la pausa: se aplica enseguida y pasa a sus récords');
+e = await lee(p); ok(e.record === 29000, 'en la pista, corre contra ese récord');
 await browser.close();
 console.log(`errores: ${errs.length}`); for (const x of errs.slice(0, 8)) console.log('  ' + x);
 console.log(mal || errs.length ? `FALLAN ${mal}` : 'todo bien');

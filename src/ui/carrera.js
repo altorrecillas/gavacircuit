@@ -134,7 +134,6 @@ export function pResultado(ui, d) {
         : e === 'aceptado' ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) + (o.total === 1 ? ' piloto' : ' pilotos') : ''), h('em', o.mejora === false ? 'No mejora tu marca enviada' : 'Vuelta enviada: ya la ven los demás'))
           : e === 'rechazado' ? h('div.re-red-c.mal', icono('x'), h('span', MOTIVO(o)))
             : e === 'pendiente' ? nota('Sin conexión. Tu vuelta queda guardada y se enviará sola en cuanto vuelva.', 'sinred')
-              : e === 'facil' ? nota('En modo fácil los tiempos no entran en la clasificación mundial. Se guardan aparte, en este dispositivo.')
                 : e === 'sin_vuelta' ? nota('Completa una vuelta sin saltarte ningún control para entrar en la clasificación.')
                   : e === 'sin_mejora' ? nota('Esta vez no has mejorado tu marca.')
                     : nota('Sin conexión con la clasificación mundial. Tus tiempos están guardados en este dispositivo.', 'sinred'));
@@ -146,7 +145,7 @@ export function pResultado(ui, d) {
     redM.dataset.estado = e || '';
     cambiar(redM, h('h3', icono('red'), o && o.reto ? 'Reto de hoy' : 'Clasificación mundial'),
       cerca ? h('div.re-red-c', h('b', o.puesto != null ? o.puesto + '.º' : '—'), h('span', o.total != null ? 'de ' + miles(o.total) : ''), o.mejora && o.ms ? h('em', tiempo(o.ms)) : null)
-        : h('p', { enviando: 'Enviando tu mejor vuelta…', consultando: 'Consultando tu puesto…', rechazado: MOTIVO(o), pendiente: 'Sin conexión: se enviará sola.', facil: 'En modo fácil no se envían tiempos.',
+        : h('p', { enviando: 'Enviando tu mejor vuelta…', consultando: 'Consultando tu puesto…', rechazado: MOTIVO(o), pendiente: 'Sin conexión: se enviará sola.',
           sin_vuelta: 'Sin vuelta válida.', sin_mejora: 'No has mejorado tu marca.' }[e] || 'Sin conexión.'));
   };
   if (mini) pintaMini(d.online); else pintaRed(d.online);

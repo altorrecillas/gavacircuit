@@ -16,7 +16,7 @@ const abrir = async (nombre, q) => {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
-  page.on('console', (m) => { if (m.type() === 'error' && !/404|ERR_CONNECTION_REFUSED/.test(m.text())) errs.push(`[${nombre}] ${m.text().slice(0, 300)}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/404|429|ERR_CONNECTION_REFUSED/.test(m.text())) errs.push(`[${nombre}] ${m.text().slice(0, 300)}`); });
   page.on('pageerror', (e) => errs.push(`[${nombre} excepción] ${String(e.stack || e).slice(0, 500)}`));
   await page.goto(base + '?' + q, { waitUntil: 'domcontentloaded' });
   await page.evaluate((n) => { try { const k = 'gavacircuit.ajustes', v = JSON.parse(localStorage.getItem(k) || '{}'); v.nombre = n; localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }, nombre);
@@ -28,7 +28,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const hasta = async (page, fn, s = 60, arg) => { for (let i = 0; i < s * 4; i++) { if (await page.evaluate(fn, arg).catch(() => false)) return true; await espera(250); } return false; };
 let mal = 0; const fallo = (m) => { mal++; console.log('  FALLA: ' + m); };
 
-const A = await abrir('Ana', 'sinui=1&auto=1&fps=1&coche=urbano'), B = await abrir('Berto', 'sinui=1&auto=1&fps=1&coche=garraf');
+// (sin «fps=1»: ahora limita el juego a un fotograma por segundo, core/frameCap.js)
+const [A, B] = await Promise.all([abrir('Ana', 'sinui=1&auto=1&q=medium&coche=urbano'), abrir('Berto', 'sinui=1&auto=1&q=medium&coche=garraf')]);
 console.log('dos navegadores listos');
 await A.evaluate((c, v) => { const g = window.__g; g.settings.set('circuito', c); g.settings.set('vueltas', +v); g.settings.set('coche', 'urbano'); return g.salaAccion({ accion: 'crear' }); }, circuito, vueltas);
 if (!await hasta(A, () => window.__g.sala && window.__g.sala.estado === 'dentro', 20)) fallo('A no entra en la sala: ' + await A.evaluate(() => window.__g.sala && window.__g.sala.mensaje));
@@ -45,9 +46,37 @@ const enCarrera = () => window.__g.session && window.__g.session.state === 'carr
 const [ra, rb] = await Promise.all([hasta(A, enCarrera, 90), hasta(B, enCarrera, 90)]);
 if (!ra || !rb) fallo(`no arrancan los dos: A ${ra} B ${rb}`);
 const foto = () => window.__g.session ? (() => { const s = window.__g.session, o = s.entries.find((e) => e.remote); return { t: +s.race.t.toFixed(2), yo: [+s.veh.pos.x.toFixed(1), +s.veh.pos.z.toFixed(1)], kmh: Math.round(s.veh.kmh), otro: o ? [+o.veh.pos.x.toFixed(1), +o.veh.pos.z.toFixed(1)] : null, puesto: s.me.place, fin: s.me.finished, otroFin: o && o.finished, n: s.entries.length }; })() : null;
+// lo que rompe uno también cae en la pantalla del otro (game/rompibles.js): A se lleva por delante un árbol de la orilla y
+// vuelve a la pista; por donde lo recolocan no rompe nada en B
+async function arbol() {
+  const r = await A.evaluate(async () => {
+    const s = window.__g.session, v = s.veh, tr = s.track, T = window.__g.world.trees, D = T.data, st = window.__g.world.statics;
+    let m = null;
+    for (let k = 0; k < D.length / 6; k++) {
+      const o = k * 6, x = D[o], z = D[o + 1]; if (D[o + 4] === 7 || D[o + 3] < 4 || T.hidden[k]) continue;
+      const L = tr.locate(x, z, -1), b = Math.abs(L.lat) - (L.lat > 0 ? tr.wl[L.i] : tr.wr[L.i]); if (b > 7 || (m && b > m.b)) continue;
+      const p = tr.at(L.s, {}), px = p.x, pz = p.z, q = tr.at(L.s + 2, {}), h = Math.atan2(q.z - pz, q.x - px), c = Math.cos(h), n = Math.sin(h);
+      if (st.sweep(x - c * 8, z - n * 8, x + c * 8, z + n * 8, T.y[k] + 0.2, T.y[k] + 1.4, false, 3) < 1) continue;
+      m = { k, x, z, b, c, n, h };
+    }
+    if (!m) return null;
+    const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    v.place(m.x - m.c * 6, m.z - m.n * 6, m.h); v.vel.set(m.c * 15, 0, m.n * 15);
+    for (let i = 0; i < 60 && !T.hidden[m.k]; i++) await espera(25);
+    await espera(300);                                                    // (que salgan un par de poses más)
+    s.race.reset(s.me, 6);
+    await espera(1500);
+    return { k: m.k, roto: T.hidden[m.k] === 1, rotos: s.rompibles.roturas.length };
+  });
+  await espera(600);
+  const b = r && await B.evaluate((k) => ({ roto: window.__g.world.trees.hidden[k] === 1, rotos: window.__g.session.rompibles.roturas.length }), r.k);
+  if (!r || !r.roto || !b.roto) fallo(`un árbol que rompe A no cae en los dos: ${JSON.stringify(r)}, en B ${JSON.stringify(b)}`);
+  else console.log(`  el árbol que rompe A también cae en B (rotas en A ${r.rotos}, en B ${b.rotos})`);
+}
 let peor = 0;
 for (let k = 0; k < 40; k++) {
   await espera(3000);
+  if (k === 2) { await arbol(); await espera(1000); }
   const [a, b] = await Promise.all([A.evaluate(foto), B.evaluate(foto)]);
   if (!a || !b) break;
   // lo que A cree de B frente a lo que B dice de sí mismo (con el retraso de red, unos metros a esa velocidad)

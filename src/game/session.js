@@ -34,7 +34,6 @@ export class Session {
     this.g = g; this.o = o;
     this.mode = o.modo === 'contrarreloj' ? 'contrarreloj' : 'carrera';
     this.online = o.modo === 'online';
-    this.facil = !this.online && !!g.settings.get('facil');     // modo fácil (en línea no: todos con los mismos obstáculos)
     this.track = new Track(o.pista);
     this.spec = carById(o.coche);
     this.state = 'montando';       // montando → previa → cuenta → carrera → fin
@@ -104,7 +103,6 @@ export class Session {
     const veh = this.veh = new Vehicle(spec, ground, st);
     // el coche que se conduce lleva el derrape asistido (game/vehicle.js); con conducción «Agarre», solo con el freno de mano
     veh.assist = { brake: settings.get('conduccion') !== 'agarre', giro: settings.get('giro') || 1 };
-    veh.facil = this.facil;                       // (modo fácil: farolas y árboles no paran el coche)
     this.derrapeM = 0; this.derrapeT = 0;
     const me = this.me = race.add(veh, { name: settings.get('nombre') || 'Piloto', player: true, color: o.color, coche: spec.id, slot: this.online ? (o.slot || 0) : nRiv });
     me.model = new CarModel(spec, o.color, { world }); scene.add(me.model.group);
@@ -121,7 +119,7 @@ export class Session {
     this.flechas.visible = settings.get('flechasCurva') !== false;
     this.view.group.add(this.flechas.group);
     // referencias: el récord propio guardado y sus parciales
-    const rec = g.records.get(track.id, spec.id, this.facil);
+    const rec = g.records.get(track.id, spec.id);
     this.record = rec ? { ...rec } : null;
     this.recordAtStart = rec ? rec.ms : null;
     this.pace = new Float32Array(Math.ceil(track.length / 10) + 8); this.paceK = 0; this.lapDist0 = 0;
@@ -137,20 +135,6 @@ export class Session {
     for (const x of this.extras) if (x.montar) { try { await x.montar(); } catch (e) { console.error('complemento', e); } }
     this.state = 'previa';
     return this;
-  }
-
-  // el interruptor «Modo fácil» cambiado desde la pausa. Al ponerlo, la vuelta en curso y las siguientes ya son del modo
-  // fácil (van con sus récords, aparte); al quitarlo, el coche vuelve a chocar enseguida, pero los tiempos siguen aparte
-  // hasta reiniciar, porque en esta salida ya se ha corrido con ventaja
-  ponFacil(v) {
-    if (this.online) return;
-    this.veh.facil = v;
-    if (v && !this.facil) {
-      this.facil = true;
-      const r = this.g.records.get(this.track.id, this.spec.id, true);
-      this.record = r ? { ...r } : null; this.recordAtStart = r ? r.ms : null;
-      this.refSectors = r && r.sectores ? r.sectores.slice() : null;
-    } else if (!v && this.facil) this.g.ui.hud.aviso('Reinicia para que tus tiempos cuenten en la clasificación', 'info');
   }
 
   // un fantasma más en la pista: los bytes de una vuelta, de quién es y, si no es la propia, de qué color
@@ -169,7 +153,9 @@ export class Session {
   async _loadGhosts() {
     const { g, track, spec } = this, { settings, api } = g;
     const add = (bytes, info, tint) => this._ghostAdd(bytes, info, tint);
-    const own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id + (this.facil ? '|facil' : '')) : null;
+    let own = settings.get('fantasmaPropio') ? await ghostStore.get(track.id, spec.id) : null;
+    // (un récord que viene del modo fácil de antes, settings.js: su vuelta está con aquel nombre)
+    if (settings.get('fantasmaPropio') && this.record && this.record.aparte && !(own && own.ms === this.record.ms)) own = (await ghostStore.get(track.id, spec.id + '|facil')) || own;
     if (own && own.bytes) {
       const gh = add(own.bytes, { coche: spec.id, nombre: 'Tu mejor vuelta', propio: true });
       if (gh) this.bestPace = { table: gh.play.pace(track), ms: gh.play.ms };
@@ -184,7 +170,7 @@ export class Session {
       const bytes = await api.fantasma(top.id);
       if (bytes && !this.disposed) add(bytes, { coche: top.coche, nombre: top.nombre, mundial: true }, 0xffc24a);
     })();
-    if (settings.get('fantasmaRival') && api && !this.facil) this._buscaRival();
+    if (settings.get('fantasmaRival') && api) this._buscaRival();
   }
 
   // El rival: quien va justo delante en la clasificación mundial de este circuito (o en la del reto de hoy), o el último
@@ -340,14 +326,17 @@ export class Session {
       if (!ev.valid) { ui.hud.aviso('Vuelta anulada', 'mal'); audio.aviso('mal'); }
       else {
         const old = this.record ? this.record.ms : null;
+        // (aparte del récord propio: uno del modo fácil de antes puede ser mejor que el rival y no estar en la tabla)
+        const rv = cuenta && this.rival && !this.rival.batido && L.ms < this.rival.ms ? this.rival : null;
+        if (rv) { rv.batido = true; this.batidos.push(rv.nombre); }
         if (cuenta && (old === null || L.ms < old)) {
           this.record = { ms: L.ms, sectores: L.sectors, fecha: Date.now() };
           this.refSectors = L.sectors.slice();
-          g.records.set(this.track.id, this.spec.id, this.record, this.facil);
+          g.records.set(this.track.id, this.spec.id, this.record);
           this.newRecord = true;
-          const rv = this.rival && !this.rival.batido && L.ms < this.rival.ms ? this.rival : null;
-          if (rv) { rv.batido = true; this.batidos.push(rv.nombre); }
           ui.hud.aviso(rv ? `¡Has superado a ${rv.nombre}!` : old === null ? 'Primera marca' : 'Nuevo récord personal', 'record'); audio.aviso('record');
+        } else if (rv) {
+          ui.hud.aviso(`¡Has superado a ${rv.nombre}!`, 'record'); audio.aviso('record');
         } else {
           if (ev.improved) this.refSectors = this.refSectors || ev.sectors.slice();
           audio.aviso('vuelta');
@@ -368,8 +357,14 @@ export class Session {
   async _ghostDone(rec) {
     const { g, track, spec } = this, ev = rec.lap;
     const isRecord = this.record && this.record.ms === ev.ms, bytes = rec.bytes();
-    if (!isRecord) { if (this.o.reto) this._envia(ev, bytes, false); return; }
-    ghostStore.put(track.id, spec.id + (this.facil ? '|facil' : ''), bytes, { ms: ev.ms, fecha: Date.now() });
+    if (!isRecord) {
+      // (con un récord del modo fácil de antes, que no está en la clasificación, va la mejor de las de ahora)
+      const sin = !!(this.record && this.record.aparte && !(this.enviada <= ev.ms));
+      if (sin) this.enviada = ev.ms;
+      if (this.o.reto || sin) this._envia(ev, bytes, sin);
+      return;
+    }
+    ghostStore.put(track.id, spec.id, bytes, { ms: ev.ms, fecha: Date.now() });
     // el fantasma propio pasa a ser esta vuelta
     const own = this.ghosts.find((x) => x.info.propio);
     if (this.mode !== 'contrarreloj' || this.online) { /* en carrera no hay fantasmas en la pista */ } else if (own) own.play = new GhostPlay(bytes, own.info);
@@ -384,7 +379,7 @@ export class Session {
   // de hoy, si se está corriendo y es la mejor de este piloto en él
   async _envia(ev, bytes, isRecord) {
     const { g, track, spec } = this, { envios, ui } = g, reto = this.o.reto;
-    if (!envios || this.facil || (g.piloto && !LOCAL)) return;          // (lo que conduce el piloto automático no compite)
+    if (!envios || (g.piloto && !LOCAL)) return;          // (lo que conduce el piloto automático no compite)
     const a = [];
     if (isRecord) a.push(track.id);
     if (reto && reto.id && envios.mejoraReto(reto.id, ev.ms)) a.push(reto.id);
@@ -411,7 +406,6 @@ export class Session {
   // en los resultados, cuando en esta sesión no se ha enviado nada: por qué, y el puesto que ya se tenía
   _puestoActual() {
     const { g, track } = this, reto = this.o.reto;
-    if (this.facil) return { estado: 'facil' };
     if (!this.me.best) return { estado: 'sin_vuelta' };
     if (g.api && !this._consulta) {
       this._consulta = true;

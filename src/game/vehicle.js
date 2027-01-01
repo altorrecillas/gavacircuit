@@ -47,8 +47,8 @@ export const GIRO = { lado: [0.55, 0.25], v0: 22, v1: 62, gas: 0.35, morro: 7, d
 // y los tiempos cuentan igual.
 export const giroAjuste = (as) => clamp((as && as.giro) || 1, 0.6, 1.6);
 export const giroK = (v) => { const t = clamp((v - GIRO.v0) / (GIRO.v1 - GIRO.v0), 0, 1); return 1 + lerp(GIRO.lado[0], GIRO.lado[1], t * t * (3 - 2 * t)); };
-// Modo fácil (veh.facil): los árboles y los postes (farolas, semáforos) no paran el coche, pasa a través. Lo demás
-// (edificios, muros, vallas, coches) sigue siendo sólido.
+// Los árboles y los postes (farolas, semáforos, señales) no paran el coche: se rompen y caen (game/rompibles.js). Lo demás
+// (edificios, muros, vallas, coches) es sólido.
 export const SIN_POSTES = 1 << CIR.TREE | 1 << CIR.POLE;
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const V = () => new THREE.Vector3();
@@ -471,7 +471,7 @@ export class Vehicle {
     const ox = -s.cgX;
     // lo que queda a la altura de la carrocería: un murete de 25 cm se pisa, un voladizo se pasa por debajo
     const y0 = this.pos.y - s.cgH;
-    const C = contacts(this.statics, this.pos.x + fx * ox, this.pos.z + fz * ox, fx, fz, s.hl, s.hw, y0 + 0.3, y0 + 1.25, false, this.facil ? SIN_POSTES : 0);
+    const C = contacts(this.statics, this.pos.x + fx * ox, this.pos.z + fz * ox, fx, fz, s.hl, s.hw, y0 + 0.3, y0 + 1.25, false, SIN_POSTES);
     if (!C.n) return;
     const m = s.mass, Iy = this.I.y;
     for (let i = 0; i < C.n; i++) {

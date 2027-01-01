@@ -19,7 +19,7 @@ await page.setViewport({ width: +W, height: +H, deviceScaleFactor: 1 });
 const errs = [];
 page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || /sin interfaz|sin cabinas|context lost/i.test(t)) errs.push(`[${m.type()}] ${t.slice(0, 300)}`); });
 page.on('pageerror', (e) => errs.push('[excepción] ' + String(e.stack || e).slice(0, 600)));
-const q = `directo=contrarreloj&circuito=${circuito}&coche=${coche}&auto=1&fps=1&q=${process.env.Q || 'ultra'}${process.env.EXTRA ? '&' + process.env.EXTRA : ''}`;
+const q = `directo=contrarreloj&circuito=${circuito}&coche=${coche}&auto=1&q=${process.env.Q || 'ultra'}${process.env.EXTRA ? '&' + process.env.EXTRA : ''}`;
 await page.goto(base + '?' + q, { waitUntil: 'domcontentloaded' });
 const espera = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const estado = () => page.evaluate(() => {

@@ -71,6 +71,8 @@ if (ultimo && yo && yo.ms < ultimo.ms) ok(e.batidos.includes(ultimo.nombre), `  
 ok(delante ? e.rival && e.rival.id === delante.id : !e.rival, `   ahora es ${yo ? yo.puesto + '.ª' : '?'} y su rival es quien tiene delante: ${e.rival ? `${e.rival.nombre} (${e.rival.puesto}.º)` : 'nadie'}${delante ? '' : ' (va la primera)'}`);
 
 // 2) Saúl, más lento que Rita: su rival es quien tenga delante
+// (Rita deja de correr: si no, mejora su vuelta mientras se mira la de Saúl y la tabla cambia a mitad de la comprobación)
+await R.page.close();
 const nS = 'Saúl ' + sello, S = await piloto(nS);
 await S.abre(`&directo=contrarreloj&circuito=${C}&coche=urbano&auto=1`);
 await S.hasta((x) => x.estado === 'carrera', 60);

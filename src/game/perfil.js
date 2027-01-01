@@ -223,10 +223,9 @@ export class Perfil {
   }
   referencia(circuito, coche) { return referencia(circuito, coche, this.d.estimadas); }
   // una vuelta válida: ¿mejora la marca o la medalla? { medalla, antes, nueva, mejora }
-  // (en modo fácil la medalla cuenta, pero el tiempo no entra entre las mejores vueltas)
-  vuelta(circuito, coche, ms, facil = false) {
+  vuelta(circuito, coche, ms) {
     const d = this.d, k = circuito + '|' + coche;
-    const mejora = !facil && (!d.mejores[k] || ms < d.mejores[k]);
+    const mejora = !d.mejores[k] || ms < d.mejores[k];
     if (mejora) d.mejores[k] = ms;
     const m = medallaDe(ms, this.referencia(circuito, coche)), antes = d.medallas[circuito] || 0;
     if (m > antes) d.medallas[circuito] = m;
@@ -346,15 +345,15 @@ class Recolector {
     this.a.vueltas++;
     if (s.mode === 'contrarreloj' && s.record && ev.ms < s.record.ms) this.a.records++;
     const c = s.track.id, coche = s.spec.id;
-    // el reto del día: la primera vuelta válida del día (en modo fácil no, como en su clasificación)
+    // el reto del día: la primera vuelta válida del día
     const reto = s.o && s.o.reto;
-    if (reto && reto.fecha && !s.facil) {
+    if (reto && reto.fecha) {
       const rr = perfil.retoHecho(reto.fecha);
       if (rr) { this.xp.push([rr.racha > 1 ? `Reto del día · ${rr.racha} días seguidos` : 'Reto del día', rr.xp]); perfil.ganaXP(rr.xp, 'reto'); perfil.emit('reto', rr); }
     }
     // un circuito que no está en la tabla de referencias: se estima con la trazada ideal (y se guarda)
     if (!perfil.referencia(c, coche)) { const e = estimarReferencia(s.auto, s.track); if (e) perfil.d.estimadas[c + '|' + coche] = e; }
-    const m = perfil.vuelta(c, coche, ev.ms, !!s.facil);
+    const m = perfil.vuelta(c, coche, ev.ms);
     if (m.nueva) {
       const xp = MEDALLAS.slice(m.antes + 1, m.medalla + 1).reduce((t, x) => t + x.xp, 0);
       this.medallas.push({ circuito: c, n: m.medalla, antes: m.antes, ms: ev.ms, coche });

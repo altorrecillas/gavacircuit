@@ -4,7 +4,7 @@
 //   2) Bruno, en otro navegador, la ve en Clasificaciones; corre él y Ana ve la suya;
 //   3) Carla se queda sin conexión antes de acabar la vuelta: queda pendiente, se cierra el juego y al abrirlo otra vez
 //      sale sola; los demás la ven;
-//   4) el reto de hoy tiene su propia tabla;   5) en modo fácil no se envía nada.
+//   4) el reto de hoy tiene su propia tabla;   5) un récord del modo fácil de antes no se envía, pero las vueltas de ahora sí.
 //   6) una vuelta de CARRERA también cuenta, y se ve al elegir circuito sin entrar en Clasificaciones;
 //   7) una vuelta en la que se ha pedido volver a la pista (la R) también entra.
 //   node tools/test/clasif.mjs        (necesita el juego en el 8140 y el servidor en el 8788)
@@ -105,13 +105,16 @@ ok(!!racha.reto && racha.reto.ultima === reto.fecha && racha.reto.racha === 1 &&
 f = await B.abre().then(() => B.clasif('4_reto', 0));
 ok(f.some((x) => x.includes(nA)), `   Bruno la ve en «Reto de hoy»: ${f.slice(0, 3).join(' | ')}`);
 
-// 5) modo fácil: la vuelta se queda aparte y no se envía
-const E = await piloto('Eva ' + sello, { facil: true });
+// 5) quien traía un récord del modo fácil de antes (se guardaba aparte, sin ir a la clasificación): lo conserva, no se
+// manda, y la vuelta que hace ahora entra aunque no lo mejore
+const E = await piloto('Eva ' + sello);
+await E.abre();
+await E.ve((c) => localStorage.setItem('gavacircuit.records.facil', JSON.stringify({ [c + '|urbano']: { ms: 9000, sectores: [3000, 3000, 3000], fecha: 1 } })), C);
 await E.abre(`&directo=contrarreloj&circuito=${C}&coche=urbano&auto=1`);
-let mia = null;
-for (let i = 0; i < 300; i++) { await espera(0.5); mia = await E.ve((c) => ({ facil: window.__g.records.best(c, true), normal: window.__g.records.best(c), pend: window.__g.envios.pendientes }), C); if (mia.facil) break; }
-await espera(3);
-ok(mia.facil && !mia.normal && !mia.pend && !(await tabla(C)).some((x) => x.nombre === 'Eva ' + sello), `5) en modo fácil la marca se guarda aparte (${mia.facil && mia.facil.ms} ms) y no va a la clasificación`);
+e = await E.hasta(['aceptado', 'rechazado', 'pendiente'], 300);
+t = (await tabla(C)).find((x) => x.nombre === 'Eva ' + sello);
+const mia = await E.ve((c) => window.__g.records.best(c), C);
+ok(e && e.estado === 'aceptado' && !!t && t.ms > 9000 && mia && mia.ms === 9000, `5) con un récord del modo fácil de antes (9000 ms, se queda en el dispositivo), entra la vuelta de ahora: ${t ? t.ms + ' ms' : JSON.stringify(e)}`);
 
 // 6) Fede corre una carrera de dos vueltas
 const nF = 'Fede ' + sello, F = await piloto(nF);

@@ -39,7 +39,7 @@ export class Envios {
     if (this.d.repaso >= REPASO) return;
     for (const c of circuitos) {
       const r = this.records.best(c.id);
-      if (!r || !Array.isArray(r.sectores) || this.d.cola[c.id]) continue;
+      if (!r || r.aparte || !Array.isArray(r.sectores) || this.d.cola[c.id]) continue;
       const g = await ghostStore.get(c.id, r.coche);
       if (g && g.bytes && g.ms === r.ms) await this.apunta({ destino: c.id, circuito: c.id, coche: r.coche, ms: r.ms, sectores: r.sectores, version: VERSION + '-previa' }, alisaBytes(g.bytes));
     }

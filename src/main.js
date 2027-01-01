@@ -33,6 +33,7 @@ import { Sala, SALA_PUBLICA } from './net/sala.js';
 import * as api from './net/api.js';
 import { pwa, arrancarPwa } from './game/pwa.js';
 import './game/danos.js';                     // daños de los coches (se apunta en game/extras.js)
+import './game/rompibles.js';                 // farolas, semáforos, señales y árboles que se rompen al chocar
 
 const params = new URLSearchParams(location.search);
 const settings = new Settings();
@@ -213,7 +214,6 @@ ui.on('ajuste', ({ clave, valor }) => {
   else if (clave === 'hora') clima.pon({ hora: valor });
   else if (clave === 'clima') { if (state !== 'juego' && state !== 'resultado' && state !== 'repeticion') clima.pon({ clima: valor }); }   // (en carrera, para la siguiente)
   else if (clave === 'ayudaTrazada' && session && session.view) session.view.setLine(valor ? session.auto : null);
-  else if (clave === 'facil' && session && session.veh) { if (session.ponFacil) session.ponFacil(!!valor); else session.veh.facil = !!valor; }
   else if (clave === 'flechasCurva' && session && session.flechas) session.flechas.visible = !!valor;
   else if (clave === 'inclinar') input.enableTilt(!!valor);
   else if (clave === 'conduccion') { if (session) session.veh.assist = { ...(session.veh.assist || {}), brake: valor !== 'agarre' }; }

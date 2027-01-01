@@ -88,16 +88,12 @@ export function pClasificaciones(ui, { circuito } = {}) {
     h('span.cl-d', t.puesto === 1 || lider == null ? '' : delta(t.ms - lider)), h('span.cl-fe', fecha(t.fecha)));
   const cabTabla = () => h('div.cl-f.cl-cabf', h('span.cl-p', 'Pos.'), h('span.cl-n', 'Piloto'), h('span.cl-k', 'Coche'), h('span.cl-t', 'Tiempo'), h('span.cl-d', 'Dif.'), h('span.cl-fe', 'Fecha'));
 
-  // los récords guardados en este dispositivo; los del modo fácil, en su lista
+  // los récords guardados en este dispositivo
   const locales = (e) => {
-    const grupo = (facil, t) => {
-      const filas = ui.cars.map((k) => ({ k, r: ui.records ? ui.records.get(e.c.id, k.id, facil) : null })).filter((x) => x.r).sort((a, b) => a.r.ms - b.r.ms);
-      return filas.length ? h('div.cl-loc', h('h3', t),
-        filas.map((x, i) => h('div.cl-f.yo', h('span.cl-p', i + 1), h('span.cl-n', ui.nombre()), h('span.cl-k', x.k.nombre), h('span.cl-t', tiempo(x.r.ms)),
-          h('span.cl-d', i ? delta(x.r.ms - filas[0].r.ms) : ''), h('span.cl-fe', fecha(x.r.fecha))))) : null;
-    };
-    const a = grupo(false, 'Tus récords en este circuito'), b = grupo(true, 'En modo fácil');
-    return a || b ? h('div', a, b) : h('p.cl-vacio', 'Todavía no has marcado ningún tiempo en este circuito.');
+    const filas = ui.cars.map((k) => ({ k, r: ui.records ? ui.records.get(e.c.id, k.id) : null })).filter((x) => x.r).sort((a, b) => a.r.ms - b.r.ms);
+    return filas.length ? h('div.cl-loc', h('h3', 'Tus récords en este circuito'),
+      filas.map((x, i) => h('div.cl-f.yo', h('span.cl-p', i + 1), h('span.cl-n', ui.nombre()), h('span.cl-k', x.k.nombre), h('span.cl-t', tiempo(x.r.ms)),
+        h('span.cl-d', i ? delta(x.r.ms - filas[0].r.ms) : ''), h('span.cl-fe', fecha(x.r.fecha))))) : h('p.cl-vacio', 'Todavía no has marcado ningún tiempo en este circuito.');
   };
 
   async function carga() {

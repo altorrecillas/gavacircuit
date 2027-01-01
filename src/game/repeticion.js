@@ -159,6 +159,7 @@ export class Repeticion {
     g.audio.pausa(false);
     this._poses();
     if (s.danos) { s.danos.empiezaRepeticion(); s.danos.repite(this.t, 0, this.poses); }   // los daños, como iban (game/danos.js)
+    if (s.rompibles) { s.rompibles.empiezaRepeticion(); s.rompibles.repite(this.t, 0); }   // y lo que se rompió (game/rompibles.js)
   }
 
   // ---- mandos
@@ -214,6 +215,7 @@ export class Repeticion {
     this._camara(dtr, p);
     this._lod();
     if (this.s.danos) this.s.danos.repite(this.t, dtr, this.poses);
+    if (this.s.rompibles) this.s.rompibles.repite(this.t, dtr);
     this._efectos(dtr);
     if (!this.pausa) this._sonido(dtr);
     this.focusPos.set(p.x, p.y, p.z);
@@ -666,6 +668,7 @@ export class Repeticion {
   dispose() {
     if (!this.ok) return;
     if (this.s.danos) this.s.danos.acabaRepeticion();
+    if (this.s.rompibles) this.s.rompibles.acabaRepeticion();
     this.cam.up.set(0, 1, 0); this._near(0.25);
     this.s.view.setLights(0);
     this.g.audio.pausa(false);

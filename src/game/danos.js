@@ -69,6 +69,13 @@ class Coche {
   golpe(ev, vivo) {
     const sp = this.sp, L = sp.hl, W = sp.hw, H = sp.height || 1.35, m = this.m;
     let e = ev.e;
+    if (ev.leve) {
+      // un poste o un árbol que se ha roto: una marca en la chapa y nada más (no gasta la zona, no rompe luces ni piezas)
+      const l = Math.hypot(ev.ux, ev.uz) || 1, x = clamp(ev.lx, -L, L), z = clamp(ev.lz, -W, W);
+      this._abolla(x, 0.42 * H, z, 0.2 + e, ev.ux / l, -0.05, ev.uz / l, 0.012 + 0.1 * e, 0.25, 0.1, azar(this.i, ev.n) * 50, true);
+      this.subir = true;
+      return;
+    }
     const ax = Math.abs(ev.ux), az = Math.abs(ev.uz), frontal = ax > az * 0.9;
     const zona = frontal ? (ev.lx > 0 ? 'morro' : 'trasera') : (ev.lz < 0 ? 'izq' : 'der');
     this.zona[zona] = Math.min(1, this.zona[zona] + e * DANOS.zona);
@@ -116,14 +123,15 @@ class Coche {
     }
     this.subir = true;
   }
-  _abolla(cx, cy, cz, r, ux, uy, uz, d, raya, chip, sem) {
-    const A = this.abs;
+  // (leve: las marcas de lo que se rompe ocupan como mucho tres sitios, para que quepan los golpes de verdad)
+  _abolla(cx, cy, cz, r, ux, uy, uz, d, raya, chip, sem, leve = false) {
+    const A = this.abs, lleno = A.length >= DANO.abolladuras || (leve && A.filter((a) => a.leve).length >= 3);
     let best = -1, bd = 1e9;
     for (let k = 0; k < A.length; k++) {
       const a = A[k], dist = Math.hypot(a.c[0] - cx, a.c[1] - cy, a.c[2] - cz);
       if (dist < bd && a.u[0] * ux + a.u[2] * uz > 0.3) { bd = dist; best = k; }
     }
-    if (best >= 0 && (bd < 0.55 * Math.max(r, A[best].r) || A.length >= DANO.abolladuras)) {
+    if (best >= 0 && (bd < 0.55 * Math.max(r, A[best].r) || lleno)) {
       // otra vez en el mismo sitio: la abolladura se hace más honda y algo más grande
       const a = A[best], w = d / (d + a.d);
       for (let k = 0; k < 3; k++) a.c[k] += ((k === 0 ? cx : k === 1 ? cy : cz) - a.c[k]) * w * 0.5;
@@ -132,7 +140,14 @@ class Coche {
       a.d = Math.min(0.27, Math.hypot(a.d, d) + 0.25 * Math.min(a.d, d));
       a.r = Math.min(0.95, Math.max(a.r, r) + 0.04);
       a.raya = Math.min(1, Math.max(a.raya, raya) + 0.1); a.chip = Math.min(1, Math.max(a.chip, chip) + 0.08);
-    } else A.push({ c: [cx, cy, cz], r, u: [ux, uy, uz], d, raya, chip, sem });
+      if (!leve) a.leve = false;
+    } else if (!lleno) A.push({ c: [cx, cy, cz], r, u: [ux, uy, uz], d, raya, chip, sem, leve });
+    else if (!leve) {
+      // sin sitio y sin ninguna en esa cara: ocupa el de la menos honda (el techo tiene el suyo)
+      let k = -1;
+      for (let i = 0; i < A.length; i++) if (i !== this.techoD && (k < 0 || A[i].d < A[k].d)) k = i;
+      if (k >= 0 && A[k].d < d) A[k] = { c: [cx, cy, cz], r, u: [ux, uy, uz], d, raya, chip, sem, leve };
+    }
   }
   _grieta(k, sube, pos, vivo, ev) {
     const b = this.vid[k], G = this.vidrio[k];
@@ -268,7 +283,7 @@ export class Danos {
     this.modo = m;
     for (const c of this.coches) {
       c.m.danoActivo(m !== 'off');
-      if (m === 'off' && antes !== 'off') { c.reset(); c.efecto(false); }
+      if (m === 'off' && antes !== 'off') { c.reset(); c.leves = 0; c.efecto(false); }
       c.efecto(m === 'efecto');
     }
     if (m === 'off') this._limpiaVuelan(false);
@@ -312,6 +327,15 @@ export class Danos {
       }
       if (c.subir) { c.sube(); c.efecto(this.modo === 'efecto'); }
     }
+  }
+  // la marca que deja lo que se rompe al pasar (game/rompibles.js): unas pocas por coche, que no se vaya deshaciendo solo de
+  // tirar señales
+  leve(veh, x, z, nx, nz, kind, e) {
+    const c = this.coches.find((q) => q.e.veh === veh);
+    if (!c || this.rep || this.modo === 'off' || c.leves >= 9) return;
+    c.leves = (c.leves || 0) + 1;
+    const ev = c.local(x, z, nx, nz, { t: this.s.race.t, i: c.i, k: 'g', leve: true, e, kind, n: c.n++ });
+    this.eventos.push(ev); c.golpe(ev, true); c.sube();
   }
   _roce(c, S, t, dt) {
     const v = c.e.veh, L = c.sp.hl, W = c.sp.hw;
@@ -365,7 +389,7 @@ export class Danos {
   }
   resultados(r) {
     const me = this.s.me && this.coches.find((c) => c.e === this.s.me);
-    if (me) r.danos = { ...me.zona, golpes: this.eventos.filter((e) => e.i === me.i && e.k === 'g').length };
+    if (me) r.danos = { ...me.zona, golpes: this.eventos.filter((e) => e.i === me.i && e.k === 'g' && !e.leve).length };
   }
   dispose() {
     for (const c of this.coches) { if (c.e.veh.alGolpe) c.e.veh.alGolpe = null; c.efecto(false); }

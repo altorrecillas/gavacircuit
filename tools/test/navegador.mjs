@@ -1,7 +1,7 @@
 // El juego en un Chromium sin ventana (con la gráfica de verdad): arranca una sesión directa, deja que el piloto
 // automático conduzca y saca capturas y el estado de la carrera. Para ver que todo encaja sin abrir el navegador.
 //   node tools/test/navegador.mjs "<consulta>" [segundos=40] [nombre=prueba] [ancho=1600] [alto=900]
-//   p. ej.  node tools/test/navegador.mjs "directo=contrarreloj&circuito=cantintorer&auto=1&fps=1" 60 crono
+//   p. ej.  node tools/test/navegador.mjs "directo=contrarreloj&circuito=cantintorer&auto=1" 60 crono
 // Necesita el servidor local (node tools/dev_server.mjs 8140). GL=gpu|vulkan|swiftshader elige la gráfica.
 import path from 'node:path';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const SHOT = '/media/alejandro/WDBLACK4T/GavaNite/tools/review/shot/';
 const puppeteer = (await import(SHOT + 'node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js')).default;
 const { GL_ARGS } = await import(SHOT + 'gl.mjs');
-const [query = 'directo=contrarreloj&auto=1&fps=1', secs = '40', name = 'prueba', W = '1600', H = '900'] = process.argv.slice(2);
+const [query = 'directo=contrarreloj&auto=1', secs = '40', name = 'prueba', W = '1600', H = '900'] = process.argv.slice(2);
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'capturas');
 fs.mkdirSync(OUT, { recursive: true });
 const base = process.env.BASE || 'http://127.0.0.1:8140/';

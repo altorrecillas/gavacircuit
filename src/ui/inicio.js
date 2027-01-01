@@ -15,7 +15,7 @@ const CONSEJOS = [
   'Mira el minimapa: las curvas que vienen se ven antes ahí que en el parabrisas.',
   'En las rotondas, entra por fuera, toca el interior y deja correr el coche a la salida.',
   'Las clasificaciones mundiales guardan tu mejor vuelta en cada circuito, la hagas en contrarreloj o en carrera.',
-  '¿Te chocas mucho? En Ajustes, el modo fácil quita de en medio farolas y árboles.',
+  'Farolas, señales, semáforos y árboles se rompen y el coche sigue, con algo menos de velocidad. Los muros y los edificios, no.',
 ];
 
 export function pCarga(ui, datos) {

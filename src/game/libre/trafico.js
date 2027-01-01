@@ -16,7 +16,7 @@
 import { Traffic, loadTrafficModels, TRAFFIC_TIERS, BOX } from '../../world/traffic.js';
 import { propUniforms } from '../../world/props.js';
 import { contacts } from '../../world/collision.js';
-import { collideVehicles, STEP } from '../vehicle.js';
+import { collideVehicles, STEP, SIN_POSTES } from '../vehicle.js';
 import { Q } from '../../core/quality.js';
 import { Claxon } from './claxon.js';
 
@@ -250,7 +250,7 @@ export class TraficoLibre {
     S.pitch = Math.atan2(yf - yb, hl * 1.4); S.roll = Math.atan2(yl - yr, hw * 1.6);
     d.pos.y = S.y + 0.55;
     // lo sólido del mapa: fuera de las paredes y sin la velocidad contra ellas
-    const C = contacts(w.statics, d.pos.x, d.pos.z, nfx, nfz, hl, hw, S.y + 0.3, S.y + 1.3);
+    const C = contacts(w.statics, d.pos.x, d.pos.z, nfx, nfz, hl, hw, S.y + 0.3, S.y + 1.3, false, SIN_POSTES);
     for (let q = 0; q < C.n; q++) {
       const nx = C.nx[q], nz = C.nz[q], pen = Math.min(C.d[q], 0.6);
       d.pos.x += nx * pen; d.pos.z += nz * pen;

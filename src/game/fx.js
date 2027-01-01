@@ -61,6 +61,21 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+// hojas y astillas de lo que se rompe (game/rompibles.js): tono 0 a 1, hoja, del verde oscuro al claro; 2 a 3, astilla de
+// madera. Dan vueltas al caer: se ven de canto y de plano
+const FRAG_HOJA = /* glsl */`
+uniform vec3 uLight;
+varying float vA; varying float vR; varying float vT;
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float g = vR * 5.0, c = cos(g), s = sin(g); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c) * 2.0;
+  float ancho = vT < 1.5 ? 0.14 + 0.46 * abs(cos(vR * 7.0)) : 0.16;
+  if (length(vec2(p.x, p.y / (ancho * (1.0 - 0.35 * p.x)))) > 1.0) discard;
+  vec3 base = vT < 1.5 ? mix(vec3(0.035, 0.065, 0.014), vec3(0.17, 0.2, 0.05), vT) : mix(vec3(0.2, 0.13, 0.07), vec3(0.5, 0.37, 0.2), vT - 2.0);
+  gl_FragColor = vec4(base * uLight * (0.7 + 0.5 * abs(sin(vR * 7.0))), min(1.0, vA * 4.0));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 
 // chispas en trazos: cada una, un cuadrilátero (instancia) que va de donde está a donde estaba hace uLargo segundos,
 // en la pantalla, con un grosor mínimo de píxel y medio. aChi: x grosor (m), y brillo, z calor (1 blanca → 0 roja;
@@ -186,6 +201,7 @@ class Cloud {
     this.pos = new Float32Array(n * 3); this.data = new Float32Array(n * 4);
     this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.age = new Float32Array(n).fill(1e9);
     this.size0 = new Float32Array(n); this.grow = new Float32Array(n); this.a0 = new Float32Array(n); this.grav = new Float32Array(n); this.drag = new Float32Array(n);
+    this.suelo = new Float32Array(n);
     const g = this.geo = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aData', new THREE.BufferAttribute(this.data, 4).setUsage(THREE.DynamicDrawUsage));
@@ -197,14 +213,15 @@ class Cloud {
     this.points = new THREE.Points(g, this.mat);
     this.points.frustumCulled = false; this.points.renderOrder = 6;
   }
-  spawn(x, y, z, vx, vy, vz, life, size, grow, alpha, tone = 0, grav = 0, drag = 1.5) {
+  // (suelo: la altura en la que se posa; por defecto, ninguna)
+  spawn(x, y, z, vx, vy, vz, life, size, grow, alpha, tone = 0, grav = 0, drag = 1.5, suelo = -1e9) {
     const i = this.head; this.head = (i + 1) % this.n;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
     this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz;
-    this.life[i] = life; this.age[i] = 0; this.size0[i] = size; this.grow[i] = grow; this.a0[i] = alpha; this.grav[i] = grav; this.drag[i] = drag;
+    this.life[i] = life; this.age[i] = 0; this.size0[i] = size; this.grow[i] = grow; this.a0[i] = alpha; this.grav[i] = grav; this.drag[i] = drag; this.suelo[i] = suelo;
     this.data[i * 4 + 2] = Math.random() * 6.28; this.data[i * 4 + 3] = tone;
   }
-  update(dt, groundY) {
+  update(dt) {
     const { n, pos, vel, data, age, life } = this;
     let alive = 0;
     for (let i = 0; i < n; i++) {
@@ -213,10 +230,11 @@ class Cloud {
       const k = age[i] / life[i], d = Math.exp(-this.drag[i] * dt);
       vel[i * 3] *= d; vel[i * 3 + 2] *= d; vel[i * 3 + 1] = vel[i * 3 + 1] * d - this.grav[i] * dt;
       pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
-      if (this.grav[i] > 0 && groundY !== undefined && pos[i * 3 + 1] < groundY + 0.03) { pos[i * 3 + 1] = groundY + 0.03; vel[i * 3 + 1] *= -0.35; }
+      const posada = pos[i * 3 + 1] < this.suelo[i] + 0.03;
+      if (posada) { pos[i * 3 + 1] = this.suelo[i] + 0.03; vel[i * 3] = vel[i * 3 + 1] = vel[i * 3 + 2] = 0; }
       data[i * 4] = this.size0[i] + this.grow[i] * k;
       data[i * 4 + 1] = k >= 1 ? 0 : this.a0[i] * (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88);
-      data[i * 4 + 2] += dt * 0.5;
+      if (!posada) data[i * 4 + 2] += dt * 0.5;
     }
     if (alive || this.alive) { this.geo.attributes.position.needsUpdate = true; this.geo.attributes.aData.needsUpdate = true; }
     this.alive = alive; this.points.visible = alive > 0;
@@ -259,11 +277,12 @@ export class FX {
     this.smoke = new Cloud(particles, FRAG_SMOKE, false);
     this.sparks = new Cloud(particles > 300 ? 120 : 60, FRAG_SPARK, true);        // destellos de los golpes
     this.trazos = new Trazos(particles > 300 ? 700 : 220);                       // chispas y trozos de cristal
+    this.hojasC = new Cloud(particles > 300 ? 360 : 120, FRAG_HOJA, false);       // hojas y astillas
     this.flames = new Cloud(particles > 300 ? 1400 : 500, FRAG_FLAME, true);
     this.flames.mat.uniforms.uExpI = { value: 1 };
     this.skids = new Skids(skids);
     this.group = new THREE.Group(); this.group.name = 'fx';
-    this.group.add(this.skids.mesh, this.smoke.points, this.sparks.points, this.flames.points, this.trazos.mesh);
+    this.group.add(this.skids.mesh, this.smoke.points, this.hojasC.points, this.sparks.points, this.flames.points, this.trazos.mesh);
     this.mucho = particles > 300;
     scene.add(this.group);
     this.cars = new Map();        // por coche: estado de las cuatro marcas y contadores de emisión
@@ -407,6 +426,37 @@ export class FX {
         vx * 0.6 + Math.cos(a) * sp, 0.4 + Math.random() * 2.2, vz * 0.6 + Math.sin(a) * sp, 0.6 + Math.random() * 0.9, 0.003 + Math.random() * 0.004, 0.3 + Math.random() * 0.3, -1, gy, 1.1);
     }
   }
+  // hojas de un árbol o un matorral que se rompe: n hojas desde una copa de ese radio y medio alto, con algo de la velocidad
+  // (vx, vz) del golpe; revolotean hasta el suelo
+  hojas(x, y, z, vx, vz, n, radio, alto) {
+    if (!this.enabled) return;
+    const gy = this.ground.height(x, z), j = () => Math.random() - 0.5;
+    n = this.mucho ? n : Math.ceil(n * 0.4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * radio, k = 0.3 + Math.random() * 0.9;
+      this.hojasC.spawn(x + Math.cos(a) * r, Math.max(gy + 0.1, y + j() * 2 * alto), z + Math.sin(a) * r, vx * k + Math.cos(a) * 1.4 + j() * 1.5, 0.6 + Math.random() * 2.2, vz * k + Math.sin(a) * 1.4 + j() * 1.5,
+        1.6 + Math.random() * 2.2, 0.07 + Math.random() * 0.07, 0, 1, Math.random(), 3.4, 1.7, gy);
+    }
+  }
+  // astillas del tronco que se parte
+  astillas(x, y, z, vx, vz, n) {
+    if (!this.enabled) return;
+    const gy = this.ground.height(x, z), j = () => Math.random() - 0.5;
+    n = this.mucho ? n : Math.ceil(n * 0.4);
+    for (let i = 0; i < n; i++) {
+      const k = 0.2 + Math.random() * 0.9;
+      this.hojasC.spawn(x + j() * 0.3, y + j() * 0.2, z + j() * 0.3, vx * k + j() * 4, 1 + Math.random() * 3, vz * k + j() * 4, 0.9 + Math.random() * 1.6, 0.06 + Math.random() * 0.14, 0, 1, 2 + Math.random(), 9.8, 0.5, gy);
+    }
+  }
+  // una nube de polvo del suelo, de n bocanadas
+  polvo(x, y, z, vx, vz, n, radio = 1) {
+    if (!this.enabled) return;
+    n = this.mucho ? n : Math.ceil(n * 0.5);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, r = Math.random() * radio;
+      this.smoke.spawn(x + Math.cos(a) * r, y, z + Math.sin(a) * r, vx + Math.cos(a) * 1.1, 0.4 + Math.random() * 0.7, vz + Math.sin(a) * 1.1, 0.8 + Math.random() * 0.8, 0.5, 2, 0.22, 1, -0.1, 1.6);
+    }
+  }
   // humo del motor roto: k 0..1, cuánto; oscuro 0..1, de vapor blanco a humo negro
   motor(x, y, z, vx, vz, k, oscuro) {
     if (!this.enabled) return;
@@ -424,13 +474,15 @@ export class FX {
       const s = at.sun.intensity * 0.3 + 0.35 * (1 - 0.93 * noche);
       u.uLight.value.setRGB(s * (0.75 + 0.25 * at.sun.color.r), s * (0.75 + 0.25 * at.sun.color.g), s * (0.75 + 0.25 * at.sun.color.b));
     }
+    this.hojasC.mat.uniforms.uLight.value.copy(u.uLight.value).multiplyScalar(2.2);
     const h = renderer.domElement.height;
     const scale = h / (2 * Math.tan(camera.fov * Math.PI / 360));
-    u.uScale.value = scale; this.sparks.mat.uniforms.uScale.value = scale; this.flames.mat.uniforms.uScale.value = scale;
+    u.uScale.value = scale; this.hojasC.mat.uniforms.uScale.value = scale; this.sparks.mat.uniforms.uScale.value = scale; this.flames.mat.uniforms.uScale.value = scale;
     this.trazos.mat.uniforms.uRes.value.set(renderer.domElement.width, h);
     this.trazos.mat.uniforms.uExpI.value = Math.pow(Math.max(0.05, renderer.toneMappingExposure), -0.85);
     { const w = this.world && this.world.weather; this.flames.mat.uniforms.uExpI.value = 1 - 0.65 * (w ? w.night : 0); }
     this.smoke.update(dt);
+    this.hojasC.update(dt);
     this.sparks.update(dt);
     if (dt > 0) this.trazos.update(dt);
     this.flames.update(dt);
@@ -438,5 +490,5 @@ export class FX {
     this.skids.flush();
   }
 
-  clear() { this.skids.clear(); this.smoke.age.fill(1e9); this.sparks.age.fill(1e9); this.flames.age.fill(1e9); this.trazos.clear(); this.cars.clear(); }
+  clear() { this.skids.clear(); this.smoke.age.fill(1e9); this.hojasC.age.fill(1e9); this.sparks.age.fill(1e9); this.flames.age.fill(1e9); this.trazos.clear(); this.cars.clear(); }
 }

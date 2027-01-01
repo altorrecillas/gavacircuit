@@ -39,7 +39,7 @@ echo "Gava Circuit · pruebas ($(date '+%d/%m/%Y %H:%M'))"
 prueba fisica        logica    node $HOOK tools/test/fisica.mjs
 prueba derrape       logica    node $HOOK tools/test/derrape.mjs
 prueba giro          logica    CHIVATO=1 node $HOOK tools/test/giro.mjs
-prueba facil         logica    node $HOOK tools/test/facil.mjs
+prueba rompibles     logica    node $HOOK tools/test/rompibles.mjs
 prueba vale          logica    node $HOOK tools/test/vale.mjs todos 8
 prueba vuelta        logica    node $HOOK tools/test/vuelta.mjs cantintorer todos
 prueba atascos       logica    node $HOOK tools/test/atascos.mjs todos
@@ -70,6 +70,7 @@ prueba vista         navegador node tools/test/vista.mjs
 prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs
 prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
 prueba danos         navegador node tools/test/danos.mjs
+prueba rompibles_j   navegador node tools/test/rompibles_juego.mjs medium
 prueba clima         navegador node tools/test/clima.mjs
 prueba clima_movil   navegador MOVIL=1 CIRCUITOS=cantintorer node tools/test/clima.mjs
 prueba perfil        navegador node tools/test/perfil.mjs
@@ -82,6 +83,10 @@ prueba capturas      navegador node tools/ui_capturas.mjs --base=http://127.0.0.
 if curl -s -o /dev/null http://127.0.0.1:8788/api/salud; then
   prueba clasif navegador node tools/test/clasif.mjs
   prueba rival  navegador CIRCUITO=bobiles node tools/test/rival.mjs
+fi
+# (online, el servidor de salas LOCAL en el 8787: en servidor-multijugador, wrangler dev --port 8787)
+if curl -s -o /dev/null http://127.0.0.1:8787/; then
+  prueba online navegador node tools/test/online.mjs bobiles 1
 fi
 prueba trafico_mapa  navegador node "$GAVANITE/tools/review/trafico/trafico.mjs" "$GAVANITE/tools/review/trafico/capturas"
 

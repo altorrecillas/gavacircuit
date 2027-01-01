@@ -128,6 +128,8 @@ export class Sala {
     out.steer = D[6]; out.speed = D[7]; out.brake = !!(D[8] & 1); out.reverse = !!(D[8] & 4);
     out.dist = A[9] + (D[9] - A[9]) * k; out.lap = D[10]; out.rpm = D[11]; out.gas = D[12];
     out.stale = performance.now() / 1000 - b.t > 3;
+    // (entre una pose y la otra lo han recolocado: por donde pasa deslizándose no ha estado)
+    out.salto = Math.hypot(D[0] - A[0], D[2] - A[2]) > 130 * span + 3;
     return out;
   }
 

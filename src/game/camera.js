@@ -100,7 +100,7 @@ export class CameraRig {
       const st = this.world.statics;
       const dx = -Math.cos(yaw), dz = -Math.sin(yaw);
       const yLo = cy + 0.9, yHi = cy + 3;                        // lo que tapa la vista entre el coche y la cámara
-      const omite = v.facil ? SIN_POSTES : 0;                    // (modo fácil: lo que se atraviesa tampoco acerca la cámara)
+      const omite = SIN_POSTES;                                  // (lo que el coche se lleva por delante tampoco acerca la cámara)
       if (st.blocked(cx, cz, cx + dx * (d + 0.5), cz + dz * (d + 0.5), yLo, yHi, omite)) {
         let lo = 1.2, hi = d;
         for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (st.blocked(cx, cz, cx + dx * (mid + 0.5), cz + dz * (mid + 0.5), yLo, yHi, omite)) hi = mid; else lo = mid; }
