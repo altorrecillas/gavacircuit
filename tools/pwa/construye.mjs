@@ -44,7 +44,8 @@ if (nueva) {
 
 // ---- ficheros del juego (lo que sirve la web) con su huella
 const DENTRO = ['index.html', 'manifest.webmanifest', 'css', 'src', 'vendor', 'assets'];
-const FUERA = [/^assets\/map\/ortho_hi\//, /(^|\/)\.[^/]+$/, /\.map$/, /\.md$/i, /(^|\/)LICENSE/i];
+// (los coches sin comprimir siguen en la web para las versiones viejas del juego, 0.27 y anteriores: esta pide los .min.glb)
+const FUERA = [/^assets\/map\/ortho_hi\//, /^assets\/models\/(race)?cars(_int)?\.glb$/, /(^|\/)\.[^/]+$/, /\.map$/, /\.md$/i, /(^|\/)LICENSE/i];
 const archivos = {};
 const anda = (rel) => {
   const abs = path.join(RAIZ, rel), st = fs.statSync(abs, { throwIfNoEntry: false });
@@ -148,6 +149,17 @@ self.addEventListener('install', (e) => {
     let i = 0;
     const tanda = async () => { while (i < faltan.length) { const r = faltan[i++]; const res = await fetch(BASE + r, { cache: 'no-cache' }); if (!res.ok) throw new Error(r + ' ' + res.status); if (!(await guardaSiEs(cache, r, res))) throw new Error(r + ' no es el de esta versión'); } };
     await Promise.all([tanda(), tanda(), tanda(), tanda(), tanda(), tanda()]);
+    // los coches que el jugador ya tenía guardados, también los de esta versión: al entrar se borran los viejos, y sin esto
+    // quien actualiza y abre sin red se queda con coches de cajas. Los comprimidos se llaman como los de antes más «.min».
+    // (son 3,4 MB; si no se puede, se bajarán al pedirlos)
+    try {
+      const tenia = new Set((await cache.keys()).map((k) => new URL(k.url).pathname.slice(BASE.length)));
+      for (const r in ARCHIVOS) {
+        if (!r.startsWith('assets/models/') || !(tenia.has(r) || tenia.has(r.replace('.min.', '.'))) || await cache.match(clave(r))) continue;
+        const res = await fetch(BASE + r, { cache: 'no-cache' });
+        if (res.ok) await guardaSiEs(cache, r, res);
+      }
+    } catch (_) { /* sin red o sin sitio */ }
     // (si un fichero no es el de esta versión, la instalación falla y se reintenta en la siguiente comprobación:
     // mientras tanto sigue sirviendo la versión anterior, entera)
     // la primera vez no hay versión anterior que respetar: se pone a trabajar ya. Una actualización espera a que

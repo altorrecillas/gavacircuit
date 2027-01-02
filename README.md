@@ -617,13 +617,13 @@ estado del HUD se reutilizan.
 Compartir → «Añadir a pantalla de inicio». Instalado, el juego tiene su icono, se abre sin barras y apaisado.
 
 **Sin conexión y arranque rápido.** `sw.js` (un service worker) guarda al instalarse la página y todo el código
-(122 ficheros, 4 MB) y, sobre la marcha, cada fichero del mapa, de los coches y del sonido que se va pidiendo (unos
+(189 ficheros, 5,7 MB) y, sobre la marcha, cada fichero del mapa, de los coches y del sonido que se va pidiendo (unos
 60 MB que no se vuelven a bajar) y las teselas de ortofoto vistas (260 como mucho). La segunda vez el juego abre en un
 par de segundos, también sin red; lo único que necesita conexión son las clasificaciones y las salas en línea. Solo
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.27.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.28.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -645,8 +645,9 @@ En local el service worker no se registra (para no servir código viejo mientras
 |---|---|
 | `src/game`, `src/ui`, `src/net`, `src/main.js` | El juego: física, circuitos, rivales, fantasmas, efectos, menús, sonido y red |
 | `src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` | **El mapa, copiado de Gavá City. No se edita aquí** (ver más abajo) |
-| `assets/models/racecars.glb` | Los coches del juego (se generan con `tools/blender`) |
-| `assets/models/racecars_int.glb` | Los habitáculos de la vista interior (`tools/blender/build_interiors.py`) |
+| `assets/models/racecars.min.glb` | Los coches del juego (se generan con `tools/blender` y se comprimen con `tools/modelos`) |
+| `assets/models/racecars_int.min.glb` | Los habitáculos de la vista interior (`tools/blender/build_interiors.py`, comprimidos igual) |
+| `assets/models/*cars*.glb` sin `.min` | Los mismos sin comprimir: los piden las versiones hasta la 0.27. No se borran ni se cambian |
 | `server/` | Servidor de clasificaciones y fantasmas (Cloudflare Worker + D1). Tiene su propio README |
 | `tools/` | Herramientas: servidor local, circuitos, pruebas, Blender, sonido |
 
@@ -823,6 +824,28 @@ cada fotograma de la carga, la presentación, la cuenta atrás y los primeros 20
 tirón dice qué pasó en él (subidas a la gráfica, sombreadores compilados, cada parte del mundo, la sesión, el HUD y
 los cambios de resolución); `TRAZA=1` lo detalla y `PROGRAMAS=1` lista cada programa nuevo con su fase.
 
+**Los coches, comprimidos** (2027-01-02). Los modelos de los coches viajaban sin comprimir: 10,7 MB de los 49 de la primera
+visita. Ahora son 3,4 (`racecars.min.glb`, 1,8 en vez de 7,1; los habitáculos, 1,3 en vez de 3; los aparcados, 0,27 en vez
+de 0,65). `tools/modelos/comprime.mjs` los lee con glTF Transform, redondea los vértices a una rejilla de 0,06 mm (la misma para
+todas las piezas: no se abren rendijas) y los empaqueta con meshopt; después los vuelve a abrir y los compara con el
+original triángulo a triángulo, y si algo no cuadra no escribe nada. El juego los abre con `src/core/gltf.js`, del mapa, y
+recibe lo mismo que antes, números con coma en metros: de eso dependen los daños, las piezas que se sueltan y las
+cabinas. La herramienta se instala aparte (`cd tools/modelos && npm install --ignore-scripts --no-bin-links`) y el juego no la
+usa. Blender 5.3 abre los comprimidos tal cual; `--abre` deshace la compresión para lo que no los entienda, como
+`tools/blender/check_racecars.py`. Lo vigila `node --import ./tools/test/three-hook.mjs tools/test/modelos.mjs`.
+
+**Un fichero que cambia de formato cambia de nombre.** Los comprimidos llevan `.min.glb` y los de antes siguen en la web sin
+tocar. Quien ha abierto el juego una sola vez tiene guardado el código, pero no los coches: su versión vieja los pide a la
+web nueva, y con el nombre de siempre habría recibido unos que no sabe abrir y se habría quedado en la pantalla de carga,
+sin llegar al botón «Actualizar». Al instalarse, una versión nueva trae también los coches si el jugador ya los tenía
+guardados: así quien actualiza y abre sin red no se queda sin ellos. `node tools/test/actualiza.mjs` hace ese camino de
+verdad, desde la versión publicada (`origin/main`, o la referencia de git que se le diga) hasta esta: un minuto, y hay que
+pasarla antes de publicar cuando cambie un fichero de `assets`. Sin los modelos (la red, o un navegador sin WebAssembly) se juega con coches de cajas.
+
+**Las sombras de los árboles se mueven** (2027-01-02). Es del mapa (README de Gavá City, «El viento, también en la
+sombra»): hojas, ramas y sombra con el mismo viento. `node tools/test/viento.mjs [low|medium|high]` comprueba que la sombra
+de la calle cambie con viento y esté quieta sin él.
+
 **La resolución se queda quieta en carrera** (2026-12-21). En el móvil, la resolución dinámica buscaba su nivel en cada
 carrera: bajaba y subía de escalón en la presentación, la cuenta atrás y los primeros segundos (cada cambio rehace el
 lienzo y los búferes del posproceso, un tirón a la vista), y en un móvil frenado por el procesador, no por la gráfica,
@@ -935,7 +958,8 @@ enseña el habitáculo de un coche desde el asiento (hoja en `tools/blender/cach
 techo y en arcilla), y
 
 ```bash
-blender -b --factory-startup -P tools/blender/build_interiors.py -- --lod 1 --out assets/models/racecars_int.glb
+blender -b --factory-startup -P tools/blender/build_interiors.py -- --lod 1 --out tools/blender/cache/racecars_int.glb
+node tools/modelos/comprime.mjs tools/blender/cache/racecars_int.glb assets/models/racecars_int.min.glb --ordena
 ```
 
 los exporta todos con su luz horneada (el Blender 5.3 de `GavaNite/tools/blender-5.3.0`). En el juego,

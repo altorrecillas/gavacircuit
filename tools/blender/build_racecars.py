@@ -2,6 +2,8 @@
 
   blender -b --factory-startup -P tools/blender/build_racecars.py -- [--only marina,rambla] [--lods 0,1] [--out file.glb]
 
+The game loads it compressed:  node tools/modelos/comprime.mjs file.glb assets/models/racecars.min.glb
+
 (work in progress header: see the final docstring at the end of the job)
 """
 import sys, os, time, json, importlib

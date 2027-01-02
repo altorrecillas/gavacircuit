@@ -20,7 +20,11 @@ const page = await browser.newPage(); await page.setViewport({ width: 1280, heig
 page.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
 page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/net::ERR_/.test(t)) errs.push(t.slice(0, 400)); });
 await page.goto(`http://127.0.0.1:8140/?q=${q}&directo=carrera&circuito=bobiles&coche=rambla&rivales=2&vueltas=3&hora=noche`, { waitUntil: 'domcontentloaded' });
-const lista = () => page.waitForFunction(() => { const g = window.__g, s = g && g.session; return g && g.state === 'juego' && s && s.state === 'carrera'; }, { timeout: 180000, polling: 300 });
+const lista = () => page.waitForFunction(() => { const g = window.__g, s = g && g.session; return g && g.state === 'juego' && s && s.state === 'carrera'; }, { timeout: 180000, polling: 300 }).catch(async (e) => {
+  // (la carrera no empieza: dónde se ha quedado, para saber si es el juego o la gráfica, que la comparten otras pruebas)
+  const d = await page.evaluate(() => { const g = window.__g, s = g && g.session; return { estado: g && g.state, carrera: s && s.state, texto: document.body.innerText.slice(0, 200), sinGrafica: !!(g && g.renderer && g.renderer.getContext().isContextLost()) }; }).catch((x) => String(x));
+  console.log('FALLA la carrera no empieza: ' + JSON.stringify(d)); for (const x of errs.slice(0, 6)) console.log('  ' + x); throw e;
+});
 await lista(); await espera(1);
 
 // 1) los más cercanos a la pista de cada clase, con sitio para entrarles

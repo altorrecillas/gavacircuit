@@ -3,6 +3,8 @@ car that is driven.
 
   blender -b --factory-startup -P tools/blender/build_interiors.py -- [--only urbano,rambla] [--lod 0] [--out file.glb]
 
+The game loads it compressed:  node tools/modelos/comprime.mjs file.glb assets/models/racecars_int.min.glb --ordena
+
 Per car (rc_<id>.interior(), built with rc_interior.py), in the frame of the body (origin on the ground, +X forward):
   rc_<id>_int                   everything that does not move: lining of roof and pillars (the body skin turned inside
                                 out, so the windows are those of the body), doors, dashboard, seats, console

@@ -1,8 +1,8 @@
-// Loads assets/models/racecars.glb with the game's own three.js and GLTFLoader (vendor/three) in Node and
+// Loads assets/models/racecars.min.glb with the game's own three.js and GLTFLoader (vendor/three) in Node and
 // repeats what src/game/carModel.js looks for: the 16 objects by name, the extras in userData, the wheel
 // axle along Z, normals present, no UVs, single-sided materials, identity transforms.
 //
-//   node tools/blender/load_racecars.mjs [path/to/racecars.glb]
+//   node tools/blender/load_racecars.mjs [path/to/file.glb]
 //
 // Exit code 0 if the file loads and every check holds. (check_racecars.py reads the same file without three.)
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const file = process.argv[2] || root + 'assets/models/racecars.glb';
+const file = process.argv[2] || root + 'assets/models/racecars.min.glb';
 globalThis.self = globalThis;
 registerHooks({                                   // the import map of index.html
   resolve(spec, ctx, next) {
@@ -21,9 +21,10 @@ registerHooks({                                   // the import map of index.htm
 });
 const THREE = await import('three');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 
 const buf = readFileSync(file);
-const gltf = await new Promise((ok, ko) => new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', ok, ko));
+const gltf = await new Promise((ok, ko) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', ok, ko));
 const cars = {};
 gltf.scene.traverse((o) => {
   const m = /^rc_([a-z0-9]+)_(body|wheel)_lod(\d)$/.exec(o.name);          // the same test as carModel.js

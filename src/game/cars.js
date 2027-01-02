@@ -1,4 +1,4 @@
-// Los coches del juego: cuatro deportivos propios, sin marca (assets/models/racecars.glb, tools/blender/build_racecars.py).
+// Los coches del juego: cuatro deportivos propios, sin marca (assets/models/racecars.min.glb, tools/blender/build_racecars.py).
 // Medidas en metros, masas en kg, par en N·m. La física (game/vehicle.js) lee esto tal cual; el menú enseña las
 // cuatro barras de «stats», que salen de pruebas en llano (tools/test/fisica.mjs).
 const deg = Math.PI / 180;

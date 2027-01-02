@@ -5,7 +5,7 @@ Plain Python, no Blender needed:
 
     python3 tools/blender/check_racecars.py [path/to/racecars.glb]
 
-It reads the .glb directly and verifies
+It only understands the uncompressed model, as Blender exports it, not the racecars.min.glb the game loads. It reads the .glb directly and verifies
   - the 16 node names  rc_<id>_{body,wheel}_lod{0,1}  for urbano, rambla, garraf, marina (and nothing else:
     no cameras, lights, skins or animations),
   - the triangle budgets (body 30000 / 5000, wheel 3000 / 400),

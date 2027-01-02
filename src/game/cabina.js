@@ -1,6 +1,6 @@
 // La cabina del coche que se conduce (vista interior): salpicadero, relojes que marcan, volante que gira, asientos,
 // puertas y el forro de techo y pilares, hecho con la propia carrocería vuelta del revés (las ventanillas son las del
-// coche). Sale de assets/models/racecars_int.glb (tools/blender/build_interiors.py), que se carga aparte y solo se
+// coche). Sale de assets/models/racecars_int.min.glb (tools/blender/build_interiors.py), que se carga aparte y solo se
 // monta en el coche del jugador:
 //   rc_<id>_int                  lo que no se mueve          rc_<id>_int_wheel            el volante
 //   rc_<id>_int_needle_<nombre>  las agujas                  (y en los «extras» de rc_<id>_int: ojo, ejes, retrovisor)
@@ -16,7 +16,7 @@
 // Las esferas y las pantallas se dibujan aquí (lienzos): nada se descarga.
 import * as THREE from 'three';
 import { Q } from '../core/quality.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../core/gltf.js';
 import { tuneMaterial } from './carModel.js';
 import { withSSAO, ssaoUniforms } from '../render/ssao.js';
 
@@ -25,9 +25,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // de los «extras» ([delante, izquierda, alto], como en Blender) al sistema del coche en el juego (x delante, y arriba, z derecha)
 const v3 = (a) => new THREE.Vector3(a[0], a[2], -a[1]);
 
-export function loadInteriors(url = 'assets/models/racecars_int.glb') {
+export function loadInteriors(url = 'assets/models/racecars_int.min.glb') {
   if (lib.promise) return lib.promise;
-  lib.promise = new GLTFLoader().loadAsync(url).then((gltf) => {
+  lib.promise = loadGLB(url).then((gltf) => {
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => {
       const m = /^rc_([a-z0-9]+)_int(?:_(wheel|needle_([a-z0-9]+)))?$/.exec(o.name);

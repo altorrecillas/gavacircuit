@@ -3,7 +3,7 @@
 // pintura metalizada con barniz y escamas, fibra de carbono, cristales tintados que reflejan la calle
 // (game/reflejos.js), la mancha de sombra bajo el coche y los daños (abolladuras, rayones, luces y cristales rotos y
 // piezas que se sueltan: ver más abajo y game/danos.js).
-// Los modelos salen de assets/models/racecars.glb (tools/blender/build_racecars.py): por coche,
+// Los modelos salen de assets/models/racecars.min.glb (tools/blender/build_racecars.py): por coche,
 //   rc_<id>_body_lod0 / _lod1    carrocería (origen en el suelo, en el centro de la batalla; +X delante)
 //   rc_<id>_wheel_lod0 / _lod1   rueda izquierda (origen en el buje, eje a lo largo de Z)
 //   rc_<id>_caliper_lod0         pinza de la rueda izquierda (origen en el buje; no gira)          [opcional]
@@ -11,7 +11,7 @@
 // y en los «extras» de la carrocería: faros, pilotos, escapes y el eje del alerón (en metros: [delante, lateral, alto]).
 // Si falta el fichero (o un coche), se monta uno de cajas con las mismas medidas: el juego funciona igual.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../core/gltf.js';
 import { FlakesTexture } from 'three/addons/textures/FlakesTexture.js';
 import { Q } from '../core/quality.js';
 
@@ -162,7 +162,7 @@ function uvMatricula(g) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-export async function loadCarLibrary(url = 'assets/models/racecars.glb') {
+export async function loadCarLibrary(url = 'assets/models/racecars.min.glb') {
   // la sombra de contacto bajo el coche: la huella del coche (rectángulo de esquinas redondas) oscura por dentro y que se
   // deshace unos 80 cm hacia fuera. Se calcula en metros sobre un plano de BLOB.l × BLOB.w (ver CarModel) y vale para todos.
   // (textura de datos en gris que multiplica lo que hay debajo: blanco no cambia nada, oscuro sombrea)
@@ -181,7 +181,7 @@ export async function loadCarLibrary(url = 'assets/models/racecars.glb') {
     // (es el archivo más grande de la carga: con un corte de red de un momento se corría toda la visita con coches de cajas)
     let gltf;
     for (let i = 0; !gltf; i++) {
-      try { gltf = await new GLTFLoader().loadAsync(url); } catch (e) { if (i === 2) throw e; await new Promise((r) => setTimeout(r, i ? 2500 : 800)); }
+      try { gltf = await loadGLB(url); } catch (e) { if (i === 2) throw e; await new Promise((r) => setTimeout(r, i ? 2500 : 800)); }
     }
     const found = [];
     gltf.scene.traverse((o) => {

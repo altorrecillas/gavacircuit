@@ -17,7 +17,7 @@ declare -a NOMBRES=() ESTADOS=() TIEMPOS=()
 prueba() {
   local nombre=$1 tipo=$2; shift 2
   if [ -n "$SOLO" ] && [[ " $SOLO " != *" $nombre "* ]]; then return; fi
-  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil deslizar negro pwa audio_motores " != *" $nombre "* ]]; then return; fi
+  if [ "$MODO" = rapidas ] && [ "$tipo" = navegador ] && [[ " flujo movil deslizar negro pwa actualiza audio_motores " != *" $nombre "* ]]; then return; fi
   local t0=$SECONDS
   printf '%-22s ' "$nombre"
   if [ "$tipo" = navegador ]; then
@@ -51,6 +51,7 @@ prueba campeon_log   logica    node tools/test/campeonato.mjs logica
 prueba dificultad   logica    node $HOOK tools/test/dificultad.mjs comprueba
 prueba resol_logica logica    node tools/test/resolucion_logica.mjs
 prueba zonas         logica    node tools/test/zonas.mjs
+prueba modelos       logica    node $HOOK tools/test/modelos.mjs
 prueba pwa_comprueba logica    node tools/pwa/construye.mjs --comprueba
 # con navegador: las de siempre
 prueba flujo         navegador node tools/test/flujo.mjs
@@ -63,6 +64,7 @@ prueba resol_ocupada navegador node tools/test/resolucion_ocupada.mjs
 prueba calidad_pausa navegador node tools/test/calidad_pausa.mjs
 prueba negros navegador node tools/test/negros.mjs
 prueba pwa           navegador node tools/test/pwa.mjs
+prueba actualiza     navegador node tools/test/actualiza.mjs
 prueba audio_motores navegador SOLO= node tools/test/audio_motores.mjs
 # con navegador: cada parte
 prueba ayudas        navegador node tools/test/ayudas.mjs
@@ -70,6 +72,7 @@ prueba luna          navegador node tools/test/luna.mjs
 prueba minimapa      navegador CIRCUITO=cantintorer node tools/test/minimapa.mjs
 prueba vista         navegador node tools/test/vista.mjs
 prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.mjs
+prueba viento        navegador node tools/test/viento.mjs medium
 prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
 prueba danos         navegador node tools/test/danos.mjs
 prueba rompibles_j   navegador node tools/test/rompibles_juego.mjs medium

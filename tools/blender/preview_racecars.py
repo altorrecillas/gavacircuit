@@ -2,7 +2,7 @@
 normals, UVs and material slots), with wheels, calipers and wing placed as the game does.
 
   blender -b --factory-startup -P tools/blender/preview_racecars.py -- [options]
-    --glb <file>        model (default assets/models/racecars.glb)
+    --glb <file>        model (default assets/models/racecars.min.glb, the one the game loads)
     --out <dir>         where the PNGs go (default tools/blender/previews); files are <id>_<view>.png
     --only a,b          car ids
     --views a,b         rear34 chase front34 side top faro piloto rueda front rear low34 rearlow rearhigh hood
@@ -30,7 +30,7 @@ def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
-GLB = arg('--glb', os.path.join(ROOT, 'assets', 'models', 'racecars.glb'))
+GLB = arg('--glb', os.path.join(ROOT, 'assets', 'models', 'racecars.min.glb'))
 OUTDIR = arg('--out', os.path.join(HERE, 'previews'))
 ONLY = arg('--only')
 ONLY = ONLY.split(',') if ONLY else None
