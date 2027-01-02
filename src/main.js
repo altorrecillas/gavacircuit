@@ -29,7 +29,7 @@ import { Post } from './game/post.js';
 import { Envios } from './game/envios.js';
 import { Cuenta } from './game/cuenta.js';
 import { ghostStore } from './game/ghost.js';
-import { CarEnv } from './game/reflejos.js';
+import { CarEnv, topeSol } from './game/reflejos.js';
 import { VERSION, API_BASE, SALAS_BASE } from './game/config.js';
 import { Sala, SALA_PUBLICA } from './net/sala.js';
 import * as api from './net/api.js';
@@ -570,6 +570,7 @@ function frame(now) {
   }
   clima.frame(dt, climaDe());
   world.update(camera, dt, t, focus);
+  topeSol.value = 1 / Math.max(0.05, renderer.toneMappingExposure);      // (también en la repetición, que no pasa por carEnv.update)
   if (focus && envHide().length) { envAt.copy(focus); envAt.y += 0.85; carEnv.update(envAt, envList); }
   world.render(dt);
   // jugando, la pantalla del móvil no se apaga aunque no se toque (acelerador automático, girar inclinando)

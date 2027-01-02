@@ -149,13 +149,14 @@ self.addEventListener('install', (e) => {
     let i = 0;
     const tanda = async () => { while (i < faltan.length) { const r = faltan[i++]; const res = await fetch(BASE + r, { cache: 'no-cache' }); if (!res.ok) throw new Error(r + ' ' + res.status); if (!(await guardaSiEs(cache, r, res))) throw new Error(r + ' no es el de esta versión'); } };
     await Promise.all([tanda(), tanda(), tanda(), tanda(), tanda(), tanda()]);
-    // los coches que el jugador ya tenía guardados, también los de esta versión: al entrar se borran los viejos, y sin esto
-    // quien actualiza y abre sin red se queda con coches de cajas. Los comprimidos se llaman como los de antes más «.min».
-    // (son 3,4 MB; si no se puede, se bajarán al pedirlos)
+    // al actualizar, también los coches de esta versión: al entrar se borran los viejos, y sin esto quien actualiza y abre sin
+    // red se queda con coches de cajas. Todos, los tuviera guardados o no: quien solo abrió una vez la versión anterior no
+    // los tiene (ese día aún no mandaba el service worker) y los va a pedir igual en cuanto entre en esta. Lo demás de esa
+    // carpeta, solo si ya lo tenía. (son 3,5 MB; si no se puede, se bajarán al pedirlos)
     try {
       const tenia = new Set((await cache.keys()).map((k) => new URL(k.url).pathname.slice(BASE.length)));
       for (const r in ARCHIVOS) {
-        if (!r.startsWith('assets/models/') || !(tenia.has(r) || tenia.has(r.replace('.min.', '.'))) || await cache.match(clave(r))) continue;
+        if (!r.startsWith('assets/models/') || !(tenia.has(r) || (self.registration.active && r.includes('cars'))) || await cache.match(clave(r))) continue;
         const res = await fetch(BASE + r, { cache: 'no-cache' });
         if (res.ok) await guardaSiEs(cache, r, res);
       }

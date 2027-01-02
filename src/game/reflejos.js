@@ -3,6 +3,8 @@
 // de los coches. Se dibuja UNA cara por fotograma, las seis desde el mismo punto (así no hay costuras entre caras),
 // y al cerrar la vuelta se filtra: el reflejo va unos 100 ms por detrás, que no se nota. El mapa de entorno del
 // cielo (world/sky.js) sigue siendo el de todo lo demás.
+// En calidad media y baja no se capta nada (son doscientas llamadas de dibujo más por cara): los coches reflejan una
+// calle pintada (CallePintada): el cielo del momento, un corro de fachadas y el suelo, una sola vez por hora y tiempo.
 import * as THREE from 'three';
 import { ssaoUniforms } from '../render/ssao.js';
 
@@ -17,6 +19,9 @@ const DIRS = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, 
 // las puede dar por falsas. El tope quita además los destellos del sol (llegan a 14000 en un píxel y se veían como
 // chispazos en todos los coches); las luces de verdad se quedan muy por debajo.
 const TOPE = 256;
+// el blanco de la imagen en luz de la escena (1 / exposición): con él se pone el tope al destello del sol en la pintura
+// (brilloSol, en carModel.js). Uno para todos los coches; se actualiza cada fotograma en CarEnv.update
+export const topeSol = { value: 1 };
 const CUBO_V = /* glsl */`
 attribute vec3 outputDirection;
 varying vec3 vOutputDirection;
@@ -32,6 +37,60 @@ void main() {
 }`;
 const materialCubo = () => new THREE.ShaderMaterial({ name: 'CuboRevisado', vertexShader: CUBO_V, fragmentShader: CUBO_F,
   uniforms: { envMap: { value: null }, flipEnvMap: { value: -1 } }, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
+
+// La calle que reflejan los coches cuando no se capta la de verdad. Con el mapa de entorno del cielo a secas, lo de abajo
+// era un suelo claro hasta el horizonte: los costados de un coche negro salían grises, sin una línea, y como ese mapa
+// lleva pintado el disco del sol, el techo devolvía el sol dos veces (la luz directa y el reflejo). Aquí va el mismo
+// cielo sin el disco, y alrededor un corro de fachadas bajas, al sol o a la sombra según hacia dónde miran. Todo suave y
+// de colores parecidos: no corre con el coche como la calle de verdad, y una fachada que se distinguiera se vería en el
+// techo como una mancha.
+class CallePintada {
+  constructor() {
+    this.scene = new THREE.Scene();
+    this.cielo = null;
+    const pos = [], idx = [], N = 28;
+    this.casas = [];                     // por fachada: normal (hacia el coche) y color propio, para pintarla con la luz del momento
+    const azar = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+    for (let k = 0; k < N; k++) {
+      const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, m = (a0 + a1) / 2, al = 2.2 + 3.4 * azar(k), b = pos.length / 3, t = azar(k + 60);
+      for (const [a, y] of [[a0, -0.85], [a1, -0.85], [a1, al], [a0, al]]) pos.push(Math.cos(a) * 13, y, Math.sin(a) * 13);
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      this.casas.push({ n: [-Math.cos(m), -Math.sin(m)], c: [0.62 + 0.14 * t, 0.56 + 0.12 * t, 0.48 + 0.14 * t] });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(idx);
+    this.muros = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+    this.suelo = new THREE.Mesh(new THREE.CircleGeometry(60, 32), new THREE.MeshBasicMaterial({ fog: false }));
+    this.suelo.rotation.x = -Math.PI / 2; this.suelo.position.y = -0.85;
+    this.scene.add(this.muros, this.suelo);
+  }
+  // la luz del momento, la misma cuenta que el suelo del mapa de entorno del cielo (world/sky.js)
+  ilumina(atmo) {
+    if (!this.cielo) {
+      this.cielo = new THREE.Mesh(atmo.sky.geometry, atmo.sky.material);
+      this.cielo.scale.setScalar(50); this.cielo.renderOrder = -1000; this.cielo.frustumCulled = false; this.scene.add(this.cielo);
+    }
+    const wx = atmo.wx && atmo.wx.on ? atmo.wx : null, dia = atmo._day, directo = wx ? (1 - wx.night) * (1 - 0.9 * wx.overcast) : 1;
+    const gc = atmo.bounceCol.clone().multiplyScalar(atmo.bounce * Math.max((dia ? dia.sunI : atmo.sun.intensity) / 3.4, 0.15));
+    if (wx) atmo._wxBounce(gc);
+    // (medio camino del gris: la luz que rebota de un suelo al sol es ocre, y un coche negro salía marrón por los lados)
+    const gris = gc.r * 0.2126 + gc.g * 0.7152 + gc.b * 0.0722;
+    gc.lerp(new THREE.Color(gris, gris, gris), 0.6);
+    // de noche, la calle la alumbran las farolas: el mapa de entorno del cielo no las lleva, y con él la carrocería y los
+    // cristales se quedaban en una silueta negra (es la luz del suelo de una calle alumbrada, medida en la imagen)
+    if (wx && wx.night > 0) { gc.r += 0.085 * wx.night; gc.g += 0.05 * wx.night; gc.b += 0.021 * wx.night; }
+    this.suelo.material.color.copy(gc).multiplyScalar(0.8);
+    const s = (dia || atmo).sunDir, col = this.muros.geometry.attributes.color;
+    this.casas.forEach((q, i) => {
+      const l = 0.55 + 2.6 * Math.max(0, q.n[0] * s.x + q.n[1] * s.z) * directo;
+      for (let v = 0; v < 4; v++) col.setXYZ(i * 4 + v, gc.r * q.c[0] * l * 1.4, gc.g * q.c[1] * l * 1.6, gc.b * q.c[2] * l * 2.1);
+    });
+    col.needsUpdate = true;
+    return this.scene;
+  }
+  dispose() { for (const m of [this.muros, this.suelo]) { m.geometry.dispose(); m.material.dispose(); } }
+}
 
 export class CarEnv {
   constructor(renderer, scene, world, { size = 128, far = 380, perFrame = 1 } = {}) {
@@ -53,39 +112,58 @@ export class CarEnv {
     // ganancia del reflejo captado y del cielo de reserva. El mapa del cielo da de 4 a 15 veces más luz que una calle
     // captada (medido con una esfera blanca: 0,34–1,5 frente a 0,07–0,10), así que va bajo para que en calidad media y
     // baja las carrocerías oscuras no salgan grises ni los espejos blancos
-    this.intensity = 1; this.sky = 0.45;
+    this.intensity = 1; this.sky = 0.45; this.pintura = 0.7;      // (la calle pintada: sin sombras ni coches que la tapen, entera era demasiada luz)
     this.cube = null; this.pmrem = null; this.out = null;
+    this.pintada = null; this.calle = null;      // la calle pintada y su mapa filtrado (solo si no se capta la de verdad)
     renderer.domElement.addEventListener('webglcontextlost', () => this._free());
   }
 
   _free() {
     if (this.cube) this.cube.dispose();
     if (this.out) this.out.dispose();
+    if (this.calle) this.calle.dispose();
+    if (this.pintada) this.pintada.dispose();
     if (this.pmrem) this.pmrem.dispose();
+    this.calle = this.pintada = null;
     this.cube = this.out = this.pmrem = null; this.face = 0; this.ready = false;
     this._set(null);
   }
+  // pinta la calle con el cielo de ahora (al empezar y cuando cambian la hora o el tiempo)
+  _pinta() {
+    const atmo = this.world.atmo;
+    if (this.enabled || this.world.ctxLost || !atmo || !atmo.sky) return;
+    if (!this.pmrem) this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (!this.pintada) this.pintada = new CallePintada();
+    const disco = atmo.sky.material.uniforms.showSunDisc, d = disco ? disco.value : 0;
+    if (disco) disco.value = 0;
+    const antes = this.calle;
+    try { this.calle = this.pmrem.fromScene(this.pintada.ilumina(atmo), 0.07, 0.1, 100, { size: this.size }); } finally { if (disco) disco.value = d; }
+    if (antes) antes.dispose();
+  }
   _alloc() {
     this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (!this.pmrem) this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.pmrem._cubemapMaterial = materialCubo();       // (el de three es el mismo, sin revisar los píxeles)
   }
-  // lo que lleva cada material: el reflejo de la calle cuando lo hay; si no, el cielo del mapa (más fuerte que en el
-  // resto del mundo, que lo usa a 0,35: una carrocería es un espejo)
+  // lo que lleva cada material: el reflejo de la calle cuando lo hay (la captada o la pintada); si no, el cielo del mapa
+  // (más fuerte que en el resto del mundo, que lo usa a 0,35: una carrocería es un espejo). La cabina (userData.cielo)
+  // lleva su propia luz, medida con el cielo del mapa: con la calle pintada no cambia
   _apply(m) {
-    const t = this.texture || this.scene.environment || null;
+    const calle = this.texture || (this.calle && !m.userData.cielo ? this.calle.texture : null), t = calle || this.scene.environment || null;
     if (m.envMap !== t) { const had = !!m.envMap; m.envMap = t; if (had !== !!t) m.needsUpdate = true; }
-    m.envMapIntensity = (this.texture ? this.intensity : this.sky) * (m.userData.envGain || 1);
+    m.envMapIntensity = (this.texture ? this.intensity : calle ? this.pintura : this.sky) * (m.userData.envGain || 1);
   }
   _set(tex) { this.texture = tex; this._sky = this.scene.environment; for (const m of this.users) this._apply(m); }
   // un material de coche pasa a usar estos reflejos (userData.envGain lo sube o baja para ese material)
-  use(m) { this.users.add(m); this._apply(m); return m; }
+  // (al pintar la calle, para todos: recién recuperada la gráfica, los que ya estaban se quedaban con un mapa vacío)
+  use(m) { if (!this.enabled && !this.calle) { this._pinta(); this._set(null); } this.users.add(m); this._apply(m); return m; }
   drop(m) { this.users.delete(m); }
+  repasa(m) { if (this.users.has(m)) this._apply(m); }         // (ha cambiado su envGain)
 
   // cada fotograma, antes de dibujar la escena: center = el coche; hide = objetos que no deben salir (el propio coche)
   update(center, hide = []) {
     if (this.world.ctxLost) return;
-    if (!this.texture && this._sky !== this.scene.environment) this._set(null);      // cambió el cielo (hora del día)
+    if (!this.texture && (this._sky !== this.scene.environment || (!this.enabled && !this.calle))) { this._pinta(); this._set(null); }      // cambió el cielo (hora del día)
     if (!this.enabled) return;
     if (!this.cube) this._alloc();
     const r = this.renderer, atmo = this.world.atmo;

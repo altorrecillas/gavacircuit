@@ -51,7 +51,8 @@ export class CameraRig {
     const sh = this.shake * 0.22 + rough;
     const jx = Math.sin(this.t * 47.1) * sh, jy = Math.sin(this.t * 61.7 + 1.3) * sh * 0.8;
     this.dentro = !!(m.cabina && v.ojo);
-    this._near(this.dentro ? NEAR_DENTRO : NEAR);
+    const capo = !this.dentro && m.hood && m.id !== 'morro' && !lookBack ? v.spec.hoodCam : null;
+    this._near(this.dentro || capo ? NEAR_DENTRO : NEAR);       // (a un palmo del capó: con el de siempre se veía el motor a través de la chapa)
     if (this.dentro) {
       // los ojos del piloto. La cabeza se va con las fuerzas (hacia delante al frenar, hacia fuera en las curvas), mira un
       // poco hacia donde gira el coche y amortigua el traqueteo; al mirar atrás se asoma entre los asientos
@@ -75,8 +76,9 @@ export class CameraRig {
       this.fov = damp(this.fov, m.fov + fovUser + fovK * 6 + (v.nitroK || 0) * 6, 5, dt);
       this.snap = false;
     } else if (m.hood) {
-      // sobre el capó: el punto que trae cada modelo (delante del parabrisas), si lo trae
-      const hood = m.id === 'capo' && s.hoodCam ? s.hoodCam : m.hood;
+      // sobre el capó: el punto de cada coche, delante del parabrisas (hoodCam en cars.js o hood_cam en los extras del
+      // modelo); mirando atrás, el de siempre, que desde encima del capó solo se vería el parabrisas propio
+      const hood = capo || m.hood;
       _p.set(hood[0] - s.cgX, hood[1] - s.cgH, 0).applyQuaternion(v.quat).add(v.pos);
       cam.position.copy(_p); cam.position.y += jy * 0.4;
       cam.quaternion.copy(v.quat).multiply(_q.setFromAxisAngle(_t.set(0, 1, 0), lookBack ? Math.PI / 2 : -Math.PI / 2));

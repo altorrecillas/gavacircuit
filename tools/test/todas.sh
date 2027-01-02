@@ -75,6 +75,7 @@ prueba repeticion    navegador CIRCUITO=cantintorer node tools/test/repeticion.m
 prueba viento        navegador node tools/test/viento.mjs medium
 prueba flechas       navegador CIRCUITO=centre Q=high node tools/test/flechas.mjs
 prueba danos         navegador node tools/test/danos.mjs
+prueba brillo        navegador node tools/test/brillo.mjs
 prueba rompibles_j   navegador node tools/test/rompibles_juego.mjs medium
 prueba clima         navegador node tools/test/clima.mjs
 prueba clima_movil   navegador MOVIL=1 CIRCUITOS=cantintorer node tools/test/clima.mjs

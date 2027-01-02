@@ -114,11 +114,17 @@ es un proyecto aparte: el mapa se arregla allí y este juego lo trae copiado.
   Bruguers llega la subida); Can Serra Balet, Santa Teresa y Can Ribes solo figuran como barrio en OpenStreetMap.
 - **4 coches** inventados, sin marcas: Urbano Uno (utilitario negro de cristales tintados), Rambla GT, Garraf RS y Marina
   Hyper. Cada uno se modela en Blender con un motor propio de superficies (`tools/blender/rc_body.py`, `rc_trim.py`,
-  `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle.
+  `rc_parts.py` y un módulo `rc_<coche>.py` por coche) y lleva dos niveles de detalle. El **Urbano Uno** se rehízo entero
+  el 2027-01-02 a partir de cuatro fotos de un utilitario de verdad (proporciones, aros de los faros, parrilla de lamas,
+  techo con visera, pasos de rueda y taloneras en negro mate, llantas de estrella, pilotos con marco cromado, paragolpes
+  trasero aparte, antena), sin ninguna marca ni matrícula de las fotos.
 - **Cinco cámaras** (tecla C): persecución, persecución lejana, capó, parachoques e interior. Se empieza con la
   **persecución lejana** desde la 0.27; a quien ya jugaba con la cercana se le cambia una vez al abrir esa versión, y luego
   manda lo que elija (`src/game/settings.js`). La cercana va 60 cm por encima del techo de cada coche y mira un poco por
   delante de él, para ver la calle por encima del coche y no solo el coche (`sobre` y `ahead` en `src/game/camera.js`).
+  La del **capó** va a un palmo de la chapa, delante del parabrisas, en el punto de cada coche (`hoodCam` en
+  `src/game/cars.js`; el del Urbano, en los `extras` de su modelo) desde la 0.29: antes era el mismo para los cuatro, quedaba
+  detrás del cristal y se veían el salpicadero o el motor a través del capó.
 - **Nada tapa el coche** (2026-12-21). Las hojas que quedan entre la cámara y el coche, a menos de 1,5 m de la línea
   que los une, y las que están a menos de 2 m de la cámara se aclaran con un tramado: la copa se abre y deja ver el coche,
   y su sombra sigue (`uFocus` y `uNearFade` de `src/world/trees.js`, del mapa; el juego los pone en
@@ -601,6 +607,14 @@ estado del HUD se reutilizan.
   pausa con el aviso «Recuperando la imagen…» y sigue sola al volver; si a los 12 s no ha vuelto, el aviso lo dice y
   saca un botón para reintentar. Al ponerlo en vertical, también pausa.
   En pantallas táctiles de alta densidad el antialiasing usa 2 muestras en vez de 4 (menos memoria y menos trabajo).
+- **El sol no deslumbra en la pintura** (2027-01-02). Con el sol bajo y de cara, el techo de un coche negro salía blanco
+  desde la persecución (entre la mitad y tres cuartos del techo quemados, según la calidad) y su resplandor tapaba la
+  pista. Lo que brilla al sol en un coche es el barniz, no la pintura de debajo: la base ya no devuelve a ras toda la luz,
+  y el destello y el cielo de alrededor del sol tienen un tope que sigue a la exposición de la cámara (`brilloSol` en
+  `src/game/carModel.js`, `topeSol` en `src/game/reflejos.js`); también las llantas. En calidad media y baja, donde no se
+  fotografía la calle, los coches reflejan una **calle pintada** (`CallePintada`: el cielo del momento sin el disco del
+  sol, un corro de fachadas, el suelo y, de noche, la luz de las farolas), que se pinta una vez por hora y tiempo. Lo
+  vigila `tools/test/brillo.mjs`.
 - **Sin coches negros.** Los reflejos de los coches salen de una foto de la calle que se rehace varias veces por segundo
   (`src/game/reflejos.js`, calidad alta y ultra) y en la que salen los rivales, que llevan puesto ese mismo reflejo. Un
   solo píxel que no fuera un número, o demasiado brillante para media precisión, se lo repartía el filtro de three a todo
@@ -623,7 +637,7 @@ par de segundos, también sin red; lo único que necesita conexión son las clas
 guarda un fichero si su contenido es exactamente el de esa versión (compara su huella), así que nunca mezcla dos
 versiones.
 
-**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.28.0**) se ve pequeña en la
+**Versión y actualizaciones.** La versión (`VERSION` en `src/game/config.js`, ahora **0.29.0**) se ve pequeña en la
 esquina inferior izquierda del menú, en la portada y en los créditos. Al abrir el juego (y al volver a él) se pregunta
 si hay una versión nueva; si la hay se descarga sola —solo los ficheros que han cambiado— y en el menú aparece el
 botón **Actualizar**, que pasa a ella. Nunca cambia de versión a mitad de una carrera.
@@ -647,7 +661,7 @@ En local el service worker no se registra (para no servir código viejo mientras
 | `src/core`, `src/world`, `src/render`, `vendor`, `assets/map`, `assets/landmarks` | **El mapa, copiado de Gavá City. No se edita aquí** (ver más abajo) |
 | `assets/models/racecars.min.glb` | Los coches del juego (se generan con `tools/blender` y se comprimen con `tools/modelos`) |
 | `assets/models/racecars_int.min.glb` | Los habitáculos de la vista interior (`tools/blender/build_interiors.py`, comprimidos igual) |
-| `assets/models/*cars*.glb` sin `.min` | Los mismos sin comprimir: los piden las versiones hasta la 0.27. No se borran ni se cambian |
+| `assets/models/*cars*.glb` sin `.min` | Los de la 0.27, sin comprimir (el Urbano, el de antes): los piden las versiones hasta esa. No se borran ni se cambian |
 | `server/` | Servidor de clasificaciones y fantasmas (Cloudflare Worker + D1). Tiene su propio README |
 | `tools/` | Herramientas: servidor local, circuitos, pruebas, Blender, sonido |
 
@@ -825,7 +839,7 @@ tirón dice qué pasó en él (subidas a la gráfica, sombreadores compilados, c
 los cambios de resolución); `TRAZA=1` lo detalla y `PROGRAMAS=1` lista cada programa nuevo con su fase.
 
 **Los coches, comprimidos** (2027-01-02). Los modelos de los coches viajaban sin comprimir: 10,7 MB de los 49 de la primera
-visita. Ahora son 3,4 (`racecars.min.glb`, 1,8 en vez de 7,1; los habitáculos, 1,3 en vez de 3; los aparcados, 0,27 en vez
+visita. Ahora son 3,5 (`racecars.min.glb`, 1,9 en vez de 7,1; los habitáculos, 1,3 en vez de 3; los aparcados, 0,27 en vez
 de 0,65). `tools/modelos/comprime.mjs` los lee con glTF Transform, redondea los vértices a una rejilla de 0,06 mm (la misma para
 todas las piezas: no se abren rendijas) y los empaqueta con meshopt; después los vuelve a abrir y los compara con el
 original triángulo a triángulo, y si algo no cuadra no escribe nada. El juego los abre con `src/core/gltf.js`, del mapa, y
@@ -946,6 +960,23 @@ de cola para mirar atrás (`rear_cam`: el Marina lleva el asiento en el centro y
 `tools/test/cabina_luz.mjs` compara la luz de la cabina entre calidades y variantes. El desenfoque de velocidad no
 estira la cabina ni la carrocería propia: sus materiales escriben 0 en el canal alfa de la imagen y el paso final
 (`post.js`) lo usa de máscara.
+
+Las carrocerías se construyen todas con `build_racecars.py` (unos minutos) o una sola, sin tocar las demás:
+
+```bash
+blender -b --factory-startup -P tools/blender/build_racecars.py -- --only urbano --out tools/blender/cache/uno.glb
+node tools/modelos/comprime.mjs --abre assets/models/racecars.min.glb tools/blender/cache/base.glb
+python3 tools/blender/swap_car.py tools/blender/cache/base.glb tools/blender/cache/uno.glb tools/blender/cache/racecars.glb
+node tools/modelos/comprime.mjs tools/blender/cache/racecars.glb assets/models/racecars.min.glb
+```
+
+`swap_car.py` cambia ese coche en un fichero que ya tiene los cuatro y deja los otros tres como estaban. Vale igual para los
+habitáculos (`build_interiors.py -- --lod 1 --only urbano`, y `--ordena` al comprimir). La base es siempre el `.min.glb` del
+juego, abierto con `--abre`. **Ojo:** `assets/models/racecars.glb` y `racecars_int.glb` son los de la 0.27, con el Urbano viejo:
+partiendo de ellos, al rehacer otro coche volvería el Urbano de antes. Al rehacer un coche hay que volver a medir las cajas de
+sus piezas sueltas (`PIEZAS` en `src/game/carModel.js`), mirar dónde cae la cámara del capó (`hood_cam` en los `extras` del
+modelo o `hoodCam` en `src/game/cars.js`) y rehacer su habitáculo, que se recorta con su misma
+carrocería y no puede asomar por ella. Las cajas y el habitáculo los comprueba `tools/test/modelos.mjs`.
 
 Los habitáculos se construyen en Blender con `tools/blender/rc_interior.py` (asientos, salpicaderos, volantes, relojes,
 puertas, jaula) y la función `interior()` del módulo de cada coche, a partir de la marca `# cockpit`:

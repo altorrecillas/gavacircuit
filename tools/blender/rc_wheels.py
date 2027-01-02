@@ -144,10 +144,84 @@ STYLES = {
                    bars=[(0.0, -5.5, 1.0, -3.6, 0.0085, 0.0075), (0.0, 5.5, 1.0, 3.6, 0.0085, 0.0075)]),
     'garraf': dict(n=6, conc=0.032, p=1.3, thick=0.028, lock=False,
                    bars=[(0.0, -9, 1.0, -11.5, 0.016, 0.014), (0.0, 9, 1.0, 11.5, 0.016, 0.014)]),
-    # five broad petals that melt into the hub: the classic alloy of a small hatchback
-    'urbano': dict(n=5, conc=0.030, p=1.25, thick=0.030, lock=False, lod_w=0.024,
-                   bars=[(0.0, 0, 1.0, 0, 0.080, 0.056), (0.74, -1.5, 1.0, -9.5, 0.030, 0.034), (0.74, 1.5, 1.0, 9.5, 0.030, 0.034)]),
+    # a five-pointed star: a plate with five rounded windows and a bulging petal along each arm, over a deep painted rim
+    'urbano': dict(n=5, conc=0.024, p=1.0, thick=0.026, lock=False, lod_w=0.026, star=True, bars=[]),
 }
+
+
+def star(bm, n, r_hub, r_end, yface, y_lip, lod):
+    """The face of a star wheel: the plate between the hub and the rim with its round windows, the walls of the windows
+    and a petal (half an ellipsoid) along every arm that runs over the edge of the rim."""
+    half = math.pi / n
+    rm, we = r_hub + 0.036, 0.0235                        # bottom of a window, half width of an arm at the rim
+    M = Vector((math.cos(half) * rm, math.sin(half) * rm))
+    d = Vector((math.sin(half), -math.cos(half)))
+    E = Vector((r_end, we + 0.004))
+    C = M + d * ((M.y - we) / -d.y)
+    nt, nk, thick = (9, 3, 0.030) if lod == 0 else (4, 1, 0.026)
+    edge = [M * (1 - t) ** 2 + C * (2 * t * (1 - t)) + E * (t * t) for t in (i / nt for i in range(nt + 1))]
+    # the inner curve: along the circle of the hub up to the arm, then along the arm
+    inner = []
+    for i in range(nt + 1):
+        t = i / nt
+        if t < 0.4:
+            a = half * (1 - t / 0.4)
+            inner.append(Vector((math.cos(a) * r_hub, math.sin(a) * r_hub)))
+        else:
+            inner.append(Vector((r_hub + (r_end - r_hub) * (t - 0.4) / 0.6, 0.0)))
+    for k in range(n):
+        ang = math.pi / 2 + k * TAU / n
+        ca, sa = math.cos(ang), math.sin(ang)
+
+        def at(u, w, y):
+            return Vector((ca * u - sa * w, y, sa * u + ca * w))
+        for sg in (1, -1):
+            rows = []
+            for p, q in zip(inner, edge):
+                row = []
+                for j in range(nk + 1):
+                    f = j / nk
+                    c = p + (q - p) * f
+                    row.append(at(c.x, sg * c.y, yface(c.length)))
+                # rolled edge and wall of the window
+                o = (q - p).normalized()
+                e = q + o * 0.0030
+                row.append(at(e.x, sg * e.y, yface(q.length) - 0.0035))
+                row.append(at(e.x, sg * e.y, yface(q.length) - thick))
+                rows.append([bm.verts.new(v) for v in row])
+            for a, b in zip(rows, rows[1:]):
+                for j in range(len(a) - 1):
+                    vv = [a[j], a[j + 1], b[j + 1], b[j]]
+                    f = bm.faces.new(vv)
+                    f.normal_update()
+                    out = Vector((0, 1, 0)) if j < nk else at(0, 0, 0) + (a[j + 1].co - a[0].co) + Vector((0, 0.002, 0))
+                    if j > nk:                            # the wall looks into the window
+                        m = at(M.x, sg * M.y, 0) * 1.55
+                        out = Vector((m.x - a[j].co.x, 0, m.z - a[j].co.z))
+                    if f.normal.dot(out) < 0:
+                        f.normal_flip()
+                    f.material_index = MI['rim']
+                    f.smooth = True
+        # the petal
+        ns, nc = (9, 8) if lod == 0 else (4, 4)
+        u0, u1 = r_hub + 0.004, r_end + 0.003
+        secs = []
+        for i in range(ns + 1):
+            t = i / ns
+            u = u0 + (u1 - u0) * (0.5 - 0.5 * math.cos(math.pi * t))
+            x = 2 * (u - u0) / (u1 - u0) - 1
+            s_ = max(1 - abs(x) ** 2.4, 0.0) ** 0.5
+            wd, hg = 0.0205 * max(s_, 0.02), 0.0140 * s_
+            y0 = yface(min(u, r_end)) - 0.002
+            secs.append([bm.verts.new(at(u, wd * math.cos(a), y0 + hg * math.sin(a))) for a in (math.pi * j / nc for j in range(nc + 1))])
+        for a, b in zip(secs, secs[1:]):
+            for j in range(nc):
+                f = bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+                f.normal_update()
+                if f.normal.y < 0:
+                    f.normal_flip()
+                f.material_index = MI['rim']
+                f.smooth = True
 
 
 def build_wheel(cid, W, lod):
@@ -171,7 +245,10 @@ def build_wheel(cid, W, lod):
         prof, vs = tyre_profile(R, h, rr)
         revolve(bm, prof, segs, 'tyre', uv, vs)
         # rim: outer flange, lip, barrel (seen through the spokes), closed at the back
-        revolve(bm, [(rr + 0.004, y_lip - 0.010), (rr + 0.006, y_lip), (rr - 0.002, y_lip + 0.004), (rr - 0.010, y_lip + 0.002),
+        star_rim = [(rr + 0.004, y_lip - 0.010), (rr + 0.0065, y_lip - 0.002), (rr + 0.004, y_lip + 0.003), (rr - 0.002, y_lip + 0.003),
+                    (rr - 0.007, y_lip - 0.002), (rr - 0.016, y_lip - 0.012), (rr - 0.027, y_lip - 0.021), (rr - 0.033, y_lip - 0.032),
+                    (rr - 0.036, -h * 0.70), (rr - 0.055, -h * 0.74), (0.11, -h * 0.74)]
+        revolve(bm, star_rim if St.get('star') else [(rr + 0.004, y_lip - 0.010), (rr + 0.006, y_lip), (rr - 0.002, y_lip + 0.004), (rr - 0.010, y_lip + 0.002),
                      (rr - 0.016, y_lip - 0.008), (rr - 0.020, y_lip - 0.030), (rr - 0.026, -h * 0.70), (rr - 0.050, -h * 0.74), (0.11, -h * 0.74)],
                 40, 'rim')
         # spokes
@@ -185,9 +262,23 @@ def build_wheel(cid, W, lod):
                 nseg = 5 if abs(f1 - f0) > 0.3 else 2
                 path = [tuple(A + (B - A) * (j / nseg)) for j in range(nseg + 1)]
                 spoke(bm, path, yface, w0, w1, St['thick'])
+        if St.get('star'):
+            star(bm, St['n'], 0.066, rr - 0.0115, yface, y_lip, lod)
+            # hub: a flat disc with a raised ring, a dozen small bolts round it and a dark centre cap
+            yh = y_hub + 0.001
+            revolve(bm, [(0.073, yh - 0.004), (0.0705, yh + 0.0035), (0.052, yh + 0.0040), (0.050, yh + 0.0095), (0.047, yh + 0.0110),
+                         (0.040, yh + 0.0100), (0.029, yh + 0.0085), (0.0275, yh + 0.0055)], 40, 'rim')
+            revolve(bm, [(0.0275, yh + 0.0055), (0.024, yh + 0.0085), (0.012, yh + 0.0100), (0.0, yh + 0.0103)], 20, 'trim')
+            for k in range(12):
+                a = (k + 0.5) * TAU / 12
+                c = Vector((math.cos(a) * 0.0615, yh + 0.0046, math.sin(a) * 0.0615))
+                face(bm, [c + Vector((math.cos(b) * 0.0021, 0, math.sin(b) * 0.0021)) for b in (TAU * j / 5 for j in range(5))], 'trim', want=(0, 1, 0))
         # hub
-        revolve(bm, [(0.118, y_hub - 0.030), (0.074, y_hub - 0.012), (0.066, y_hub + 0.002), (0.040, y_hub + 0.004)], 24, 'rim')
-        if St['lock']:                                # centre lock nut
+        if not St.get('star'):
+            revolve(bm, [(0.118, y_hub - 0.030), (0.074, y_hub - 0.012), (0.066, y_hub + 0.002), (0.040, y_hub + 0.004)], 24, 'rim')
+        if St.get('star'):
+            pass
+        elif St['lock']:                                # centre lock nut
             revolve(bm, [(0.040, y_hub + 0.004), (0.036, y_hub + 0.006), (0.036, y_hub + 0.030), (0.031, y_hub + 0.036), (0.020, y_hub + 0.036),
                          (0.018, y_hub + 0.030), (0.0, y_hub + 0.030)], 12, 'chrome', smooth=False)
         else:
@@ -233,7 +324,9 @@ def build_wheel(cid, W, lod):
         for f in bm.faces:                            # the flange ring is rim-coloured, the dish behind the spokes dark
             pass
         ns = St['n']
-        for k in range(ns):
+        if St.get('star'):
+            star(bm, ns, 0.064, rr - 0.0115, yface, y_lip, lod)
+        for k in range(0 if St.get('star') else ns):
             a = math.pi / 2 + k * TAU / ns
             d = Vector((math.cos(a), 0, math.sin(a)))
             pp = Vector((-d.z, 0, d.x))

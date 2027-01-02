@@ -199,6 +199,7 @@ else {
     T.pon(yo, m.p[0] + m.n[0] * (hw + 0.25) - tx * 12, m.p[1] + m.n[1] * (hw + 0.25) - tz * 12, h, 22, 2.5);
     // el piloto automático lo apartaría del muro: mientras dura el roce, gas y el volante un poco hacia el muro
     const au = T.s().auto; window.__autoCtl = au.control;
+    window.__tRoce = T.s().race.t;
     au.control = () => ({ throttle: 0.85, brake: 0, steer: 0.1, handbrake: false, nitro: false });
     T.s().paused = false;
   }, muro);
@@ -209,7 +210,8 @@ else {
     if (k === 2 || k === 4) { await espera(0.25); await page.screenshot({ path: path.join(OUT, `danos_roce${k === 2 ? '' : '_delante'}${sufijo}.jpg`), type: 'jpeg', quality: 86 }); }
     await page.evaluate(() => { const T = window.__t; T.ui(true); T.s().paused = false; });
   }
-  await espera(0.4);
+  // 1,2 s de juego, no de reloj: con la máquina cargada pasaba medio segundo de juego y el coche casi no llegaba a rozar
+  await page.waitForFunction(() => window.__g.session.race.t - window.__tRoce > 1.2, { timeout: 60000, polling: 50 });
   await page.evaluate(() => { window.__t.s().auto.control = window.__autoCtl; });
   const r = await page.evaluate(() => ({ yo: window.__t.estado(window.__t.yo()), trazos: window.__g.fx.trazos.alive }));
   console.log(`  roce por la derecha: rayones ${JSON.stringify(r.yo.roce)}, chispas vivas ${r.trazos}`);

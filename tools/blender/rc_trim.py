@@ -112,6 +112,37 @@ class Trim:
         self.sunk = []               # polylines whose vertices sink below the surface (bottom of a gap): (pts, depth)
         self.walls = []              # (polyline in the plane, closed, spec)
         self.fine = 0.012 if lod == 0 else 0.03          # sampling of the curves
+        self.smap = None                                 # see unroll()
+
+    def unroll(self, weight=1.0):
+        """Unroll the plane lengthways too: where the ends of a car fall steeply a few millimetres of x are many
+        centimetres of panel, and a triangulation in (x, w) gives long crooked triangles there (they show as jagged
+        reflections) and shut lines too wide. The cuts are still given in (x, w); gaps and mesh are made in (s, w), s =
+        length along the centre line, and the stations are spread evenly along s."""
+        x = np.unique(np.concatenate([np.linspace(self.B.x0, self.B.x1, 6000)]))
+        z = self.B.eval(x, np.zeros(len(x)), normals=False)[:, 2]
+        ds = np.sqrt(np.diff(x) ** 2 + (weight * np.diff(z)) ** 2)
+        s = np.concatenate([[0.0], np.cumsum(ds)])
+        self.smap = (x, s - s[-1] + self.B.x1)
+        a, b = float(self._s(self.xs[-1])), float(self._s(self.xs[0]))
+        n = int(math.ceil((b - a) / self.step))
+        self.xs = np.concatenate([[self.xs[0]], self._x(np.linspace(b, a, n + 1)[1:-1]), [self.xs[-1]]])
+
+    def _s(self, x):
+        return x if self.smap is None else np.interp(x, self.smap[0], self.smap[1])
+
+    def _x(self, s):
+        return s if self.smap is None else np.interp(s, self.smap[1], self.smap[0])
+
+    def _fwd(self, P):
+        P = np.array(P, float)
+        P[:, 0] = self._s(P[:, 0])
+        return P
+
+    def _back(self, P):
+        P = np.array(P, float)
+        P[:, 0] = self._x(P[:, 0])
+        return P
 
     # ------------------------------------------------------------------------------------ parameter plane
     def w_of(self, v):
@@ -285,7 +316,10 @@ class Trim:
             P = self._poly(P)
         if self.lod > 0:
             return P
-        a, b = offset(P, width / 2, closed), offset(P, -width / 2, closed)
+        if self.smap is None:
+            a, b = offset(P, width / 2, closed), offset(P, -width / 2, closed)
+        else:
+            a, b = (self._back(offset(self._fwd(P), k * width / 2, closed)) for k in (1, -1))
         ring = np.vstack([a, b[::-1]]) if not closed else None
         if closed:
             # a ring: outside the inner offset and inside the outer one
@@ -305,12 +339,25 @@ class Trim:
         B = self.B
         xs = self.xs
         ws = self.w_of(self.vrows)
+        ends = (B.x0, B.x1 - 1e-5)
+        regions = self.regions
+        if self.smap is not None:
+            # (the cuts end on the first and last rows of the mesh: past them, a gap that leaves the car there lost its lips)
+            xs = self._s(xs)
+            ends = (float(xs[-1]), float(xs[0]))
+
+            def lay(P, closed):
+                return resample(self._fwd(resample(P, self.fine, closed)), self.fine, closed)
+            regions = [(lay(P, True), tag) for P, tag in regions]
+        else:
+            def lay(P, closed):
+                return resample(P, self.fine, closed)
         GX, GW = np.meshgrid(xs, ws, indexing='ij')
         G = np.stack([GX.ravel(), GW.ravel()], 1)
         keep = np.ones(len(G), bool)
         # grid points too close to a cut would only make slivers
         clear = 0.4 * self.step if self.lod == 0 else 0.25 * self.step
-        cons = [(resample(P, self.fine, closed), closed) for P, closed in self.cons]
+        cons = [(lay(P, closed), closed) for P, closed in self.cons]
         for P, closed in cons:
             for p in resample(P, clear * 0.8, closed):
                 i0 = np.searchsorted(-xs, -p[0])
@@ -328,7 +375,7 @@ class Trim:
         n = len(pts[0])
         sunk_ids = {}
         for P, closed in cons:
-            P = np.clip(P, [B.x0, 0.0], [B.x1 - 1e-5, self.W])
+            P = np.clip(P, [ends[0], 0.0], [ends[1], self.W])
             if closed:
                 P = np.vstack([P, P[:1]])
             d = np.linalg.norm(np.diff(P, axis=0), axis=1)
@@ -355,7 +402,7 @@ class Trim:
         hole = np.zeros(len(F), bool)
         base = np.full(len(F), mat, dtype=object)
         rid = np.full(len(F), -1)
-        for ri, (P, tag) in enumerate(self.regions):
+        for ri, (P, tag) in enumerate(regions):
             m = inside(P, cen)
             if tag.get('restore'):
                 tagm[m] = base[m]
@@ -369,13 +416,13 @@ class Trim:
                 if not tag.get('gapring'):
                     base[m] = tag['mat']
         if x_from is not None:
-            hole |= cen[:, 0] > x_from
+            hole |= cen[:, 0] > self._s(x_from)
         if x_to is not None:
-            hole |= cen[:, 0] < x_to
-        pos, nrm = self.xyz(V2)
+            hole |= cen[:, 0] < self._s(x_to)
+        pos, nrm = self.xyz(V2 if self.smap is None else self._back(V2))
         # bottoms of the gaps
         for P, depth in self.sunk:
-            Q = np.clip(resample(P, self.fine, False), [B.x0, 0.0], [B.x1 - 1e-5, self.W])
+            Q = np.clip(lay(P, False), [ends[0], 0.0], [ends[1], self.W])
             near = np.zeros(len(V2), bool)
             for q in Q:
                 near |= ((V2[:, 0] - q[0]) ** 2 + (V2[:, 1] - q[1]) ** 2) < 0.0008 ** 2

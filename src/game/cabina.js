@@ -335,6 +335,7 @@ function materiales(ctx, U) {
     // la oclusión de pantalla, muy rebajada: dentro de un habitáculo cerrado lo taparía todo, y la cabina ya trae la suya horneada
     withSSAO(m, 0.3);
     nitido(m);
+    m.userData.cielo = true;
     if (ctx.env) ctx.env.use(m);
     ctx.todos.push(m);
     hechos.set(n, m);

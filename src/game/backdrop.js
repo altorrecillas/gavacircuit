@@ -90,6 +90,7 @@ export class Backdrop {
   update(dt, cam) {
     if (this.warm && --this.warm.frames < 0) this._templa();
     if (!this.active || !this.track) return;
+    if (cam.near !== 0.25) { cam.near = 0.25; cam.updateProjectionMatrix(); }      // (al salir desde la cabina o el capó se quedaba en 7 cm)
     const g = this.g, T = this.track;
     this.t += dt;
     if (this.kind === 'coche') {

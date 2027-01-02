@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { loadGLB } from '../core/gltf.js';
 import { FlakesTexture } from 'three/addons/textures/FlakesTexture.js';
 import { Q } from '../core/quality.js';
+import { topeSol } from './reflejos.js';
 
 const lib = { ready: false, cars: {}, blob: null, uv: false };
 // brillo de cada luz (HDR: por encima de ~3 deslumbra con el resplandor)
@@ -103,6 +104,32 @@ function glassy(m, gain = 1.5) {
   return m;
 }
 
+// el sol en la pintura. Lo que brilla de un coche al sol es su barniz: un destello pequeño y vivo. La base metalizada de
+// debajo es rugosa, y con el sol bajo y de cara devolvía casi toda la luz (a ras, todo refleja como un espejo) por el
+// techo entero: un coche negro salía blanco y su resplandor tapaba la pista. Aquí la base solo devuelve a ras lo que da
+// su propio color, y los dos reflejos directos tienen un tope que sigue a la exposición de la cámara (topeSol, en
+// reflejos.js): el destello se ve y brilla un poco, pero no ciega. Lo mismo el cielo de alrededor del sol, que visto a
+// ras en el techo salía casi tan blanco como el sol: lo que pasa de media luz se va comprimiendo hasta su tope.
+const BRILLO = { base: 0.55, barniz: 2.6, cielo: 0.3, llanta: 0.5 };             // topes, en veces el blanco de la imagen
+function brilloSol(m, base = BRILLO.base) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTopeSol = topeSol;
+    sh.fragmentShader = `uniform float uTopeSol;
+vec3 topado( vec3 c, float t ) { return c / ( 1.0 + max( c.r, max( c.g, c.b ) ) / t ); }
+vec3 rodilla( vec3 c, float t ) { float m = max( c.r, max( c.g, c.b ) ), k = 0.4 * t, e = m - k; return e > 0.0 ? c * ( k + e / ( 1.0 + e / ( t - k ) ) ) / m : c; }
+` + sh.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+	material.specularF90 = min( material.specularF90, 3.0 * max( material.specularColorBlended.r, max( material.specularColorBlended.g, material.specularColorBlended.b ) ) );`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+	reflectedLight.directSpecular = topado( reflectedLight.directSpecular, ${base.toFixed(2)} * uTopeSol );
+	#ifdef USE_CLEARCOAT
+	clearcoatSpecularDirect = topado( clearcoatSpecularDirect, ${BRILLO.barniz.toFixed(2)} * uTopeSol );
+	clearcoatSpecularIndirect = rodilla( clearcoatSpecularIndirect, ${BRILLO.cielo.toFixed(2)} * uTopeSol );
+	#endif`);
+  };
+  m.customProgramCacheKey = () => 'brilloSol' + base;
+  return m;
+}
+
 export function tuneMaterial(m, uv) {
   const n = m.name.replace(/\.\d+$/, '');
   const phys = (o) => { const p = new THREE.MeshPhysicalMaterial(o); p.name = n; return p; };
@@ -110,7 +137,8 @@ export function tuneMaterial(m, uv) {
   const glow = (color, emissive, k) => std({ color, emissive, emissiveIntensity: k, roughness: 0.3, metalness: 0 });
   let out;
   if (n === 'paint' || n === 'paint2') {
-    out = phys({ color: n === 'paint' ? m.color : 0x0d0e11, metalness: PINTURA.metalness, roughness: PINTURA.roughness, clearcoat: PINTURA.clearcoat, clearcoatRoughness: PINTURA.clearcoatRoughness });
+    out = phys({ color: n === 'paint' ? m.color : 0x0d0e11, metalness: PINTURA.metalness, roughness: PINTURA.roughness, clearcoat: PINTURA.clearcoat, clearcoatRoughness: PINTURA.clearcoatRoughness, specularIntensity: 0.3 });
+    brilloSol(out);
     if (uv) { out.normalMap = texFlakes(); out.normalScale.set(PINTURA.escamas, PINTURA.escamas); }
   } else if (n === 'carbon') {
     out = phys({ color: 0xa8a8a8, metalness: 0.2, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.1 });
@@ -120,13 +148,13 @@ export function tuneMaterial(m, uv) {
     out = glassy(phys({ color: 0x04070a, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.95, depthWrite: false, ior: 1.52 }), 1.6);
   }
   else if (n === 'lightglass') out = glassy(phys({ color: 0xffffff, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.06, depthWrite: false, ior: 1.5 }), 1.3);
-  else if (n === 'frit') out = phys({ color: 0x050506, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
+  else if (n === 'frit') out = brilloSol(phys({ color: 0x050506, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 }));
   else if (n === 'chrome') out = std({ color: 0xe6e9ec, metalness: 1, roughness: 0.08 });
   else if (n === 'trim') out = std({ color: 0x0b0c0e, metalness: 0.05, roughness: 0.58 });
   else if (n === 'grille') out = std({ color: 0x08090a, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide });
   else if (n === 'interior') out = std({ color: 0x15161a, metalness: 0, roughness: 0.75 });
   else if (n === 'tyre') { out = std({ color: 0x0a0a0b, metalness: 0, roughness: 0.86 }); if (uv) { out.bumpMap = texTyre(); out.bumpScale = 1.6; out.roughnessMap = null; } }
-  else if (n === 'rim') out = std({ color: m.color, metalness: 1, roughness: 0.24 });
+  else if (n === 'rim') out = brilloSol(std({ color: m.color, metalness: 1, roughness: 0.24 }), BRILLO.llanta);
   else if (n === 'disc') out = std({ color: 0x8a8d91, metalness: 1, roughness: 0.38 });
   else if (n === 'caliper') out = phys({ color: 0xd21f2b, metalness: 0.3, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1 });
   else if (n === 'exhaust') out = std({ color: 0x9a9da1, metalness: 1, roughness: 0.22 });
@@ -136,7 +164,7 @@ export function tuneMaterial(m, uv) {
   else if (n === 'brakelight') out = glow(0x3a0303, 0xff1408, LUZ.frenoOff);
   else if (n === 'reverselight') out = glow(0xd8dadc, 0xffffff, 0);
   else if (n === 'indicator') out = glow(0xb85f0c, 0xff8a10, LUZ.intermitente);
-  else if (n === 'plate') { out = std({ color: 0xffffff, metalness: 0, roughness: 0.5 }); if (uv) out.map = texPlate(); }
+  else if (n === 'plate') { out = std({ color: 0xb4b5b2, metalness: 0, roughness: 0.55 }); if (uv) out.map = texPlate(); }
   else { out = m; out.name = n; }
   // cuánto reflejan el entorno (game/reflejos.js) frente a lo medido
   out.userData.envGain = n === 'glass' ? 0.7 : n === 'carbon' ? 0.45 : n === 'tyre' || n === 'interior' || n === 'trim' ? 0.7 : 1;
@@ -235,16 +263,17 @@ function placeholder(spec) {
 // en oscuro, y salen volando como una copia de sus triángulos (CarModel.soltar).
 export const DANO = { abolladuras: 8, piezas: 6 };
 // a qué piezas puede pertenecer cada material: 1 paragolpes, 2 capó, 4 retrovisor, 8 alerón
-const MASCARA = { paint: 1 | 2 | 8, paint2: 1 | 2 | 4 | 8, carbon: 1 | 2 | 8, trim: 1 | 2 | 4 | 8, grille: 1 | 2, frit: 2, plate: 1, chrome: 1 | 4, exhaust: 1,
-  headlight: 1, led: 1, taillight: 1, brakelight: 1, reverselight: 1, indicator: 1, lightglass: 1 };
-const TIPO_BIT = [1, 2, 4, 8];        // tipos de pieza: 0 paragolpes, 1 capó, 2 retrovisor, 3 alerón
+export const MASCARA = { paint: 1 | 2 | 8, paint2: 1 | 2 | 4 | 8, carbon: 1 | 2 | 8, trim: 1 | 2 | 4 | 8, grille: 1 | 2, frit: 2, plate: 1, chrome: 1 | 4, exhaust: 1,
+  headlight: 1, led: 1, taillight: 1, brakelight: 1, reverselight: 1, indicator: 1, lightglass: 1, mirror: 4 };
+export const TIPO_BIT = [1, 2, 4, 8];        // tipos de pieza: 0 paragolpes, 1 capó, 2 retrovisor, 3 alerón
 const CAT = { paint: 'pintura', paint2: 'pintura', carbon: 'pintura', glass: 'cristal', lightglass: 'tulipa',
   headlight: 'luz', led: 'luz', taillight: 'luz', brakelight: 'luz', reverselight: 'luz', indicator: 'luz' };
 // las piezas de cada coche, en su sistema (x delante, y arriba, z derecha): caja [mín] [máx], tipo y, para el capó,
 // cuánto tiene que mirar hacia arriba la cara (ny). Los retrovisores salen de los modelos (tools/blender/rc_parts.py)
 const PIEZAS = {
-  urbano: { parDel: [[1.52, 0.1, -1], [1.95, 0.6, 1]], parTras: [[-1.86, 0.1, -1], [-1.5, 0.67, 1]], capo: [[0.84, 0.7, -0.66], [1.8, 1.1, 0.66]],
-    aleron: [[-1.64, 1.435, -0.72], [-1.22, 1.64, 0.72]], retro: [[0.59, 0.9, 0.735], [0.725, 1.065, 0.985]] },
+  // (en el Urbano el «alerón» es la antena del techo)
+  urbano: { parDel: [[1.515, 0.1, -1], [1.95, 0.532, 1]], parTras: [[-1.9, 0.1, -1], [-1.525, 0.609, 1]], capo: [[0.925, 0.7, -0.7], [1.79, 1.06, 0.7]],
+    aleron: [[-1.24, 1.412, -0.06], [-1.08, 1.65, 0.06]], retro: [[0.312, 0.82, 0.765], [0.575, 1.062, 1.012]] },
   rambla: { parDel: [[1.95, 0.08, -1.1], [2.32, 0.535, 1.1]], parTras: [[-2.29, 0.08, -1.1], [-1.95, 0.685, 1.1]], capo: [[0.74, 0.62, -0.72], [2.05, 0.96, 0.72]],
     aleron: null, retro: [[0.42, 0.84, 0.8], [0.555, 1.025, 1.12]] },
   garraf: { parDel: [[1.8, 0.1, -1.05], [2.25, 0.5, 1.05]], parTras: [[-2.16, 0.1, -1.05], [-1.8, 0.75, 1.05]], capo: [[0.8, 0.72, -0.7], [2.0, 1.06, 0.7]],
@@ -942,7 +971,7 @@ export class CarModel {
     const c = m.clone(); c.name = n; c.userData = { ...m.userData };
     if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) c.onBeforeCompile = m.onBeforeCompile;
     if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey;
-    if (n === 'paint2') { if (spec.color2 != null) c.color.setHex(spec.color2); }
+    if (n === 'paint2') { if (spec.color2 != null) c.color.setHex(spec.color2); this._espejo(c); }
     else if (n === 'rim') {
       if (spec.llanta != null) c.color.setHex(spec.llanta);
       if (spec.llantaPintada) { c.metalness = 0.62; c.roughness = 0.34; }           // aleación pintada, no metal pulido
@@ -958,7 +987,14 @@ export class CarModel {
     return c;
   }
 
-  setColor(hex) { this.color = hex; for (const m of this.mats.paint) m.color.setHex(hex); }
+  setColor(hex) { this.color = hex; for (const m of this.mats.paint) { m.color.setHex(hex); this._espejo(m); } }
+  // en una carrocería oscura lo que se ve es lo que refleja el barniz: se refuerza (hasta ×1,7 en negro), o con la
+  // exposición del juego el coche sería una silueta. En los colores claros, lo medido
+  _espejo(m) {
+    const c = m.color, l = Math.max(c.r, c.g, c.b);
+    m.userData.envGain = 1 + 0.7 * (1 - THREE.MathUtils.smoothstep(l, 0.01, 0.25));
+    if (this.env) this.env.repasa(m);
+  }
 
   // ---- daños (los decide game/danos.js; aquí solo se ponen en los uniformes)
   danoActivo(si) { if (this.danoU) this.danoU.uDanoK.value.w = si ? 1 : 0; }
@@ -1020,7 +1056,7 @@ export class CarModel {
     const mats = [], pts = [];
     for (const parte of G.partes) {
       const mat = this._material(parte.mat, P);
-      if (parte.mat.name === 'paint') mat.color.setHex(this.color);
+      if (parte.mat.name === 'paint') { mat.color.setHex(this.color); this._espejo(mat); }        // (con el mismo reflejo que la carrocería)
       if (!mat.transparent) mat.side = THREE.DoubleSide;                     // suelta se ve también por dentro
       mats.push(mat);
       // unos cuantos puntos de la pieza (desde su centro), para saber qué toca el suelo
